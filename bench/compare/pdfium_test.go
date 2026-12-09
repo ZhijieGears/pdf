@@ -117,11 +117,11 @@ func fileOf(t *testing.T, in any) ([]byte, string) {
 }
 
 var pdfiumDiffers = map[string]string{
-	// Seen with go-pdfium v1.21.6: where nothing maps a glyph to Unicode PDFium guesses a character (one "!" for
-	// the two CIDs; the base encoding's C for the glyph name g123), where the contract gives U+FFFD and counts the
+	// Seen with go-pdfium v1.21.6: where nothing maps a glyph to Unicode PDFium guesses a character (the codes
+	// 01 and 02 themselves for the two CIDs; the base encoding's C for the glyph name g123), where the contract gives U+FFFD and counts the
 	// glyph unmapped.
-	"CID font with Identity-H, no ToUnicode and a non-Unicode ordering: garbled": "PDFium guesses unmapped glyphs",
-	"Differences: AGL name, uniXXXX, unknown name; on a page rotated 90 degrees": "PDFium guesses unmapped glyphs",
+	"CID font with Identity-H, no ToUnicode and an ordering no collection maps: garbled": "PDFium guesses unmapped glyphs",
+	"Differences: AGL name, uniXXXX, unknown name; on a page rotated 90 degrees":         "PDFium guesses unmapped glyphs",
 }
 
 func TestPdfiumReadsTheTextCases(t *testing.T) {

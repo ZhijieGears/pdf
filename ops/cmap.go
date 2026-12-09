@@ -36,7 +36,7 @@ func codeOf(b []byte) (uint32, int) {
 func parseCMap(b []byte) *cmap {
 	cm := &cmap{single: map[uint64]string{}, cids: map[uint64]uint32{}}
 	entries := 0
-	eachOp(b, func(op string, a []tok) bool {
+	eachOpMax(b, cmapArgs, func(op string, a []tok) bool {
 		switch op {
 		case "endcodespacerange":
 			for i := 0; i+1 < len(a); i += 2 {

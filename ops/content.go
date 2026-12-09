@@ -282,9 +282,18 @@ func (l *lexer) skipInlineImage() {
 	l.pos = len(l.b)
 }
 
+// contentArgs caps the operands kept for one operator of a content stream, against hostile files; no operator of
+// ISO 32000-1 annex A takes more than a few. A CMap's mapping blocks are operands of one operator, up to 100
+// entries by Adobe Technical Note #5014 and more in files seen, so CMaps keep up to cmapArgs.
+const contentArgs, cmapArgs = 64, 3 << 16
+
 func eachOp(content []byte, f func(op string, args []tok) bool) {
+	eachOpMax(content, contentArgs, f)
+}
+
+func eachOpMax(content []byte, maxArgs int, f func(op string, args []tok) bool) {
 	stop := false
-	eachOpSpan(content, func(op string, args []tok, _ []byte) {
+	eachOpSpan(content, maxArgs, func(op string, args []tok, _ []byte) {
 		if !stop && !f(op, args) {
 			stop = true
 		}
@@ -293,7 +302,7 @@ func eachOp(content []byte, f func(op string, args []tok) bool) {
 
 // eachOpSpan calls f with every operator, its operands and the bytes they were read from (ISO 32000-1 7.8.2); an inline image comes
 // as one operator BI whose bytes run to its EI.
-func eachOpSpan(content []byte, f func(op string, args []tok, span []byte)) {
+func eachOpSpan(content []byte, maxArgs int, f func(op string, args []tok, span []byte)) {
 	l := &lexer{b: content}
 	var args []tok
 	start := -1
@@ -307,7 +316,7 @@ func eachOpSpan(content []byte, f func(op string, args []tok, span []byte)) {
 			return
 		}
 		if t.kind != tokOp {
-			if len(args) < 64 {
+			if len(args) < maxArgs {
 				args = append(args, t)
 			}
 			continue

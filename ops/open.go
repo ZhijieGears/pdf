@@ -32,6 +32,22 @@ type Doc struct {
 	Ctx   *model.Context
 	Pages int
 	l     Limits
+	// CMaps gives the raw file adobe-cmaps when a font needs it (ops/cmaps.go); nil reads such fonts without it.
+	CMaps func() (*CMaps, error)
+	// dataErr is why CMaps failed, which fails the operation (data_missing when the file is not installed).
+	dataErr error
+}
+
+func (d *Doc) adobe() *CMaps {
+	if d.CMaps == nil || d.dataErr != nil {
+		return nil
+	}
+	c, err := d.CMaps()
+	if err != nil {
+		d.dataErr = err
+		return nil
+	}
+	return c
 }
 
 // Config is pdfcpu's configuration for every read and write: no configuration directory (pdfcpu v0.16.4

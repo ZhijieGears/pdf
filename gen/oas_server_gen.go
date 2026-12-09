@@ -53,13 +53,18 @@ type Handler interface {
 	//
 	// Runs each page's content stream (and the form XObjects it paints) and turns every glyph shown into
 	// Unicode: through the font's ToUnicode CMap, else its encoding (the built-in encodings, Differences
-	// and the Adobe Glyph List), else the CID when the font says its CIDs are Unicode. A glyph none of
-	// these map is U+FFFD and counts as unmapped. Glyphs on one baseline, in the direction of the text,
-	// make lines; a gap wider than 0.25 of the font size (or an explicit space) separates words. Lines
-	// close to each other in a column make blocks, which are the paragraph elements of the document; the
-	// document has a group per page (id pages/) holding them in reading order (top to bottom, then left to
-	// right). Glyphs painted with rendering mode 3 (invisible, as an OCR text layer) are text like any
-	// other but are counted apart.
+	// and the Adobe Glyph List), else the CID when the font says its CIDs are Unicode, else the CID
+	// through its Adobe-GB1, Adobe-CNS1, Adobe-Japan1 or Adobe-Korea1 character collection (ISO 32000-1
+	// 9.10.2; the predefined CMaps of table 118 read the codes). A glyph none of these map is U+FFFD and
+	// counts as unmapped. A glyph's box spans its advance along the baseline and the font's descent to
+	// ascent across it: those of the font descriptor, else of the standard 14 font's AFM file, else -0.2
+	// and 0.8 of the font size. Fonts needing the raw file adobe-cmaps fail the request with data_missing
+	// when it is not installed. Glyphs on one baseline, in the direction of the text, make lines; a gap
+	// wider than 0.25 of the font size (or an explicit space) separates words. Lines close to each other
+	// in a column make blocks, which are the paragraph elements of the document; the document has a group
+	// per page (id pages/) holding them in reading order (top to bottom, then left to right). Glyphs
+	// painted with rendering mode 3 (invisible, as an OCR text layer) are text like any other but are
+	// counted apart.
 	//
 	// layer says per page whether the text can be used: none (no glyphs), invisible (only invisible
 	// glyphs: a scan with an OCR layer, whose text is only as good as that OCR), garbled (a tenth or more

@@ -30,17 +30,21 @@ func (m matrix) apply(x, y float64) (float64, float64) {
 	return x*m[0] + y*m[2] + m[4], x*m[1] + y*m[3] + m[5]
 }
 
-type placed struct {
-	text       string
-	mapped     bool
-	invisible  bool
-	space      bool
-	ox, oy     float64
-	ex, ey     float64
-	box        Rect
-	size       float64
-	dirX, dirY float64
-	font       string
+// Glyph is one glyph a page shows, on the displayed page (contract/openapi.yaml, Coordinates): its text, whether
+// anything mapped it to Unicode, whether it was painted invisible (rendering mode 3 or 7, ISO 32000-1 9.3.6), whether
+// it is a space, the origin and the end of its advance, its box, the font size as painted, the unit vector of its
+// baseline and its font's BaseFont.
+type Glyph struct {
+	Text       string
+	Mapped     bool
+	Invisible  bool
+	Space      bool
+	OX, OY     float64
+	EX, EY     float64
+	Box        Rect
+	Size       float64
+	DirX, DirY float64
+	Font       string
 }
 
 type textState struct {
@@ -57,7 +61,7 @@ type interp struct {
 	fonts   map[*types.IndirectRef]*fontInfo
 	direct  map[string]*fontInfo
 	used    []*fontInfo
-	glyphs  []placed
+	glyphs  []Glyph
 	depth   int
 	visited map[string]bool
 	budget  int
@@ -330,11 +334,11 @@ func (it *interp) place(st *textState, tm matrix, g glyph) {
 	if f.vertical {
 		size = math.Hypot(trm[0], trm[1])
 	}
-	it.glyphs = append(it.glyphs, placed{
-		text: g.text, mapped: g.mapped, invisible: st.render == 3 || st.render == 7, space: g.isSpace || g.text == " ",
-		ox: ox, oy: oy, ex: ex, ey: ey,
-		box:  Rect{minOf(xs), minOf(ys), maxOf(xs), maxOf(ys)},
-		size: size, dirX: dx, dirY: dy, font: f.name,
+	it.glyphs = append(it.glyphs, Glyph{
+		Text: g.text, Mapped: g.mapped, Invisible: st.render == 3 || st.render == 7, Space: g.isSpace || g.text == " ",
+		OX: ox, OY: oy, EX: ex, EY: ey,
+		Box:  Rect{minOf(xs), minOf(ys), maxOf(xs), maxOf(ys)},
+		Size: size, DirX: dx, DirY: dy, Font: f.name,
 	})
 }
 
@@ -363,13 +367,13 @@ func union(a, b Rect) Rect {
 // lines groups glyphs into lines and words by the rule of contract/openapi.yaml extractText, in the order they were shown: a glyph starts a new line when its baseline direction
 // changes, when it is off the current baseline by half the font size, or when it goes back along the baseline by
 // more than the font size; within a line a space glyph, or a gap of 0.25 of the font size, ends a word.
-func lines(gs []placed) []line {
+func lines(gs []Glyph) []line {
 	var out []line
 	var cur *line
 	var wtext strings.Builder
 	var wbox Rect
 	inWord := false
-	var last placed
+	var last Glyph
 	endWord := func() {
 		if inWord && cur != nil {
 			cur.words = append(cur.words, word{wtext.String(), wbox})
@@ -380,10 +384,10 @@ func lines(gs []placed) []line {
 	for _, g := range gs {
 		newLine := cur == nil
 		if cur != nil {
-			along := (g.ox-last.ex)*last.dirX + (g.oy-last.ey)*last.dirY
-			across := -(g.ox-last.ex)*last.dirY + (g.oy-last.ey)*last.dirX
-			s := max(last.size, g.size, 1e-6)
-			if g.dirX*last.dirX+g.dirY*last.dirY < 0.99 || math.Abs(across) > 0.5*s || along < -s || g.invisible != cur.invisible {
+			along := (g.OX-last.EX)*last.DirX + (g.OY-last.EY)*last.DirY
+			across := -(g.OX-last.EX)*last.DirY + (g.OY-last.EY)*last.DirX
+			s := max(last.Size, g.Size, 1e-6)
+			if g.DirX*last.DirX+g.DirY*last.DirY < 0.99 || math.Abs(across) > 0.5*s || along < -s || g.Invisible != cur.invisible {
 				newLine = true
 			} else if along > 0.25*s {
 				endWord()
@@ -394,21 +398,21 @@ func lines(gs []placed) []line {
 			if cur != nil {
 				out = append(out, *cur)
 			}
-			cur = &line{box: g.box, size: g.size, font: g.font, invisible: g.invisible, dirX: g.dirX, dirY: g.dirY}
+			cur = &line{box: g.Box, size: g.Size, font: g.Font, invisible: g.Invisible, dirX: g.DirX, dirY: g.DirY}
 		}
 		last = g
-		cur.box = union(cur.box, g.box)
-		if g.space {
+		cur.box = union(cur.box, g.Box)
+		if g.Space {
 			endWord()
 			continue
 		}
 		if !inWord {
-			wbox = g.box
+			wbox = g.Box
 			inWord = true
 		} else {
-			wbox = union(wbox, g.box)
+			wbox = union(wbox, g.Box)
 		}
-		wtext.WriteString(g.text)
+		wtext.WriteString(g.Text)
 	}
 	endWord()
 	if cur != nil {
@@ -478,55 +482,86 @@ func blocks(ls []line) [][]line {
 type TextOptions struct {
 	Pages string
 	Words bool
+	CMaps func() (*CMaps, error)
 }
 
-// ExtractText is extractText (contract/openapi.yaml).
-func ExtractText(b []byte, password string, l Limits, o TextOptions) (r gen.TextResult) {
+// ExtractText is extractText (contract/openapi.yaml). The error is that of o.CMaps when a font needed it.
+func ExtractText(b []byte, password string, l Limits, o TextOptions) (r gen.TextResult, err error) {
 	d, p := Open(b, password, l)
 	if p != "" {
-		return gen.TextResult{Problems: []gen.FileProblem{p}}
+		return gen.TextResult{Problems: []gen.FileProblem{p}}, nil
 	}
+	d.CMaps = o.CMaps
 	defer func() {
 		if rec := recover(); rec != nil {
-			r = gen.TextResult{Problems: []gen.FileProblem{ProblemMalformed}}
+			r, err = gen.TextResult{Problems: []gen.FileProblem{ProblemMalformed}}, nil
 		}
 	}()
-	pages := selectPages(o.Pages, d.Pages)
-	doc := docstruct.Document{Unit: "pt"}
-	r.Pages = []gen.TextPage{}
-	r.Fonts = []gen.Font{}
+	pages := SelectPages(o.Pages, d.Pages)
+	in := make([]PageGlyphs, 0, d.Pages)
 	seen := map[*fontInfo]bool{}
 	for n := 1; n <= d.Pages; n++ {
 		pg, err := d.Page(n, pages[n])
 		if err != nil {
-			return gen.TextResult{Problems: []gen.FileProblem{ProblemMalformed}}
+			return gen.TextResult{Problems: []gen.FileProblem{ProblemMalformed}}, nil
 		}
-		w, h := pg.Size()
-		doc.Pages = append(doc.Pages, docstruct.Page{Width: round3(w), Height: round3(h)})
-		if !pages[n] {
+		pgs := PageGlyphs{Selected: pages[n]}
+		pgs.Width, pgs.Height = pg.Size()
+		if pages[n] {
+			it := d.newInterp(pg)
+			it.run(pg.Content, pg.Res, identity)
+			for _, f := range it.used {
+				if !seen[f] {
+					seen[f] = true
+					pgs.Fonts = append(pgs.Fonts, gen.Font{Name: f.name, Subtype: f.subtype, Embedded: f.embedded, Mapping: gen.FontMapping(f.mapping)})
+				}
+			}
+			pgs.Glyphs = it.glyphs
+		}
+		in = append(in, pgs)
+	}
+	if d.dataErr != nil {
+		return gen.TextResult{}, d.dataErr
+	}
+	return AssembleText(in, o.Words), nil
+}
+
+// PageGlyphs is one page for AssembleText: its size as displayed, whether it was asked for, the glyphs it shows in
+// the order shown, and the fonts first used on it.
+type PageGlyphs struct {
+	Width, Height float64
+	Selected      bool
+	Glyphs        []Glyph
+	Fonts         []gen.Font
+}
+
+// AssembleText makes extractText's result from the glyphs of every page (contract/openapi.yaml extractText): the
+// counts and the layer signal, lines and words, and the blocks of the document in reading order.
+func AssembleText(pages []PageGlyphs, words bool) gen.TextResult {
+	var r gen.TextResult
+	doc := docstruct.Document{Unit: "pt"}
+	r.Pages = []gen.TextPage{}
+	r.Fonts = []gen.Font{}
+	for i, pg := range pages {
+		n := i + 1
+		doc.Pages = append(doc.Pages, docstruct.Page{Width: round3(pg.Width), Height: round3(pg.Height)})
+		if !pg.Selected {
 			continue
 		}
-		it := d.newInterp(pg)
-		it.run(pg.Content, pg.Res, identity)
-		for _, f := range it.used {
-			if !seen[f] {
-				seen[f] = true
-				r.Fonts = append(r.Fonts, gen.Font{Name: f.name, Subtype: f.subtype, Embedded: f.embedded, Mapping: gen.FontMapping(f.mapping)})
-			}
-		}
+		r.Fonts = append(r.Fonts, pg.Fonts...)
 		tp := gen.TextPage{Page: n, Lines: []gen.Line{}}
-		for _, g := range it.glyphs {
-			if g.space && g.text == " " && g.mapped {
+		for _, g := range pg.Glyphs {
+			if g.Space && g.Text == " " && g.Mapped {
 				continue
 			}
 			tp.Glyphs++
 			switch {
-			case !g.mapped:
+			case !g.Mapped:
 				tp.Unmapped++
-			case privateOrControl(g.text):
+			case privateOrControl(g.Text):
 				tp.PrivateUse++
 			}
-			if g.invisible {
+			if g.Invisible {
 				tp.Invisible++
 			}
 		}
@@ -540,13 +575,13 @@ func ExtractText(b []byte, password string, l Limits, o TextOptions) (r gen.Text
 		default:
 			tp.Layer = gen.LayerText
 		}
-		ls := lines(it.glyphs)
+		ls := lines(pg.Glyphs)
 		for _, ln := range ls {
 			gl := gen.Line{Text: ln.text(), Box: viewBox(ln.box), Size: round3(ln.size), Font: ln.font}
 			if ln.invisible {
 				gl.Invisible = gen.NewOptBool(true)
 			}
-			if o.Words {
+			if words {
 				for _, w := range ln.words {
 					gl.Words = append(gl.Words, gen.Word{Text: w.text, Box: viewBox(w.box)})
 				}
@@ -611,7 +646,8 @@ func ValidPages(sel string) bool {
 	return true
 }
 
-func selectPages(sel string, count int) map[int]bool {
+// SelectPages is the set of pages a selection (ValidPages) names in a file of count pages; pages past the end are left out (contract/openapi.yaml TextRequest pages).
+func SelectPages(sel string, count int) map[int]bool {
 	out := map[int]bool{}
 	if sel == "" {
 		for n := 1; n <= count; n++ {

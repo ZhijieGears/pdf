@@ -432,7 +432,7 @@ func (c *cleaner) filter(content []byte, res types.Dict, hidden map[int]bool) ([
 	var renders []int
 	props := c.d.Dict(res["Properties"])
 	xo := c.d.Dict(res["XObject"])
-	eachOpSpan(content, func(op string, args []tok, span []byte) {
+	eachOpSpan(content, contentArgs, func(op string, args []tok, span []byte) {
 		keep := true
 		switch op {
 		case "BDC", "BMC":

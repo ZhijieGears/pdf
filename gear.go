@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	gearkit "github.com/ZhijieGears/gearkit/go"
+	"github.com/ZhijieGears/gearkit/go/datapack"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 
 	"github.com/ZhijieGears/pdf/gen"
@@ -21,13 +22,18 @@ var Manifest []byte
 
 type Gear struct {
 	limits ops.Limits
+	cmaps  func() (*ops.CMaps, error)
+	// data keeps the installed data open: gearkit v0.6.0 unmaps a set's files once the set is unreachable
+	// (datapack, runtime.AddCleanup), and ops.CMaps reads the mapped bytes of adobe-cmaps in place.
+	data *datapack.Set
 }
 
 var _ gen.Handler = (*Gear)(nil)
 
 func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 	units := gearkit.NewUnits(c)
-	if _, err := units.Data(dataDir, Manifest); err != nil {
+	data, err := units.Data(dataDir, Manifest)
+	if err != nil {
 		return nil, nil, err
 	}
 	l, err := limitsOf(c)
@@ -37,12 +43,36 @@ func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 	// pdfcpu v0.16.4 creates a configuration directory under the user's config dir unless this is "disable"
 	// (model/configuration.go ConfigPath); the Gear passes its own configuration to every call and writes no file.
 	model.ConfigPath = "disable"
-	g := &Gear{limits: l}
+	type loaded struct {
+		c       *ops.CMaps
+		missing error
+	}
+	cmaps := gearkit.Unit(units, "adobe-cmaps", func() (loaded, error) {
+		b, err := data.File("adobe-cmaps")
+		if errors.Is(err, datapack.ErrMissing) {
+			return loaded{missing: err}, nil
+		}
+		if err != nil {
+			return loaded{}, err
+		}
+		c, err := ops.LoadCMaps(b)
+		return loaded{c: c}, err
+	})
+	g := &Gear{limits: l, data: data, cmaps: func() (*ops.CMaps, error) {
+		u, err := cmaps()
+		if err == nil {
+			err = u.missing
+		}
+		return u.c, err
+	}}
 	if err := units.Start(); err != nil {
 		return nil, nil, err
 	}
 	return g, units, nil
 }
+
+// CMaps gives the raw file adobe-cmaps as ops reads it, loading it on first use in the lazy mode.
+func (g *Gear) CMaps() (*ops.CMaps, error) { return g.cmaps() }
 
 func limitsOf(c gearkit.Config) (ops.Limits, error) {
 	l := ops.DefaultLimits()
@@ -92,13 +122,17 @@ func (g *Gear) ReadStructure(_ context.Context, req *gen.StructureRequest) (*gen
 }
 
 func (g *Gear) ExtractText(_ context.Context, req *gen.TextRequest) (*gen.ExtractTextOK, error) {
-	o := ops.TextOptions{Pages: req.Pages.Or(""), Words: req.Words.Or(false)}
+	o := ops.TextOptions{Pages: req.Pages.Or(""), Words: req.Words.Or(false), CMaps: g.cmaps}
 	if req.Pages.Set && !ops.ValidPages(o.Pages) {
 		return nil, &ops.RequestError{Detail: "pages: not a page selection such as 1-3,7"}
 	}
 	out := make([]gen.TextResult, len(req.Files))
 	for i, f := range req.Files {
-		out[i] = ops.ExtractText(f.File, f.Password.Or(""), g.limits, o)
+		r, err := ops.ExtractText(f.File, f.Password.Or(""), g.limits, o)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = r
 	}
 	return &gen.ExtractTextOK{Results: out}, nil
 }

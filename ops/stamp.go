@@ -116,7 +116,7 @@ func Stamp(b []byte, password string, l Limits, stamps []StampSpec, seal *SealSp
 		if err != nil {
 			return gen.FileResult{Problems: []gen.FileProblem{ProblemImage}}
 		}
-		for n := range selectPages(s.Pages, d.Pages) {
+		for n := range SelectPages(s.Pages, d.Pages) {
 			m[n] = append(m[n], wm)
 		}
 	}

@@ -11,8 +11,8 @@
          "tolerance": 0.00001,
          "x0": 72,
          "x1": 134.004,
-         "y0": 82.4,
-         "y1": 94.4
+         "y0": 83.384,
+         "y1": 94.484
         },
         "text": "Hello World",
         "type": "paragraph"
@@ -54,8 +54,8 @@
         "tolerance": 0.00001,
         "x0": 72,
         "x1": 134.004,
-        "y0": 82.4,
-        "y1": 94.4
+        "y0": 83.384,
+        "y1": 94.484
        },
        "font": "Helvetica",
        "size": 12,
@@ -235,7 +235,7 @@
     }
    ],
    "input": {
-    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udERlc2NyaXB0b3IgL0ZvbnROYW1lIC9TaW1TdW4gL0ZsYWdzIDQgL0ZvbnRCQm94IFswIC0xMjAgMTAwMCA4ODBdIC9JdGFsaWNBbmdsZSAwIC9Bc2NlbnQgODgwIC9EZXNjZW50IC0xMjAgL0NhcEhlaWdodCA3MDAgL1N0ZW1WIDgwID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9DSURGb250VHlwZTIgL0Jhc2VGb250IC9TaW1TdW4gL0NJRFN5c3RlbUluZm8gPDwgL1JlZ2lzdHJ5IChBZG9iZSkgL09yZGVyaW5nIChHQjEpIC9TdXBwbGVtZW50IDIgPj4gL0ZvbnREZXNjcmlwdG9yIDEgMCBSIC9EVyAxMDAwIC9XIFsxIFsxMDAwIDEwMDBdXSA+PgplbmRvYmoKMyAwIG9iago8PCAgL0xlbmd0aCAyNzggPj4Kc3RyZWFtCi9DSURJbml0IC9Qcm9jU2V0IGZpbmRyZXNvdXJjZSBiZWdpbiAxMiBkaWN0IGJlZ2luIGJlZ2luY21hcCAvQ01hcE5hbWUgL0Fkb2JlLUlkZW50aXR5LVVDUyBkZWYgL0NNYXBUeXBlIDIgZGVmCjEgYmVnaW5jb2Rlc3BhY2VyYW5nZSA8MDAwMD4gPEZGRkY+IGVuZGNvZGVzcGFjZXJhbmdlCjIgYmVnaW5iZmNoYXIgPDAwMDE+IDw0RTJEPiA8MDAwMj4gPDY1ODc+IGVuZGJmY2hhcgplbmRjbWFwIENNYXBOYW1lIGN1cnJlbnRkaWN0IC9DTWFwIGRlZmluZXJlc291cmNlIHBvcCBlbmQgZW5kCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgNSAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbNiAwIFJdIC9Db3VudCAxID4+CmVuZG9iago2IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgNSAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUwIC9CYXNlRm9udCAvU2ltU3VuIC9FbmNvZGluZyAvSWRlbnRpdHktSCAvRGVzY2VuZGFudEZvbnRzIFsyIDAgUl0gL1RvVW5pY29kZSAzIDAgUiA+PiA+PiA+PiAvQ29udGVudHMgNyAwIFIgID4+CmVuZG9iago3IDAgb2JqCjw8ICAvTGVuZ3RoIDM5ID4+CnN0cmVhbQpCVCAvRjEgMjAgVGYgNTAgNzAwIFRkIDwwMDAxMDAwMj4gVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgOAowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDE3OSAwMDAwMCBuDQowMDAwMDAwMzcyIDAwMDAwIG4NCjAwMDAwMDA3MDIgMDAwMDAgbg0KMDAwMDAwMDc1MiAwMDAwMCBuDQowMDAwMDAwODA5IDAwMDAwIG4NCjAwMDAwMDEwNDYgMDAwMDAgbg0KdHJhaWxlcgo8PCAvU2l6ZSA4IC9Sb290IDQgMCBSID4+CnN0YXJ0eHJlZgoxMTM2CiUlRU9GCg=="
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udERlc2NyaXB0b3IgL0ZvbnROYW1lIC9TaW1TdW4gL0ZsYWdzIDQgL0ZvbnRCQm94IFswIC0xMjAgMTAwMCA4ODBdIC9JdGFsaWNBbmdsZSAwIC9Bc2NlbnQgODgwIC9EZXNjZW50IC0xMjAgL0NhcEhlaWdodCA3MDAgL1N0ZW1WIDgwID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9DSURGb250VHlwZTIgL0Jhc2VGb250IC9TaW1TdW4gL0NJRFN5c3RlbUluZm8gPDwgL1JlZ2lzdHJ5IChBZG9iZSkgL09yZGVyaW5nIChHQjEpIC9TdXBwbGVtZW50IDIgPj4gL0ZvbnREZXNjcmlwdG9yIDEgMCBSIC9EVyAxMDAwID4+CmVuZG9iagozIDAgb2JqCjw8ICAvTGVuZ3RoIDI3OCA+PgpzdHJlYW0KL0NJREluaXQgL1Byb2NTZXQgZmluZHJlc291cmNlIGJlZ2luIDEyIGRpY3QgYmVnaW4gYmVnaW5jbWFwIC9DTWFwTmFtZSAvQWRvYmUtSWRlbnRpdHktVUNTIGRlZiAvQ01hcFR5cGUgMiBkZWYKMSBiZWdpbmNvZGVzcGFjZXJhbmdlIDwwMDAwPiA8RkZGRj4gZW5kY29kZXNwYWNlcmFuZ2UKMiBiZWdpbmJmY2hhciA8MDAwMT4gPDRFMkQ+IDwwMDAyPiA8NjU4Nz4gZW5kYmZjaGFyCmVuZGNtYXAgQ01hcE5hbWUgY3VycmVudGRpY3QgL0NNYXAgZGVmaW5lcmVzb3VyY2UgcG9wIGVuZCBlbmQKZW5kc3RyZWFtCmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyA1IDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs2IDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCA1IDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTAgL0Jhc2VGb250IC9TaW1TdW4gL0VuY29kaW5nIC9JZGVudGl0eS1IIC9EZXNjZW5kYW50Rm9udHMgWzIgMCBSXSAvVG9Vbmljb2RlIDMgMCBSID4+ID4+ID4+IC9Db250ZW50cyA3IDAgUiAgPj4KZW5kb2JqCjcgMCBvYmoKPDwgIC9MZW5ndGggMzkgPj4Kc3RyZWFtCkJUIC9GMSAyMCBUZiA1MCA3MDAgVGQgPDAwMDEwMDAyPiBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA4CjAwMDAwMDAwMDAgNjU1MzUgZg0KMDAwMDAwMDAxNSAwMDAwMCBuDQowMDAwMDAwMTc5IDAwMDAwIG4NCjAwMDAwMDAzNTMgMDAwMDAgbg0KMDAwMDAwMDY4MyAwMDAwMCBuDQowMDAwMDAwNzMzIDAwMDAwIG4NCjAwMDAwMDA3OTAgMDAwMDAgbg0KMDAwMDAwMTAyNyAwMDAwMCBuDQp0cmFpbGVyCjw8IC9TaXplIDggL1Jvb3QgNCAwIFIgPj4Kc3RhcnR4cmVmCjExMTcKJSVFT0YK"
    },
    "note": "CID font with Identity-H and ToUnicode",
    "pages": [
@@ -277,6 +277,142 @@
          "y0": 74.4,
          "y1": 94.4
         },
+        "text": "中文",
+        "type": "paragraph"
+       }
+      ],
+      "id": "pages/1",
+      "page": 1,
+      "type": "group"
+     }
+    ],
+    "pages": [
+     {
+      "height": 792,
+      "width": 612
+     }
+    ],
+    "unit": "pt"
+   },
+   "fonts": [
+    {
+     "embedded": false,
+     "mapping": "collection",
+     "name": "SimSun",
+     "subtype": "Type0"
+    }
+   ],
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udERlc2NyaXB0b3IgL0ZvbnROYW1lIC9TaW1TdW4gL0ZsYWdzIDQgL0ZvbnRCQm94IFswIC0xMjAgMTAwMCA4ODBdIC9JdGFsaWNBbmdsZSAwIC9Bc2NlbnQgODgwIC9EZXNjZW50IC0xMjAgL0NhcEhlaWdodCA3MDAgL1N0ZW1WIDgwID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9DSURGb250VHlwZTIgL0Jhc2VGb250IC9TaW1TdW4gL0NJRFN5c3RlbUluZm8gPDwgL1JlZ2lzdHJ5IChBZG9iZSkgL09yZGVyaW5nIChHQjEpIC9TdXBwbGVtZW50IDIgPj4gL0ZvbnREZXNjcmlwdG9yIDEgMCBSIC9EVyAxMDAwID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyA0IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs1IDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCA0IDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTAgL0Jhc2VGb250IC9TaW1TdW4gL0VuY29kaW5nIC9JZGVudGl0eS1IIC9EZXNjZW5kYW50Rm9udHMgWzIgMCBSXSA+PiA+PiA+PiAvQ29udGVudHMgNiAwIFIgID4+CmVuZG9iago2IDAgb2JqCjw8ICAvTGVuZ3RoIDM5ID4+CnN0cmVhbQpCVCAvRjEgMjAgVGYgNTAgNzAwIFRkIDwxMUNGMEVEMz4gVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDE3OSAwMDAwMCBuDQowMDAwMDAwMzUzIDAwMDAwIG4NCjAwMDAwMDA0MDMgMDAwMDAgbg0KMDAwMDAwMDQ2MCAwMDAwMCBuDQowMDAwMDAwNjgwIDAwMDAwIG4NCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCAzIDAgUiA+PgpzdGFydHhyZWYKNzcwCiUlRU9GCg=="
+   },
+   "note": "CID font with Identity-H and an Adobe-GB1 ordering, no ToUnicode: the collection maps the CIDs",
+   "pages": [
+    {
+     "glyphs": 2,
+     "invisible": 0,
+     "layer": "text",
+     "lines": [
+      {
+       "box": {
+        "tolerance": 0.00001,
+        "x0": 50,
+        "x1": 90,
+        "y0": 74.4,
+        "y1": 94.4
+       },
+       "font": "SimSun",
+       "size": 20,
+       "text": "中文"
+      }
+     ],
+     "page": 1,
+     "private_use": 0,
+     "unmapped": 0
+    }
+   ],
+   "source": "https://github.com/adobe-type-tools/cmap-resources/blob/20231115/Adobe-GB1-6/CMap/UniGB-UTF32-H"
+  },
+  {
+   "document": {
+    "elements": [
+     {
+      "children": [
+       {
+        "box": {
+         "tolerance": 0.00001,
+         "x0": 50,
+         "x1": 90,
+         "y0": 74.4,
+         "y1": 94.4
+        },
+        "text": "中文",
+        "type": "paragraph"
+       }
+      ],
+      "id": "pages/1",
+      "page": 1,
+      "type": "group"
+     }
+    ],
+    "pages": [
+     {
+      "height": 792,
+      "width": 612
+     }
+    ],
+    "unit": "pt"
+   },
+   "fonts": [
+    {
+     "embedded": false,
+     "mapping": "collection",
+     "name": "SimSun",
+     "subtype": "Type0"
+    }
+   ],
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udERlc2NyaXB0b3IgL0ZvbnROYW1lIC9TaW1TdW4gL0ZsYWdzIDQgL0ZvbnRCQm94IFswIC0xMjAgMTAwMCA4ODBdIC9JdGFsaWNBbmdsZSAwIC9Bc2NlbnQgODgwIC9EZXNjZW50IC0xMjAgL0NhcEhlaWdodCA3MDAgL1N0ZW1WIDgwID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9DSURGb250VHlwZTIgL0Jhc2VGb250IC9TaW1TdW4gL0NJRFN5c3RlbUluZm8gPDwgL1JlZ2lzdHJ5IChBZG9iZSkgL09yZGVyaW5nIChHQjEpIC9TdXBwbGVtZW50IDIgPj4gL0ZvbnREZXNjcmlwdG9yIDEgMCBSIC9EVyAxMDAwID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyA0IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs1IDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCA0IDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTAgL0Jhc2VGb250IC9TaW1TdW4gL0VuY29kaW5nIC9HQkstRVVDLUggL0Rlc2NlbmRhbnRGb250cyBbMiAwIFJdID4+ID4+ID4+IC9Db250ZW50cyA2IDAgUiAgPj4KZW5kb2JqCjYgMCBvYmoKPDwgIC9MZW5ndGggMzkgPj4Kc3RyZWFtCkJUIC9GMSAyMCBUZiA1MCA3MDAgVGQgPEQ2RDBDRUM0PiBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA3CjAwMDAwMDAwMDAgNjU1MzUgZg0KMDAwMDAwMDAxNSAwMDAwMCBuDQowMDAwMDAwMTc5IDAwMDAwIG4NCjAwMDAwMDAzNTMgMDAwMDAgbg0KMDAwMDAwMDQwMyAwMDAwMCBuDQowMDAwMDAwNDYwIDAwMDAwIG4NCjAwMDAwMDA2NzkgMDAwMDAgbg0KdHJhaWxlcgo8PCAvU2l6ZSA3IC9Sb290IDMgMCBSID4+CnN0YXJ0eHJlZgo3NjkKJSVFT0YK"
+   },
+   "note": "the predefined CMap GBK-EUC-H, no ToUnicode",
+   "pages": [
+    {
+     "glyphs": 2,
+     "invisible": 0,
+     "layer": "text",
+     "lines": [
+      {
+       "box": {
+        "tolerance": 0.00001,
+        "x0": 50,
+        "x1": 90,
+        "y0": 74.4,
+        "y1": 94.4
+       },
+       "font": "SimSun",
+       "size": 20,
+       "text": "中文"
+      }
+     ],
+     "page": 1,
+     "private_use": 0,
+     "unmapped": 0
+    }
+   ],
+   "source": "https://github.com/adobe-type-tools/cmap-resources/blob/20231115/Adobe-GB1-6/CMap/GBK-EUC-H"
+  },
+  {
+   "document": {
+    "elements": [
+     {
+      "children": [
+       {
+        "box": {
+         "tolerance": 0.00001,
+         "x0": 50,
+         "x1": 90,
+         "y0": 74.4,
+         "y1": 94.4
+        },
         "text": "��",
         "type": "paragraph"
        }
@@ -303,9 +439,9 @@
     }
    ],
    "input": {
-    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udERlc2NyaXB0b3IgL0ZvbnROYW1lIC9TaW1TdW4gL0ZsYWdzIDQgL0ZvbnRCQm94IFswIC0xMjAgMTAwMCA4ODBdIC9JdGFsaWNBbmdsZSAwIC9Bc2NlbnQgODgwIC9EZXNjZW50IC0xMjAgL0NhcEhlaWdodCA3MDAgL1N0ZW1WIDgwID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9DSURGb250VHlwZTIgL0Jhc2VGb250IC9TaW1TdW4gL0NJRFN5c3RlbUluZm8gPDwgL1JlZ2lzdHJ5IChBZG9iZSkgL09yZGVyaW5nIChHQjEpIC9TdXBwbGVtZW50IDIgPj4gL0ZvbnREZXNjcmlwdG9yIDEgMCBSIC9EVyAxMDAwIC9XIFsxIFsxMDAwIDEwMDBdXSA+PgplbmRvYmoKMyAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgNCAwIFIgID4+CmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbNSAwIFJdIC9Db3VudCAxID4+CmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgNCAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUwIC9CYXNlRm9udCAvU2ltU3VuIC9FbmNvZGluZyAvSWRlbnRpdHktSCAvRGVzY2VuZGFudEZvbnRzIFsyIDAgUl0gPj4gPj4gPj4gL0NvbnRlbnRzIDYgMCBSICA+PgplbmRvYmoKNiAwIG9iago8PCAgL0xlbmd0aCAzOSA+PgpzdHJlYW0KQlQgL0YxIDIwIFRmIDUwIDcwMCBUZCA8MDAwMTAwMDI+IFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDcKMDAwMDAwMDAwMCA2NTUzNSBmDQowMDAwMDAwMDE1IDAwMDAwIG4NCjAwMDAwMDAxNzkgMDAwMDAgbg0KMDAwMDAwMDM3MiAwMDAwMCBuDQowMDAwMDAwNDIyIDAwMDAwIG4NCjAwMDAwMDA0NzkgMDAwMDAgbg0KMDAwMDAwMDY5OSAwMDAwMCBuDQp0cmFpbGVyCjw8IC9TaXplIDcgL1Jvb3QgMyAwIFIgPj4Kc3RhcnR4cmVmCjc4OQolJUVPRgo="
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udERlc2NyaXB0b3IgL0ZvbnROYW1lIC9TaW1TdW4gL0ZsYWdzIDQgL0ZvbnRCQm94IFswIC0xMjAgMTAwMCA4ODBdIC9JdGFsaWNBbmdsZSAwIC9Bc2NlbnQgODgwIC9EZXNjZW50IC0xMjAgL0NhcEhlaWdodCA3MDAgL1N0ZW1WIDgwID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9DSURGb250VHlwZTIgL0Jhc2VGb250IC9TaW1TdW4gL0NJRFN5c3RlbUluZm8gPDwgL1JlZ2lzdHJ5IChGb3VuZHJ5KSAvT3JkZXJpbmcgKEN1c3RvbSkgL1N1cHBsZW1lbnQgMiA+PiAvRm9udERlc2NyaXB0b3IgMSAwIFIgL0RXIDEwMDAgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDQgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzUgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDQgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMCAvQmFzZUZvbnQgL1NpbVN1biAvRW5jb2RpbmcgL0lkZW50aXR5LUggL0Rlc2NlbmRhbnRGb250cyBbMiAwIFJdID4+ID4+ID4+IC9Db250ZW50cyA2IDAgUiAgPj4KZW5kb2JqCjYgMCBvYmoKPDwgIC9MZW5ndGggMzkgPj4Kc3RyZWFtCkJUIC9GMSAyMCBUZiA1MCA3MDAgVGQgPDAwMDEwMDAyPiBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA3CjAwMDAwMDAwMDAgNjU1MzUgZg0KMDAwMDAwMDAxNSAwMDAwMCBuDQowMDAwMDAwMTc5IDAwMDAwIG4NCjAwMDAwMDAzNTggMDAwMDAgbg0KMDAwMDAwMDQwOCAwMDAwMCBuDQowMDAwMDAwNDY1IDAwMDAwIG4NCjAwMDAwMDA2ODUgMDAwMDAgbg0KdHJhaWxlcgo8PCAvU2l6ZSA3IC9Sb290IDMgMCBSID4+CnN0YXJ0eHJlZgo3NzUKJSVFT0YK"
    },
-   "note": "CID font with Identity-H, no ToUnicode and a non-Unicode ordering: garbled",
+   "note": "CID font with Identity-H, no ToUnicode and an ordering no collection maps: garbled",
    "pages": [
     {
      "glyphs": 2,
@@ -340,10 +476,78 @@
        {
         "box": {
          "tolerance": 0.00001,
+         "x0": 50,
+         "x1": 90,
+         "y0": 74.4,
+         "y1": 94.4
+        },
+        "text": "乏乣",
+        "type": "paragraph"
+       }
+      ],
+      "id": "pages/1",
+      "page": 1,
+      "type": "group"
+     }
+    ],
+    "pages": [
+     {
+      "height": 792,
+      "width": 612
+     }
+    ],
+    "unit": "pt"
+   },
+   "fonts": [
+    {
+     "embedded": false,
+     "mapping": "to_unicode",
+     "name": "SimSun",
+     "subtype": "Type0"
+    }
+   ],
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udERlc2NyaXB0b3IgL0ZvbnROYW1lIC9TaW1TdW4gL0ZsYWdzIDQgL0ZvbnRCQm94IFswIC0xMjAgMTAwMCA4ODBdIC9JdGFsaWNBbmdsZSAwIC9Bc2NlbnQgODgwIC9EZXNjZW50IC0xMjAgL0NhcEhlaWdodCA3MDAgL1N0ZW1WIDgwID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9DSURGb250VHlwZTIgL0Jhc2VGb250IC9TaW1TdW4gL0NJRFN5c3RlbUluZm8gPDwgL1JlZ2lzdHJ5IChBZG9iZSkgL09yZGVyaW5nIChJZGVudGl0eSkgL1N1cHBsZW1lbnQgMiA+PiAvRm9udERlc2NyaXB0b3IgMSAwIFIgL0RXIDEwMDAgPj4KZW5kb2JqCjMgMCBvYmoKPDwgIC9MZW5ndGggMTY1MiA+PgpzdHJlYW0KL0NJREluaXQgL1Byb2NTZXQgZmluZHJlc291cmNlIGJlZ2luIDEyIGRpY3QgYmVnaW4gYmVnaW5jbWFwIC9DTWFwTmFtZSAvQWRvYmUtSWRlbnRpdHktVUNTIGRlZiAvQ01hcFR5cGUgMiBkZWYKMSBiZWdpbmNvZGVzcGFjZXJhbmdlIDwwMDAwPiA8RkZGRj4gZW5kY29kZXNwYWNlcmFuZ2UKMTAwIGJlZ2luYmZjaGFyIDwwMDAxPiA8NEUwMD4gPDAwMDI+IDw0RTAxPiA8MDAwMz4gPDRFMDI+IDwwMDA0PiA8NEUwMz4gPDAwMDU+IDw0RTA0PiA8MDAwNj4gPDRFMDU+IDwwMDA3PiA8NEUwNj4gPDAwMDg+IDw0RTA3PiA8MDAwOT4gPDRFMDg+IDwwMDBBPiA8NEUwOT4gPDAwMEI+IDw0RTBBPiA8MDAwQz4gPDRFMEI+IDwwMDBEPiA8NEUwQz4gPDAwMEU+IDw0RTBEPiA8MDAwRj4gPDRFMEU+IDwwMDEwPiA8NEUwRj4gPDAwMTE+IDw0RTEwPiA8MDAxMj4gPDRFMTE+IDwwMDEzPiA8NEUxMj4gPDAwMTQ+IDw0RTEzPiA8MDAxNT4gPDRFMTQ+IDwwMDE2PiA8NEUxNT4gPDAwMTc+IDw0RTE2PiA8MDAxOD4gPDRFMTc+IDwwMDE5PiA8NEUxOD4gPDAwMUE+IDw0RTE5PiA8MDAxQj4gPDRFMUE+IDwwMDFDPiA8NEUxQj4gPDAwMUQ+IDw0RTFDPiA8MDAxRT4gPDRFMUQ+IDwwMDFGPiA8NEUxRT4gPDAwMjA+IDw0RTFGPiA8MDAyMT4gPDRFMjA+IDwwMDIyPiA8NEUyMT4gPDAwMjM+IDw0RTIyPiA8MDAyND4gPDRFMjM+IDwwMDI1PiA8NEUyND4gPDAwMjY+IDw0RTI1PiA8MDAyNz4gPDRFMjY+IDwwMDI4PiA8NEUyNz4gPDAwMjk+IDw0RTI4PiA8MDAyQT4gPDRFMjk+IDwwMDJCPiA8NEUyQT4gPDAwMkM+IDw0RTJCPiA8MDAyRD4gPDRFMkM+IDwwMDJFPiA8NEUyRD4gPDAwMkY+IDw0RTJFPiA8MDAzMD4gPDRFMkY+IDwwMDMxPiA8NEUzMD4gPDAwMzI+IDw0RTMxPiA8MDAzMz4gPDRFMzI+IDwwMDM0PiA8NEUzMz4gPDAwMzU+IDw0RTM0PiA8MDAzNj4gPDRFMzU+IDwwMDM3PiA8NEUzNj4gPDAwMzg+IDw0RTM3PiA8MDAzOT4gPDRFMzg+IDwwMDNBPiA8NEUzOT4gPDAwM0I+IDw0RTNBPiA8MDAzQz4gPDRFM0I+IDwwMDNEPiA8NEUzQz4gPDAwM0U+IDw0RTNEPiA8MDAzRj4gPDRFM0U+IDwwMDQwPiA8NEUzRj4gPDAwNDE+IDw0RTQwPiA8MDA0Mj4gPDRFNDE+IDwwMDQzPiA8NEU0Mj4gPDAwNDQ+IDw0RTQzPiA8MDA0NT4gPDRFNDQ+IDwwMDQ2PiA8NEU0NT4gPDAwNDc+IDw0RTQ2PiA8MDA0OD4gPDRFNDc+IDwwMDQ5PiA8NEU0OD4gPDAwNEE+IDw0RTQ5PiA8MDA0Qj4gPDRFNEE+IDwwMDRDPiA8NEU0Qj4gPDAwNEQ+IDw0RTRDPiA8MDA0RT4gPDRFNEQ+IDwwMDRGPiA8NEU0RT4gPDAwNTA+IDw0RTRGPiA8MDA1MT4gPDRFNTA+IDwwMDUyPiA8NEU1MT4gPDAwNTM+IDw0RTUyPiA8MDA1ND4gPDRFNTM+IDwwMDU1PiA8NEU1ND4gPDAwNTY+IDw0RTU1PiA8MDA1Nz4gPDRFNTY+IDwwMDU4PiA8NEU1Nz4gPDAwNTk+IDw0RTU4PiA8MDA1QT4gPDRFNTk+IDwwMDVCPiA8NEU1QT4gPDAwNUM+IDw0RTVCPiA8MDA1RD4gPDRFNUM+IDwwMDVFPiA8NEU1RD4gPDAwNUY+IDw0RTVFPiA8MDA2MD4gPDRFNUY+IDwwMDYxPiA8NEU2MD4gPDAwNjI+IDw0RTYxPiA8MDA2Mz4gPDRFNjI+IDwwMDY0PiA8NEU2Mz4gZW5kYmZjaGFyCmVuZGNtYXAgQ01hcE5hbWUgY3VycmVudGRpY3QgL0NNYXAgZGVmaW5lcmVzb3VyY2UgcG9wIGVuZCBlbmQKZW5kc3RyZWFtCmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyA1IDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs2IDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCA1IDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTAgL0Jhc2VGb250IC9TaW1TdW4gL0VuY29kaW5nIC9JZGVudGl0eS1IIC9EZXNjZW5kYW50Rm9udHMgWzIgMCBSXSAvVG9Vbmljb2RlIDMgMCBSID4+ID4+ID4+IC9Db250ZW50cyA3IDAgUiAgPj4KZW5kb2JqCjcgMCBvYmoKPDwgIC9MZW5ndGggMzkgPj4Kc3RyZWFtCkJUIC9GMSAyMCBUZiA1MCA3MDAgVGQgPDAwNTAwMDY0PiBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA4CjAwMDAwMDAwMDAgNjU1MzUgZg0KMDAwMDAwMDAxNSAwMDAwMCBuDQowMDAwMDAwMTc5IDAwMDAwIG4NCjAwMDAwMDAzNTggMDAwMDAgbg0KMDAwMDAwMjA2MyAwMDAwMCBuDQowMDAwMDAyMTEzIDAwMDAwIG4NCjAwMDAwMDIxNzAgMDAwMDAgbg0KMDAwMDAwMjQwNyAwMDAwMCBuDQp0cmFpbGVyCjw8IC9TaXplIDggL1Jvb3QgNCAwIFIgPj4Kc3RhcnR4cmVmCjI0OTcKJSVFT0YK"
+   },
+   "note": "a ToUnicode CMap with 100 entries in one block",
+   "pages": [
+    {
+     "glyphs": 2,
+     "invisible": 0,
+     "layer": "text",
+     "lines": [
+      {
+       "box": {
+        "tolerance": 0.00001,
+        "x0": 50,
+        "x1": 90,
+        "y0": 74.4,
+        "y1": 94.4
+       },
+       "font": "SimSun",
+       "size": 20,
+       "text": "乏乣"
+      }
+     ],
+     "page": 1,
+     "private_use": 0,
+     "unmapped": 0
+    }
+   ],
+   "source": "reference"
+  },
+  {
+   "document": {
+    "elements": [
+     {
+      "children": [
+       {
+        "box": {
+         "tolerance": 0.00001,
          "x0": 72,
          "x1": 99.348,
-         "y0": 82.4,
-         "y1": 94.4
+         "y0": 83.384,
+         "y1": 94.484
         },
         "text": "Scan",
         "type": "paragraph"
@@ -385,8 +589,8 @@
         "tolerance": 0.00001,
         "x0": 72,
         "x1": 99.348,
-        "y0": 82.4,
-        "y1": 94.4
+        "y0": 83.384,
+        "y1": 94.484
        },
        "font": "Helvetica",
        "invisible": true,
@@ -440,8 +644,8 @@
          "tolerance": 0.00001,
          "x0": 100,
          "x1": 148.12,
-         "y0": 276,
-         "y1": 296
+         "y0": 277.64,
+         "y1": 296.14
         },
         "text": "AB C",
         "type": "paragraph"
@@ -483,8 +687,8 @@
         "tolerance": 0.00001,
         "x0": 100,
         "x1": 148.12,
-        "y0": 276,
-        "y1": 296
+        "y0": 277.64,
+        "y1": 296.14
        },
        "font": "Helvetica",
        "size": 20,
@@ -495,8 +699,8 @@
           "tolerance": 0.00001,
           "x0": 100,
           "x1": 125.68,
-          "y0": 276,
-          "y1": 296
+          "y0": 277.64,
+          "y1": 296.14
          },
          "text": "AB"
         },
@@ -505,8 +709,8 @@
           "tolerance": 0.00001,
           "x0": 133.68,
           "x1": 148.12,
-          "y0": 276,
-          "y1": 296
+          "y0": 277.64,
+          "y1": 296.14
          },
          "text": "C"
         }
@@ -601,8 +805,8 @@
          "tolerance": 0.00001,
          "x0": 72,
          "x1": 94.668,
-         "y0": 82.4,
-         "y1": 94.4
+         "y0": 83.384,
+         "y1": 94.484
         },
         "text": "Two",
         "type": "paragraph"
@@ -648,8 +852,8 @@
         "tolerance": 0.00001,
         "x0": 72,
         "x1": 94.668,
-        "y0": 82.4,
-        "y1": 94.4
+        "y0": 83.384,
+        "y1": 94.484
        },
        "font": "Helvetica",
        "size": 12,

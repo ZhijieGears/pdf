@@ -89,9 +89,9 @@ func rectArray(r Rect) []float64 {
 	return []float64{round3(r.X0), round3(r.Y0), round3(r.X1), round3(r.Y1)}
 }
 
-// parseDate reads a PDF date (ISO 32000-1 7.9.4), D:YYYYMMDDHHmmSSOHH'mm' with every part after the year
+// ParseDate reads a PDF date (ISO 32000-1 7.9.4), D:YYYYMMDDHHmmSSOHH'mm' with every part after the year
 // optional, into RFC 3339 (without an offset when the date has none); a date that does not parse is given as written.
-func parseDate(s string) string {
+func ParseDate(s string) string {
 	t := strings.TrimPrefix(strings.TrimSpace(s), "D:")
 	digits := func(n int) (int, bool) {
 		if len(t) < n {
@@ -165,10 +165,10 @@ func (d *Doc) metadata() gen.Metadata {
 		m.Title, m.Author, m.Subject, m.Keywords = text("Title"), text("Author"), text("Subject"), text("Keywords")
 		m.Creator, m.Producer = text("Creator"), text("Producer")
 		if s, ok := d.Text(info["CreationDate"]); ok {
-			m.Created = gen.NewOptString(parseDate(s))
+			m.Created = gen.NewOptString(ParseDate(s))
 		}
 		if s, ok := d.Text(info["ModDate"]); ok {
-			m.Modified = gen.NewOptString(parseDate(s))
+			m.Modified = gen.NewOptString(ParseDate(s))
 		}
 	}
 	_, isStream := d.Deref(d.Catalog()["Metadata"]).(types.StreamDict)

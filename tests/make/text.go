@@ -23,6 +23,10 @@ func helvetica(r rune) float64 {
 	panic(fmt.Sprintf("no Helvetica width for %q", r))
 }
 
+// helvAscent and helvDescent are Helvetica's Ascender 718 and Descender -207 in Adobe's Helvetica.afm (Core 14 AFM
+// files (1997)): a standard font without a font descriptor spans these (contract/openapi.yaml extractText).
+const helvAscent, helvDescent = 0.718, -0.207
+
 // hline (rule of contract/openapi.yaml extractText) is the expected line of text shown in one string at x on baseline y of an unrotated page of height h:
 // each glyph spans its advance and descent to ascent (the contract's rule for boxes), spaces split words.
 type hline struct {
@@ -124,7 +128,7 @@ func textCases() caseFile {
 	{
 		p := newPDF()
 		root, _ := p.doc("", page{res: helvRes, content: "BT /F1 12 Tf 72 700 Td (Hello World) Tj ET"})
-		l := hline{h: 792, x: 72, y: 700, size: 12, asc: 0.8, desc: -0.2, text: "Hello World", width: helvetica, font: "Helvetica"}
+		l := hline{h: 792, x: 72, y: 700, size: 12, asc: helvAscent, desc: helvDescent, text: "Hello World", width: helvetica, font: "Helvetica"}
 		add("standard 14 font without Widths, one line", input(p.bytes("/Root "+ref(root))), nil, obj{
 			"document": document([]obj{letter()}, group(1, para("Hello World", l.box()))),
 			"pages":    []obj{textPage(1, "text", glyphCount(l.text), 0, 0, 0, l.line(false))},
@@ -151,38 +155,71 @@ func textCases() caseFile {
 		})
 	}
 
-	cjk := func(toUnicode bool) []byte {
+	// cjk is a Type 0 font over a CIDFontType2 of the given collection (ISO 32000-1 9.7.3), with the encoding and
+	// ToUnicode CMap given, showing the codes.
+	cjk := func(registry, ordering, encoding, toUnicode, codes string) []byte {
 		p := newPDF()
 		fd := p.add("<< /Type /FontDescriptor /FontName /SimSun /Flags 4 /FontBBox [0 -120 1000 880] /ItalicAngle 0 /Ascent 880 /Descent -120 /CapHeight 700 /StemV 80 >>")
-		cid := p.add(fmt.Sprintf("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /SimSun /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 2 >> /FontDescriptor %s /DW 1000 /W [1 [1000 1000]] >>", ref(fd)))
+		cid := p.add(fmt.Sprintf("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /SimSun /CIDSystemInfo << /Registry (%s) /Ordering (%s) /Supplement 2 >> /FontDescriptor %s /DW 1000 >>", registry, ordering, ref(fd)))
 		tu := ""
-		if toUnicode {
+		if toUnicode != "" {
 			cmap := "/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Adobe-Identity-UCS def /CMapType 2 def\n" +
-				"1 begincodespacerange <0000> <FFFF> endcodespacerange\n2 beginbfchar <0001> <4E2D> <0002> <6587> endbfchar\nendcmap CMapName currentdict /CMap defineresource pop end end"
+				"1 begincodespacerange <0000> <FFFF> endcodespacerange\n" + toUnicode + "\nendcmap CMapName currentdict /CMap defineresource pop end end"
 			tu = " /ToUnicode " + ref(p.stream("", []byte(cmap)))
 		}
-		font := fmt.Sprintf("<< /Type /Font /Subtype /Type0 /BaseFont /SimSun /Encoding /Identity-H /DescendantFonts [%s]%s >>", ref(cid), tu)
-		root, _ := p.doc("", page{res: "/Font << /F1 " + font + " >>", content: "BT /F1 20 Tf 50 700 Td <00010002> Tj ET"})
+		font := fmt.Sprintf("<< /Type /Font /Subtype /Type0 /BaseFont /SimSun /Encoding /%s /DescendantFonts [%s]%s >>", encoding, ref(cid), tu)
+		root, _ := p.doc("", page{res: "/Font << /F1 " + font + " >>", content: "BT /F1 20 Tf 50 700 Td <" + codes + "> Tj ET"})
 		return p.bytes("/Root " + ref(root))
 	}
 	{
 		l := box(50, 792-(700+0.88*20), 90, 792-(700-0.12*20))
-		add("CID font with Identity-H and ToUnicode", input(cjk(true)), nil, obj{
+		chinese := func(mapping string) []obj {
+			return []obj{{"name": "SimSun", "subtype": "Type0", "embedded": false, "mapping": mapping}}
+		}
+		add("CID font with Identity-H and ToUnicode", input(cjk("Adobe", "GB1", "Identity-H", "2 beginbfchar <0001> <4E2D> <0002> <6587> endbfchar", "00010002")), nil, obj{
 			"document": document([]obj{letter()}, group(1, para("中文", l))),
 			"pages":    []obj{textPage(1, "text", 2, 0, 0, 0, obj{"text": "中文", "box": l, "size": 20, "font": "SimSun"})},
-			"fonts":    []obj{{"name": "SimSun", "subtype": "Type0", "embedded": false, "mapping": "to_unicode"}},
+			"fonts":    chinese("to_unicode"),
 		})
-		add("CID font with Identity-H, no ToUnicode and a non-Unicode ordering: garbled", input(cjk(false)), nil, obj{
-			"document": document([]obj{letter()}, group(1, para("��", l))),
-			"pages":    []obj{textPage(1, "garbled", 2, 2, 0, 0, obj{"text": "��", "box": l, "size": 20, "font": "SimSun"})},
-			"fonts":    []obj{{"name": "SimSun", "subtype": "Type0", "embedded": false, "mapping": "none"}},
+		// Without ToUnicode the Adobe-GB1 CIDs map through the collection (ISO 32000-1 9.10.2): UniGB-UTF32-H maps
+		// U+4E2D to CID 4559 and U+6587 to CID 3795.
+		add("CID font with Identity-H and an Adobe-GB1 ordering, no ToUnicode: the collection maps the CIDs", input(cjk("Adobe", "GB1", "Identity-H", "", "11CF0ED3")), nil, obj{
+			"document": document([]obj{letter()}, group(1, para("中文", l))),
+			"pages":    []obj{textPage(1, "text", 2, 0, 0, 0, obj{"text": "中文", "box": l, "size": 20, "font": "SimSun"})},
+			"fonts":    chinese("collection"),
+			"source":   "https://github.com/adobe-type-tools/cmap-resources/blob/20231115/Adobe-GB1-6/CMap/UniGB-UTF32-H",
+		})
+		// GBK-EUC-H (ISO 32000-1 table 118) reads the GBK codes D6D0 and CEC4, which GBK gives to 中 and 文.
+		add("the predefined CMap GBK-EUC-H, no ToUnicode", input(cjk("Adobe", "GB1", "GBK-EUC-H", "", "D6D0CEC4")), nil, obj{
+			"document": document([]obj{letter()}, group(1, para("中文", l))),
+			"pages":    []obj{textPage(1, "text", 2, 0, 0, 0, obj{"text": "中文", "box": l, "size": 20, "font": "SimSun"})},
+			"fonts":    chinese("collection"),
+			"source":   "https://github.com/adobe-type-tools/cmap-resources/blob/20231115/Adobe-GB1-6/CMap/GBK-EUC-H",
+		})
+		add("CID font with Identity-H, no ToUnicode and an ordering no collection maps: garbled", input(cjk("Foundry", "Custom", "Identity-H", "", "00010002")), nil, obj{
+			"document": document([]obj{letter()}, group(1, para("\uFFFD\uFFFD", l))),
+			"pages":    []obj{textPage(1, "garbled", 2, 2, 0, 0, obj{"text": "\uFFFD\uFFFD", "box": l, "size": 20, "font": "SimSun"})},
+			"fonts":    chinese("none"),
+		})
+		// A ToUnicode CMap with one block of 100 entries (the most Adobe Technical Note #5014 allows in a block):
+		// codes 0001 to 0064 to U+4E00 to U+4E63; the page shows the 80th and the 100th.
+		var block strings.Builder
+		block.WriteString("100 beginbfchar")
+		for i := 1; i <= 100; i++ {
+			fmt.Fprintf(&block, " <%04X> <%04X>", i, 0x4E00+i-1)
+		}
+		block.WriteString(" endbfchar")
+		add("a ToUnicode CMap with 100 entries in one block", input(cjk("Adobe", "Identity", "Identity-H", block.String(), "00500064")), nil, obj{
+			"document": document([]obj{letter()}, group(1, para("\u4E4F\u4E63", l))),
+			"pages":    []obj{textPage(1, "text", 2, 0, 0, 0, obj{"text": "\u4E4F\u4E63", "box": l, "size": 20, "font": "SimSun"})},
+			"fonts":    chinese("to_unicode"),
 		})
 	}
 
 	{
 		p := newPDF()
 		root, _ := p.doc("", page{res: helvRes, content: "BT 3 Tr /F1 12 Tf 72 700 Td (Scan) Tj ET"})
-		l := hline{h: 792, x: 72, y: 700, size: 12, asc: 0.8, desc: -0.2, text: "Scan", width: helvetica, font: "Helvetica"}
+		l := hline{h: 792, x: 72, y: 700, size: 12, asc: helvAscent, desc: helvDescent, text: "Scan", width: helvetica, font: "Helvetica"}
 		line := l.line(false)
 		line["invisible"] = true
 		add("only invisible text: an OCR layer", input(p.bytes("/Root "+ref(root))), nil, obj{
@@ -210,7 +247,7 @@ func textCases() caseFile {
 		ax := 0.0
 		bx := ax + 6.67 - 0.5
 		cx := bx + 6.67 + 4
-		top, bottom := 792-(500+2*8.0), 792-(500-2*2.0)
+		top, bottom := 792-(500+2*10*helvAscent), 792-(500+2*10*helvDescent)
 		ab := box(100+2*ax, top, 100+2*(bx+6.67), bottom)
 		cb := box(100+2*cx, top, 100+2*(cx+7.22), bottom)
 		lb := box(100, top, 100+2*(cx+7.22), bottom)
@@ -241,7 +278,7 @@ func textCases() caseFile {
 	{
 		p := newPDF()
 		root, _ := p.doc("", page{res: helvRes, content: "BT /F1 12 Tf 72 700 Td (One) Tj ET"}, page{res: helvRes, content: "BT /F1 12 Tf 72 700 Td (Two) Tj ET"})
-		l := hline{h: 792, x: 72, y: 700, size: 12, asc: 0.8, desc: -0.2, text: "Two", width: helvetica, font: "Helvetica"}
+		l := hline{h: 792, x: 72, y: 700, size: 12, asc: helvAscent, desc: helvDescent, text: "Two", width: helvetica, font: "Helvetica"}
 		add("pages 2-5 of two pages: page 2 only, both page sizes", input(p.bytes("/Root "+ref(root))), obj{"pages": "2-5"}, obj{
 			"document": document([]obj{letter(), letter()}, group(2, para("Two", l.box()))),
 			"pages":    []obj{textPage(2, "text", 3, 0, 0, 0, l.line(false))},

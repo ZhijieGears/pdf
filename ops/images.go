@@ -46,7 +46,7 @@ func ExtractImages(b []byte, password string, l Limits, sel string, content bool
 			r = gen.ImagesResult{Problems: []gen.FileProblem{ProblemMalformed}}
 		}
 	}()
-	pages := selectPages(sel, d.Pages)
+	pages := SelectPages(sel, d.Pages)
 	r.Images = []gen.Image{}
 	for n := 1; n <= d.Pages; n++ {
 		if !pages[n] {

@@ -172,7 +172,10 @@ func describe(file string, passwords []string) (map[string]any, error) {
 	if len(st.Problems) > 0 {
 		return map[string]any{"problems": st.Problems}, nil
 	}
-	tx := ops.ExtractText(data, pw, l, ops.TextOptions{})
+	tx, err := ops.ExtractText(data, pw, l, ops.TextOptions{})
+	if err != nil {
+		return nil, err
+	}
 	b, err := st.MarshalJSON()
 	if err != nil {
 		return nil, err
@@ -366,7 +369,9 @@ func TestCasesOverHTTP(t *testing.T) {
 
 // unitCase names, for every load unit New registers, one case that uses it: the file in tests/cases and the case's
 // note (launchpad docs/platform/performance.md section 2: one case per unit).
-var unitCase = map[string]struct{ file, note string }{}
+var unitCase = map[string]struct{ file, note string }{
+	"adobe-cmaps": {"extractText.json", "the predefined CMap GBK-EUC-H, no ToUnicode"},
+}
 
 // In the lazy mode each unit loads on its first use, and several requests using it first at once are safe
 // (launchpad docs/platform/performance.md section 2); gearcheck -race runs this under the race detector in CI.
@@ -629,6 +634,28 @@ func TestRejectedRequests(t *testing.T) {
 		_ = json.Unmarshal(body, &p)
 		if err != nil || code != http.StatusBadRequest || ct != "application/problem+json" || p["code"] != gearkit.CodeInvalidRequest || p["retryable"] != false {
 			t.Errorf("%s: %d %s %s", c.name, code, ct, body)
+		}
+	}
+}
+
+// A font that needs the raw file adobe-cmaps fails the request with data_missing when it is not installed
+// (contract/openapi.yaml extractText); files that do not need it are read as usual.
+func TestTextWithoutAdobeCMaps(t *testing.T) {
+	s := serverWith(t, t.TempDir(), gearkit.Config{})
+	f := readCases(t, filepath.Join("tests", "cases", "extractText.json"))
+	for _, c := range f.Cases {
+		note, _ := c["note"].(string)
+		code, _, body, err := post(s.URL+"/text", map[string]any{"files": []any{c["input"]}})
+		var p map[string]any
+		_ = json.Unmarshal(body, &p)
+		needs := unitCase["adobe-cmaps"].note == note || strings.Contains(note, "the collection maps")
+		switch {
+		case err != nil:
+			t.Fatal(err)
+		case needs && (code == http.StatusOK || p["code"] != gearkit.CodeDataMissing):
+			t.Errorf("%s: %d %s, want data_missing", note, code, body)
+		case !needs && code != http.StatusOK:
+			t.Errorf("%s: %d %s", note, code, body)
 		}
 	}
 }

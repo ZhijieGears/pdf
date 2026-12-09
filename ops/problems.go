@@ -16,7 +16,7 @@ const (
 
 var Problems = []gen.FileProblem{ProblemNotPDF, ProblemTooLarge, ProblemTooManyPages, ProblemPassword, ProblemMalformed, ProblemPageRange, ProblemPermissions, ProblemImage}
 
-var FontMappings = []gen.FontMapping{"to_unicode", "encoding", "identity", "none"}
+var FontMappings = []gen.FontMapping{"to_unicode", "encoding", "identity", "collection", "none"}
 
 type RequestError struct{ Detail string }
 

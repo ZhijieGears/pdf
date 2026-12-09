@@ -55,6 +55,7 @@ type fontInfo struct {
 	codespace []codeRange
 	cidOf     func(code uint32, n int) (uint32, bool)
 	cidUni    bool
+	cidText   func(cid uint32) (rune, bool)
 
 	toUnicode *cmap
 	simple    [256]string
@@ -98,6 +99,9 @@ func (d *Doc) loadFont(fd types.Dict) *fontInfo {
 		d.loadComposite(f, fd, desc)
 	} else {
 		d.loadSimple(f, fd)
+	}
+	if a, dsc, ok := coreAscent(f.name); ok {
+		f.ascent, f.descent = a, dsc
 	}
 	if fdesc := d.Dict(desc["FontDescriptor"]); fdesc != nil {
 		for _, k := range []string{"FontFile", "FontFile2", "FontFile3"} {
@@ -203,6 +207,24 @@ func (d *Doc) loadSimple(f *fontInfo, fd types.Dict) {
 	}
 }
 
+// coreAscent is the Ascender and Descender of a standard 14 text font (or a name coreAlias maps to one), from
+// Adobe's Core 14 AFM files (1997): Courier 629 and -157, Helvetica 718 and -207, Times 683 and -217 in every
+// style. A font descriptor's Ascent and Descent take precedence; Symbol and ZapfDingbats have none in their AFM.
+func coreAscent(name string) (float64, float64, bool) {
+	if !font.IsCoreFont(name) {
+		name = coreAlias(name)
+	}
+	switch {
+	case strings.HasPrefix(name, "Courier"):
+		return 0.629, -0.157, true
+	case strings.HasPrefix(name, "Helvetica"):
+		return 0.718, -0.207, true
+	case strings.HasPrefix(name, "Times-"):
+		return 0.683, -0.217, true
+	}
+	return 0, 0, false
+}
+
 // coreAlias maps the names writers use for the standard 14 fonts (Arial for Helvetica, Times New Roman for
 // Times-Roman; ISO 32000-1 9.6.2.2 lets a reader substitute them) to the font whose metrics apply.
 func coreAlias(name string) string {
@@ -294,21 +316,25 @@ func (d *Doc) loadComposite(f *fontInfo, fd, desc types.Dict) {
 	case types.Name:
 		name := string(e)
 		f.vertical = strings.HasSuffix(name, "-V")
-		switch {
-		case name == "Identity-H" || name == "Identity-V":
+		if name == "Identity-H" || name == "Identity-V" {
 			f.codespace = two
 			f.cidOf = func(c uint32, _ int) (uint32, bool) { return c, true }
 			f.cidUni = ordering == "Identity" || ordering == "UCS"
-		case strings.Contains(name, "UCS2") || strings.Contains(name, "UTF16"):
-			// Uni*-UCS2-H and Uni*-UTF16-H: the codes are UTF-16 (ISO 32000-1 table 118), so the text is the
-			// code itself; the CID needs Adobe's CMap files, which the Gear does not carry, so widths are DW.
-			f.codespace = two
-			f.cidOf = func(uint32, int) (uint32, bool) { return 0, false }
-			f.cidUni = true
-		default:
-			f.codespace = two
-			f.cidOf = func(uint32, int) (uint32, bool) { return 0, false }
+			break
 		}
+		// A predefined CMap of ISO 32000-1 table 118 (9.7.5.2), from the raw file adobe-cmaps.
+		t, ok := d.adobe().predefined(name)
+		if !ok {
+			f.codespace = two
+			f.cidOf = func(uint32, int) (uint32, bool) { return 0, false }
+			break
+		}
+		cm := d.adobe()
+		f.codespace, f.vertical = t.codespace, t.wmode == 1
+		f.cidOf = func(c uint32, n int) (uint32, bool) { return cm.cid(t, c, n) }
+		// Uni…-UCS2 and Uni…-UTF16: the codes are UTF-16 (ISO 32000-1 table 118), so the text is the code itself.
+		f.cidUni = strings.Contains(name, "UCS2") || strings.Contains(name, "UTF16")
+		ordering = t.ordering
 	case types.StreamDict:
 		if b, ok := d.Stream(e); ok {
 			cm := parseCMap(b)
@@ -319,14 +345,30 @@ func (d *Doc) loadComposite(f *fontInfo, fd, desc types.Dict) {
 			}
 		}
 	}
+	// Without a ToUnicode CMap, the CIDs of the Adobe-GB1, Adobe-CNS1, Adobe-Japan1 and Adobe-Korea1 collections
+	// map to Unicode through the collection (ISO 32000-1 9.10.2).
+	// The raw file is read on the first glyph that needs it, so a font with a ToUnicode CMap never does.
+	if !f.cidUni && (ordering == "GB1" || ordering == "CNS1" || ordering == "Japan1" || ordering == "Korea1") {
+		f.cidText = func(cid uint32) (rune, bool) {
+			cm := d.adobe()
+			t := cm.collection(ordering)
+			if t == nil {
+				return 0, false
+			}
+			return cm.unicode(*t, cid)
+		}
+	}
 	if len(f.codespace) == 0 {
 		f.codespace = two
 	}
 	if f.cidOf == nil {
 		f.cidOf = func(c uint32, _ int) (uint32, bool) { return c, true }
 	}
-	if f.cidUni {
+	switch {
+	case f.cidUni:
 		f.mapping = "identity"
+	case f.cidText != nil:
+		f.mapping = "collection"
 	}
 }
 
@@ -357,6 +399,10 @@ func (f *fontInfo) decode(b []byte) []glyph {
 			switch {
 			case f.composite && f.cidUni:
 				if r := rune(code); utf8.ValidRune(r) && code != 0 { //nolint:gosec // codes are at most 4 bytes; ValidRune rejects the rest
+					g.text, g.mapped = string(r), true
+				}
+			case f.composite && f.cidText != nil && haveCID:
+				if r, ok := f.cidText(cid); ok && r != 0 {
 					g.text, g.mapped = string(r), true
 				}
 			case !f.composite && code < 256 && f.simpleOK[code]:

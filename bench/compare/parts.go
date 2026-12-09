@@ -6,6 +6,8 @@ import (
 
 	"github.com/ZhijieGears/devkit/go/bench"
 
+	"github.com/ZhijieGears/pdf/bench/adapt/own"
+	"github.com/ZhijieGears/pdf/bench/adapt/seehuhn"
 	"github.com/ZhijieGears/pdf/bench/cases"
 	"github.com/ZhijieGears/pdf/internal/casejson"
 )
@@ -33,7 +35,24 @@ type Part struct {
 	Check      func(got any, k map[string]any) bool
 }
 
-var Parts []Part
+var Parts = []Part{
+	{
+		Name:  "文本与坐标提取",
+		Input: []string{"input"},
+		Candidates: []Candidate{
+			{Name: Own, Footprint: "own-text", Prepare: own.PrepareText, Run: own.RunText},
+			{Name: "seehuhn go-pdf", Footprint: "seehuhn-text", Prepare: seehuhn.PrepareText, Run: seehuhn.RunText},
+		},
+	},
+	{
+		Name:  "结构读取",
+		Input: []string{"input"},
+		Candidates: []Candidate{
+			{Name: Own, Footprint: "own-structure", Prepare: own.PrepareStructure, Run: own.RunStructure},
+			{Name: "seehuhn go-pdf", Footprint: "seehuhn-structure", Prepare: seehuhn.PrepareStructure, Run: seehuhn.RunStructure},
+		},
+	},
+}
 
 func Find(names []string) ([]Part, error) {
 	if len(names) == 0 {
