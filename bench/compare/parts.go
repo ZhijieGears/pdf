@@ -59,7 +59,8 @@ var Parts = []Part{
 		Name:  "注释读取与写入",
 		Input: []string{"input"},
 		Candidates: []Candidate{
-			{Name: Own, Prepare: own.PrepareAnnotations, Run: own.RunAnnotations},
+			{Name: Own, Footprint: "own-annotations", Prepare: own.PrepareAnnotations, Run: own.RunAnnotations},
+			{Name: "seehuhn go-pdf", Footprint: "seehuhn-annotations", Prepare: seehuhn.PrepareAnnotations, Run: seehuhn.RunAnnotations},
 		},
 		Check: described,
 	},
@@ -67,7 +68,8 @@ var Parts = []Part{
 		Name:  "PDF 表单生成",
 		Input: []string{"input"},
 		Candidates: []Candidate{
-			{Name: Own, Prepare: own.PrepareFields, Run: own.RunFields},
+			{Name: Own, Footprint: "own-fields", Prepare: own.PrepareFields, Run: own.RunFields},
+			{Name: "seehuhn go-pdf", Footprint: "seehuhn-fields", Prepare: seehuhn.PrepareFields, Run: seehuhn.RunFields},
 		},
 		Check: described,
 	},

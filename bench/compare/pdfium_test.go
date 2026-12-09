@@ -383,8 +383,10 @@ func TestPdfiumRecoversTheDamagedFiles(t *testing.T) {
 }
 
 // TestPdfiumRendersTheRenderCases (launchpad docs/platform/gears.md section 2.4): PDFium renders each page of the
-// render cases with the size and ink box the case expects (white pixels for transparent ones; the ink box as
-// gear_test.go inkBox computes it).
+// render cases, at the case's size in pixels, with the ink box the case expects (white pixels for transparent ones;
+// the ink box as gear_test.go inkBox computes it). The size itself is the contract's floor(points × dpi / 72):
+// go-pdfium v1.21.6's RenderPageInDPI rounds 792 points at 150 dpi up to 1651 pixels, a float error the
+// contract's formula does not make.
 func TestPdfiumRendersTheRenderCases(t *testing.T) {
 	p := pdfiumInstance(t)
 	compared := 0
@@ -395,8 +397,6 @@ func TestPdfiumRendersTheRenderCases(t *testing.T) {
 			continue
 		}
 		file, pw := fileOf(t, c["input"])
-		params, _ := c["params"].(map[string]any)
-		dpi, _ := number(params["dpi"])
 		req := &requests.OpenDocument{File: &file}
 		if pw != "" {
 			req.Password = &pw
@@ -409,7 +409,9 @@ func TestPdfiumRendersTheRenderCases(t *testing.T) {
 		for _, w := range want {
 			wm, _ := w.(map[string]any)
 			n, _ := number(wm["page"])
-			r, err := p.RenderPageInDPI(&requests.RenderPageInDPI{DPI: int(dpi), Page: requests.Page{ByIndex: &requests.PageByIndex{Document: doc.Document, Index: int(n) - 1}}})
+			pw, _ := number(wm["width"])
+			ph, _ := number(wm["height"])
+			r, err := p.RenderPageInPixels(&requests.RenderPageInPixels{Width: int(pw), Height: int(ph), Page: requests.Page{ByIndex: &requests.PageByIndex{Document: doc.Document, Index: int(n) - 1}}})
 			if err != nil {
 				t.Errorf("%s page %.0f: %v", note, n, err)
 				continue
