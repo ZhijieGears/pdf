@@ -115,7 +115,7 @@ func (d *Doc) glyphLessFont(order []rune) (types.IndirectRef, error) {
 	}
 	cidFont := types.Dict{
 		"Type": types.Name("Font"), "Subtype": types.Name("CIDFontType2"), "BaseFont": types.Name("GlyphLessFont"),
-		"CIDSystemInfo": types.Dict{"Registry": types.StringLiteral("Adobe"), "Ordering": types.StringLiteral("Identity"), "Supplement": types.Integer(0)},
+		"CIDSystemInfo":  types.Dict{"Registry": types.StringLiteral("Adobe"), "Ordering": types.StringLiteral("Identity"), "Supplement": types.Integer(0)},
 		"FontDescriptor": desc, "DW": types.Integer(glyphLessWidth), "CIDToGIDMap": types.Name("Identity"),
 	}
 	var tu strings.Builder
