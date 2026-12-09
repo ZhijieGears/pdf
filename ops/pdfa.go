@@ -26,11 +26,12 @@ type pdfaRule struct {
 }
 
 type pdfaCheck struct {
-	d     *Doc
-	b     []byte
-	part  int
-	objs  []types.Object
-	dicts []types.Dict
+	d       *Doc
+	b       []byte
+	part    int
+	objs    []types.Object
+	dicts   []types.Dict
+	devices map[string]int // the device colour spaces used (deviceUse), found on first use
 }
 
 // each calls f on every dictionary of the file (a stream's dictionary too), each indirect object once (contract/openapi.yaml checkPdfA).
@@ -47,20 +48,15 @@ func (c *pdfaCheck) each(f func(types.Dict) bool) int {
 // pdfaRx are the patterns the check reads metadata and content with, compiled on first use (nothing is built at
 // package initialization: launchpad docs/platform/performance.md section 2).
 var pdfaRx = sync.OnceValue(func() *pdfaPatterns {
-	op := func(ops, space string) *regexp.Regexp {
-		return regexp.MustCompile(`(?:^|[\s\]>)])(?:` + ops + `)\s|/Device` + space + `\b`)
-	}
 	return &pdfaPatterns{
 		identification: regexp.MustCompile(`pdfaid:part\s*(?:=\s*["']|>)\s*(\d)`),
 		conformance:    regexp.MustCompile(`pdfaid:conformance\s*(?:=\s*["']|>)\s*([ABUabu])`),
-		colour:         map[string]*regexp.Regexp{"RGB": op("rg|RG", "RGB"), "CMYK": op("k|K", "CMYK"), "Gray": op("g|G", "Gray")},
 		number:         regexp.MustCompile(`\d+`),
 	}
 })
 
 type pdfaPatterns struct {
 	identification, conformance, number *regexp.Regexp
-	colour                              map[string]*regexp.Regexp
 }
 
 // pdfaRules are the requirements checked, under the rule ids of veraPDF's validation profiles PDFA-1B, PDFA-2B and
@@ -103,6 +99,9 @@ var pdfaRules = []pdfaRule{
 	{"6.1.10-1", "6.1.7.2-1", "No stream uses the LZWDecode filter (from part 2 nor Crypt)", func(c *pdfaCheck) int {
 		return c.eachStreamFilter(func(f string) bool { return f == "LZWDecode" || (c.part > 1 && f == "Crypt") })
 	}},
+	{"6.1.11-1", "", "No file specification has EF (an embedded file)", func(c *pdfaCheck) int {
+		return c.eachEmbedded(func(_, _ types.Dict) bool { return true })
+	}},
 	{"6.1.11-2", "", "The name dictionary has no EmbeddedFiles", func(c *pdfaCheck) int {
 		if names := c.d.Dict(c.d.Catalog()["Names"]); names != nil && names["EmbeddedFiles"] != nil {
 			return 1
@@ -115,11 +114,37 @@ var pdfaRules = []pdfaRule{
 		}
 		return 0
 	}},
-	{"6.2.3.3-1", "6.2.4.3-2", "DeviceRGB only with a PDF/A output intent (OutputIntents, GTS_PDFA1, DestOutputProfile)", func(c *pdfaCheck) int {
-		return c.deviceColour("RGB")
+	{"6.2.2-1", "6.2.3-1", "The PDF/A output intent's profile is an ICC output (prtr) or display (mntr) profile in GRAY, RGB or CMYK, of a version below 3 (part 1) or 5", func(c *pdfaCheck) int {
+		o, ok := c.outputProfile()
+		if !ok {
+			return 0
+		}
+		b, _ := c.d.Stream(o)
+		if p, ok := readICC(b); ok && c.validOutput(p) {
+			return 0
+		}
+		return 1
 	}},
-	{"6.2.3.3-2", "6.2.4.3-3", "DeviceCMYK only with a PDF/A output intent", func(c *pdfaCheck) int { return c.deviceColour("CMYK") }},
-	{"6.2.3.3-3", "6.2.4.3-4", "DeviceGray only with a PDF/A output intent", func(c *pdfaCheck) int { return c.deviceColour("Gray") }},
+	{"6.2.3.2-2", "", "An ICC profile's N matches its colour space (1 GRAY, 3 RGB or Lab, 4 CMYK)", func(c *pdfaCheck) int {
+		n := 0
+		for _, sd := range c.iccProfiles() {
+			p, _ := readICC(sd.Content)
+			comps, _ := c.d.Int(sd.Dict["N"])
+			if !(comps == 1 && p.space == "GRAY") && !(comps == 3 && (p.space == "RGB " || p.space == "Lab ")) && !(comps == 4 && p.space == "CMYK") {
+				n++
+			}
+		}
+		return n
+	}},
+	{"6.2.3.3-1", "6.2.4.3-2", "DeviceRGB only with a PDF/A output intent whose profile is RGB (from part 2 or a DefaultRGB colour space)", func(c *pdfaCheck) int {
+		return c.deviceColour("RGB", "RGB ")
+	}},
+	{"6.2.3.3-2", "6.2.4.3-3", "DeviceCMYK only with a PDF/A output intent whose profile is CMYK (from part 2 or a DefaultCMYK colour space)", func(c *pdfaCheck) int {
+		return c.deviceColour("CMYK", "CMYK")
+	}},
+	{"6.2.3.3-3", "6.2.4.3-4", "DeviceGray (the initial colour space) only with a PDF/A output intent (from part 2 or a DefaultGray colour space)", func(c *pdfaCheck) int {
+		return c.deviceColour("Gray", "")
+	}},
 	{"6.3.4-1", "6.2.11.4.1-1", "Every font program is embedded (FontFile, FontFile2 or FontFile3 in its descriptor)", func(c *pdfaCheck) int {
 		return c.each(func(d types.Dict) bool {
 			if c.d.Name(d["Type"]) != "Font" {
@@ -133,6 +158,42 @@ var pdfaRules = []pdfaRule{
 			fd := c.d.Dict(d["FontDescriptor"])
 			return fd == nil || (fd["FontFile"] == nil && fd["FontFile2"] == nil && fd["FontFile3"] == nil)
 		})
+	}},
+	{"6.3.7-1", "6.2.11.6-2", "A non-symbolic TrueType font's encoding is MacRomanEncoding or WinAnsiEncoding (as Encoding or its BaseEncoding), with no Differences in part 1 and from part 2, in an embedded font, Differences naming only Adobe Glyph List glyphs", func(c *pdfaCheck) int {
+		return c.eachTrueType(func(fd types.Dict, symbolic bool) bool {
+			if symbolic {
+				return false
+			}
+			enc := c.d.Deref(fd["Encoding"])
+			base := c.d.Name(enc)
+			ed, isDict := enc.(types.Dict)
+			if isDict {
+				base = c.d.Name(ed["BaseEncoding"])
+			}
+			if base != "MacRomanEncoding" && base != "WinAnsiEncoding" {
+				return true
+			}
+			diffs := c.d.Array(ed["Differences"])
+			if !isDict || diffs == nil {
+				return false
+			}
+			if c.part == 1 {
+				return true
+			}
+			desc := c.d.Dict(fd["FontDescriptor"])
+			if desc == nil || desc["FontFile2"] == nil {
+				return false
+			}
+			for _, o := range diffs {
+				if n, ok := c.d.Deref(o).(types.Name); ok && !aglListed(string(n)) {
+					return true
+				}
+			}
+			return false
+		})
+	}},
+	{"6.3.7-2", "6.2.11.6-3", "A symbolic TrueType font has no Encoding", func(c *pdfaCheck) int {
+		return c.eachTrueType(func(fd types.Dict, symbolic bool) bool { return symbolic && fd["Encoding"] != nil })
 	}},
 	{"6.4-1", "", "An ExtGState's SMask is None", func(c *pdfaCheck) int {
 		return c.each(func(d types.Dict) bool {
@@ -203,15 +264,26 @@ var pdfaRules = []pdfaRule{
 		}
 		return 0
 	}},
+	{"6.7.11-1", "6.6.4-1", "The XMP metadata has the PDF/A identification (pdfaid)", func(c *pdfaCheck) int {
+		if x := c.xmp(); x != nil && pdfaRx().identification.Find(x) == nil && pdfaRx().conformance.Find(x) == nil {
+			return 1
+		}
+		return 0
+	}},
 	{"6.7.11-2", "6.6.4-2", "The XMP metadata's pdfaid:part is the part checked", func(c *pdfaCheck) int {
-		m := pdfaRx().identification.FindSubmatch(c.xmp())
-		if m == nil || string(m[1]) != strconv.Itoa(c.part) {
+		x := c.xmp()
+		m := pdfaRx().identification.FindSubmatch(x)
+		if (m != nil && string(m[1]) != strconv.Itoa(c.part)) || (m == nil && pdfaRx().conformance.Find(x) != nil) {
 			return 1
 		}
 		return 0
 	}},
 	{"6.7.11-3", "6.6.4-3", "The XMP metadata's pdfaid:conformance is A or B (for level B; part 2 and 3 also U)", func(c *pdfaCheck) int {
-		m := pdfaRx().conformance.FindSubmatch(c.xmp())
+		x := c.xmp()
+		if pdfaRx().identification.Find(x) == nil {
+			return 0
+		}
+		m := pdfaRx().conformance.FindSubmatch(x)
 		if m == nil || (c.part == 1 && bytes.EqualFold(m[1], []byte("U"))) {
 			return 1
 		}
@@ -229,6 +301,9 @@ var pdfaRules = []pdfaRule{
 			return 1
 		}
 		return 0
+	}},
+	{"", "6.8-2", "An embedded file's specification has F and UF", func(c *pdfaCheck) int {
+		return c.eachEmbedded(func(fs, _ types.Dict) bool { return fs["F"] == nil || fs["UF"] == nil })
 	}},
 	{"", "6.8-5", "Part 2: an embedded file is a PDF/A file (here: its Subtype is application/pdf); part 3: (6.8-3 instead)", func(c *pdfaCheck) int {
 		if c.part != 2 {
@@ -289,46 +364,29 @@ func (c *pdfaCheck) eachStreamFilter(bad func(string) bool) int {
 	return n
 }
 
-func (c *pdfaCheck) hasOutputIntent() bool {
-	for _, o := range c.d.Array(c.d.Catalog()["OutputIntents"]) {
-		oi := c.d.Dict(o)
-		if c.d.Name(oi["S"]) == "GTS_PDFA1" && oi["DestOutputProfile"] != nil {
-			return true
-		}
-	}
-	return false
-}
-
-// deviceColour counts, when the file has no PDF/A output intent, the content streams that paint in a device colour
-// space (its operators: rg and RG, k and K, g and G; or naming it) and the images in it (ISO 32000-1 8.6.4).
-func (c *pdfaCheck) deviceColour(space string) int {
-	if c.hasOutputIntent() {
+// deviceColour counts the content streams and images painting in a device colour space (deviceUse) that the
+// PDF/A output intent does not cover: its profile must be in output ("RGB ", "CMYK"), or, for "", be any valid one.
+func (c *pdfaCheck) deviceColour(space, output string) int {
+	out := c.outputSpace()
+	if out != "" && (output == "" || out == output) {
 		return 0
 	}
-	re := pdfaRx().colour[space]
-	n := 0
-	for p := 1; p <= c.d.Pages; p++ {
-		if pg, err := c.d.Page(p, true); err == nil && re.Match(pg.Content) {
-			n++
-		}
+	if c.devices == nil {
+		c.devices = c.deviceUse()
 	}
-	for _, o := range c.objs {
-		sd, ok := o.(types.StreamDict)
-		if !ok {
-			continue
+	return c.devices[space]
+}
+
+// eachTrueType calls f on every TrueType font dictionary with whether its descriptor flags it symbolic (ISO 32000-1
+// 9.8.2 table 123, bit 3).
+func (c *pdfaCheck) eachTrueType(f func(fd types.Dict, symbolic bool) bool) int {
+	return c.each(func(d types.Dict) bool {
+		if c.d.Name(d["Type"]) != "Font" || c.d.Name(d["Subtype"]) != "TrueType" {
+			return false
 		}
-		switch c.d.Name(sd.Dict["Subtype"]) {
-		case "Image":
-			if c.d.Name(sd.Dict["ColorSpace"]) == "Device"+space {
-				n++
-			}
-		case "Form":
-			if b, ok := c.d.Stream(o); ok && re.Match(b) {
-				n++
-			}
-		}
-	}
-	return n
+		flags, _ := c.d.Int(c.d.Dict(d["FontDescriptor"])["Flags"])
+		return f(d, flags&4 != 0)
+	})
 }
 
 func (c *pdfaCheck) xmp() []byte {

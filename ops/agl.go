@@ -50,3 +50,13 @@ func aglLookup(name string) ([]rune, bool) {
 	}
 	return nil, false
 }
+
+// aglListed reports whether a glyph name, without a suffix after a period, is in the Adobe Glyph List (the Adobe
+// Glyph List Specification, mapping a name to a character, step 1); uniXXXX and uXXXX names are not in the list.
+func aglListed(name string) bool {
+	if i := strings.IndexByte(name, '.'); i >= 0 {
+		name = name[:i]
+	}
+	_, ok := aglLookup(name)
+	return ok
+}

@@ -91,11 +91,7 @@ func embedFont(ctx *model.Context, f *TTF, text string) (*embeddedFont, error) {
 	if err != nil {
 		return nil, err
 	}
-	cmap := "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n" +
-		"/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n" +
-		fmt.Sprintf("%d beginbfchar\n%sendbfchar\n", len(runes), tu.String()) +
-		"endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n"
-	toUnicode, err := stream(ctx, []byte(cmap), nil)
+	toUnicode, err := toUnicodeCMap(ctx, "<0000> <FFFF>", len(runes), tu.String())
 	if err != nil {
 		return nil, err
 	}
@@ -129,6 +125,16 @@ func utf16Hex(r rune) string {
 		return fmt.Sprintf("%04X%04X", 0xD800+(r>>10), 0xDC00+(r&0x3FF))
 	}
 	return fmt.Sprintf("%04X", r)
+}
+
+// toUnicodeCMap writes a ToUnicode CMap stream (ISO 32000-1 9.10.3) over the code space given with the bfchar
+// lines given ("<code> <UTF-16BE>").
+func toUnicodeCMap(ctx *model.Context, codespace string, n int, bfchar string) (*types.IndirectRef, error) {
+	cmap := "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n" +
+		"/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n" + codespace + "\nendcodespacerange\n" +
+		fmt.Sprintf("%d beginbfchar\n%sendbfchar\n", n, bfchar) +
+		"endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n"
+	return stream(ctx, []byte(cmap), nil)
 }
 
 // stream writes a Flate-compressed stream with the entries given (ISO 32000-1 7.3.8).

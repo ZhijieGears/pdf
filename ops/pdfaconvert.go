@@ -286,8 +286,10 @@ func liberationFor(core string) string {
 
 // fonts embeds, in place of each simple font of the standard 14 (or a name for one) that is not embedded, the
 // metric-compatible Liberation font as a TrueType subset of the characters codes 32 to 255 of the font's encoding
-// give, with a WinAnsiEncoding base and Differences for the other characters (uniXXXX names, Adobe Glyph List
-// Specification) and the subset's widths (ISO 19005-1 6.3.4, ISO 19005-2 6.2.11.4.1 and 6.2.11.6).
+// give, with the subset's widths (ISO 19005-1 6.3.4, ISO 19005-2 6.2.11.4.1). When WinAnsiEncoding gives every
+// code its character, the font is non-symbolic with that encoding and a (3, 1) cmap; otherwise, since part 1
+// allows a non-symbolic TrueType font no Differences (ISO 19005-1 6.3.7), it is symbolic with no Encoding, a (3, 0)
+// cmap from the codes and a ToUnicode CMap for the characters (ISO 19005-2 6.2.11.6).
 func (c *converter) fonts(liberation func(string) (*TTF, error)) error {
 	d := c.d
 	var fonts []types.Dict
@@ -332,7 +334,33 @@ func (c *converter) fonts(liberation func(string) (*TTF, error)) error {
 			codeRune[code] = rs[0]
 			runes = append(runes, rs[0])
 		}
-		program, widths := ttf.SubsetSimple(runes)
+		symbolic := false
+		var codes []byte
+		for code := 32; code < 256; code++ {
+			if r, ok := codeRune[code]; ok {
+				codes = append(codes, byte(code))
+				symbolic = symbolic || winAnsiEncoding[code] != r
+			}
+		}
+		codeWidth := map[int]float64{}
+		var program []byte
+		if symbolic {
+			rs := make([]rune, len(codes))
+			for i, c := range codes {
+				rs[i] = codeRune[int(c)]
+			}
+			p, ws := ttf.SubsetSymbolic(codes, rs)
+			program = p
+			for i, c := range codes {
+				codeWidth[int(c)] = ws[i]
+			}
+		} else {
+			p, ws := ttf.SubsetSimple(runes)
+			program = p
+			for _, c := range codes {
+				codeWidth[int(c)] = ws[codeRune[int(c)]]
+			}
+		}
 		file, err := stream(d.Ctx, program, types.Dict{"Length1": types.Integer(len(program))})
 		if err != nil {
 			return err
@@ -343,7 +371,10 @@ func (c *converter) fonts(liberation func(string) (*TTF, error)) error {
 			tag[i] = 'A' + sum[i]%26
 		}
 		base := types.Name(string(tag) + "+" + ttf.PostScriptName)
-		flags := 32 // Nonsymbolic (ISO 32000-1 table 123)
+		flags := 32 // Nonsymbolic, or Symbolic (ISO 32000-1 table 123)
+		if symbolic {
+			flags = 4
+		}
 		if strings.Contains(lib, "Serif") {
 			flags |= 2
 		}
@@ -365,26 +396,21 @@ func (c *converter) fonts(liberation func(string) (*TTF, error)) error {
 			return err
 		}
 		var w types.Array
-		var diffs types.Array
-		last := -2
+		var tu strings.Builder
 		for code := 32; code < 256; code++ {
 			r, ok := codeRune[code]
 			if !ok {
 				w = append(w, types.Integer(0))
 				continue
 			}
-			w = append(w, types.Float(round3(widths[r])))
-			if winAnsiEncoding[code] != r {
-				if code != last+1 {
-					diffs = append(diffs, types.Integer(code))
-				}
-				diffs = append(diffs, types.Name(fmt.Sprintf("uni%04X", r)))
-				last = code
-			}
+			w = append(w, types.Float(round3(codeWidth[code])))
+			fmt.Fprintf(&tu, "<%02X> <%s>\n", code, utf16Hex(r))
 		}
-		enc := types.Object(types.Name("WinAnsiEncoding"))
-		if len(diffs) > 0 {
-			enc = types.Dict{"Type": types.Name("Encoding"), "BaseEncoding": types.Name("WinAnsiEncoding"), "Differences": diffs}
+		var toUnicode *types.IndirectRef
+		if symbolic {
+			if toUnicode, err = toUnicodeCMap(d.Ctx, "<00> <FF>", len(codes), tu.String()); err != nil {
+				return err
+			}
 		}
 		for k := range fd {
 			if k != "Type" {
@@ -392,7 +418,12 @@ func (c *converter) fonts(liberation func(string) (*TTF, error)) error {
 			}
 		}
 		fd["Subtype"], fd["BaseFont"], fd["FirstChar"], fd["LastChar"] = types.Name("TrueType"), base, types.Integer(32), types.Integer(255)
-		fd["Widths"], fd["Encoding"], fd["FontDescriptor"] = w, enc, *desc
+		fd["Widths"], fd["FontDescriptor"] = w, *desc
+		if symbolic {
+			fd["ToUnicode"] = *toUnicode
+		} else {
+			fd["Encoding"] = types.Name("WinAnsiEncoding")
+		}
 	}
 	return nil
 }

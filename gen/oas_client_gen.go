@@ -73,11 +73,13 @@ type Invoker interface {
 	// whole profile. Each failure gives the rule, what it requires and how many objects break it.
 	//
 	// Checked: header and binary comment (6.1.2), trailer ID and no encryption (6.1.3), no LZW (and from
-	// part 2 no Crypt) filter, no EmbeddedFiles and no optional content in part 1, device colours only
-	// with a PDF/A output intent, embedded fonts, no transparency in part 1 (soft masks, transparency
+	// part 2 no Crypt) filter, no embedded files and no optional content in part 1, the output intent's
+	// ICC profile (class, colour space, version, and in part 1 every ICC profile's N), device colours
+	// (DeviceGray too, the initial colour space) only with a PDF/A output intent that covers them,
+	// embedded fonts, the encodings of TrueType fonts, no transparency in part 1 (soft masks, transparency
 	// groups, CA below 1), forbidden annotation types, annotation flags, forbidden actions, additional
-	// actions, the XMP metadata stream and its pdfaid part and conformance, NeedAppearances, XFA, and
-	// embedded files in parts 2 and 3.
+	// actions, the XMP metadata stream and its PDF/A identification (pdfaid part and conformance),
+	// NeedAppearances, XFA, and embedded files in parts 2 and 3 (F and UF, and what each part allows).
 	//
 	// POST /pdfa/check
 	CheckPdfA(ctx context.Context, request *PdfaRequest) (*CheckPdfAOK, error)
@@ -105,12 +107,14 @@ type Invoker interface {
 	// in the catalog's AF; part 1 drops optional content; re-encodes LZW streams with Flate; embeds, in
 	// place of each standard 14 font (or a name for one, such as Arial) that is not embedded, the
 	// metric-compatible Liberation font (the raw file liberation; data_missing when it is not installed)
-	// as a TrueType subset; adds an sRGB output intent when there is none; writes the XMP metadata (pdfaid
-	// part and conformance B, and the document information as XMP); gives the file an ID; writes part 1 as
-	// PDF 1.4 without object streams. With tagged (default true), each text object becomes marked content
-	// and a P element of a structure tree, the file is marked (MarkInfo) and lang, when given, is its
-	// language: tagged, not checked against PDF/UA. Left as they are, and so remaining: transparency in
-	// part 1, fonts other than the standard 14 that are not embedded, and what the check finds besides.
+	// as a TrueType subset (non-symbolic with WinAnsiEncoding when that encoding gives every code its
+	// character, else symbolic with a ToUnicode CMap); adds an sRGB output intent when there is none;
+	// writes the XMP metadata (pdfaid part and conformance B, and the document information as XMP); gives
+	// the file an ID; writes part 1 as PDF 1.4 without object streams. With tagged (default true), each
+	// text object becomes marked content and a P element of a structure tree, the file is marked
+	// (MarkInfo) and lang, when given, is its language: tagged, not checked against PDF/UA. Left as they
+	// are, and so remaining: transparency in part 1, fonts other than the standard 14 that are not
+	// embedded, and what the check finds besides.
 	//
 	// POST /pdfa/convert
 	ConvertPdfA(ctx context.Context, request *ConvertPdfaRequest) (*ConvertPdfAOK, error)
@@ -643,11 +647,13 @@ func (c *Client) sendAnnotate(ctx context.Context, request *AnnotateRequest) (re
 // whole profile. Each failure gives the rule, what it requires and how many objects break it.
 //
 // Checked: header and binary comment (6.1.2), trailer ID and no encryption (6.1.3), no LZW (and from
-// part 2 no Crypt) filter, no EmbeddedFiles and no optional content in part 1, device colours only
-// with a PDF/A output intent, embedded fonts, no transparency in part 1 (soft masks, transparency
+// part 2 no Crypt) filter, no embedded files and no optional content in part 1, the output intent's
+// ICC profile (class, colour space, version, and in part 1 every ICC profile's N), device colours
+// (DeviceGray too, the initial colour space) only with a PDF/A output intent that covers them,
+// embedded fonts, the encodings of TrueType fonts, no transparency in part 1 (soft masks, transparency
 // groups, CA below 1), forbidden annotation types, annotation flags, forbidden actions, additional
-// actions, the XMP metadata stream and its pdfaid part and conformance, NeedAppearances, XFA, and
-// embedded files in parts 2 and 3.
+// actions, the XMP metadata stream and its PDF/A identification (pdfaid part and conformance),
+// NeedAppearances, XFA, and embedded files in parts 2 and 3 (F and UF, and what each part allows).
 //
 // POST /pdfa/check
 func (c *Client) CheckPdfA(ctx context.Context, request *PdfaRequest) (*CheckPdfAOK, error) {
@@ -829,12 +835,14 @@ func (c *Client) sendCompareLayout(ctx context.Context, request *CompareRequest)
 // in the catalog's AF; part 1 drops optional content; re-encodes LZW streams with Flate; embeds, in
 // place of each standard 14 font (or a name for one, such as Arial) that is not embedded, the
 // metric-compatible Liberation font (the raw file liberation; data_missing when it is not installed)
-// as a TrueType subset; adds an sRGB output intent when there is none; writes the XMP metadata (pdfaid
-// part and conformance B, and the document information as XMP); gives the file an ID; writes part 1 as
-// PDF 1.4 without object streams. With tagged (default true), each text object becomes marked content
-// and a P element of a structure tree, the file is marked (MarkInfo) and lang, when given, is its
-// language: tagged, not checked against PDF/UA. Left as they are, and so remaining: transparency in
-// part 1, fonts other than the standard 14 that are not embedded, and what the check finds besides.
+// as a TrueType subset (non-symbolic with WinAnsiEncoding when that encoding gives every code its
+// character, else symbolic with a ToUnicode CMap); adds an sRGB output intent when there is none;
+// writes the XMP metadata (pdfaid part and conformance B, and the document information as XMP); gives
+// the file an ID; writes part 1 as PDF 1.4 without object streams. With tagged (default true), each
+// text object becomes marked content and a P element of a structure tree, the file is marked
+// (MarkInfo) and lang, when given, is its language: tagged, not checked against PDF/UA. Left as they
+// are, and so remaining: transparency in part 1, fonts other than the standard 14 that are not
+// embedded, and what the check finds besides.
 //
 // POST /pdfa/convert
 func (c *Client) ConvertPdfA(ctx context.Context, request *ConvertPdfaRequest) (*ConvertPdfAOK, error) {

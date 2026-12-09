@@ -318,22 +318,50 @@ func (f *TTF) Subset(glyphs []uint16) ([]byte, map[uint16]uint16) {
 // its glyph, as ISO 19005-2 6.2.11.6 requires of non-symbolic TrueType fonts. It returns each character's glyph's
 // advance width in units of 1/1000 em.
 func (f *TTF) SubsetSimple(runes []rune) ([]byte, map[rune]float64) {
-	be := binary.BigEndian
 	runes = slices.Clone(runes)
 	slices.Sort(runes)
 	runes = slices.Compact(runes)
-	var glyphs []uint16
+	var keys []uint16
 	var keep []rune
 	for _, r := range runes {
-		if g := f.GlyphOf(r); g != 0 && r <= 0xFFFF {
-			glyphs = append(glyphs, g)
+		if f.GlyphOf(r) != 0 && r <= 0xFFFF {
+			keys = append(keys, uint16(r)) //nolint:gosec // BMP characters
 			keep = append(keep, r)
 		}
 	}
+	program, widths := f.subsetMapped(keys, keep, 1)
+	out := map[rune]float64{}
+	for i, r := range keep {
+		out[r] = widths[i]
+	}
+	return program, out
+}
+
+// SubsetSymbolic writes a subset for a simple TrueType font flagged symbolic, with no Encoding (ISO 32000-1
+// 9.6.6.4): its only cmap table is (3, 0), mapping each code c of the font to the glyph of its character at
+// 0xF000 + c, as ISO 19005-1 6.3.7 and ISO 19005-2 6.2.11.6 require of symbolic TrueType fonts. codes are sorted;
+// it returns the advance width of each code's glyph in units of 1/1000 em.
+func (f *TTF) SubsetSymbolic(codes []byte, runes []rune) ([]byte, []float64) {
+	keys := make([]uint16, len(codes))
+	for i, c := range codes {
+		keys[i] = 0xF000 + uint16(c)
+	}
+	return f.subsetMapped(keys, runes, 0)
+}
+
+// subsetMapped writes the subset of the glyphs of runes with a cmap table (platform 3, the encoding given, format
+// 4) mapping keys[i], sorted, to the glyph of runes[i] (the OpenType specification, cmap) (OpenType 1.9). It
+// returns each glyph's advance width.
+func (f *TTF) subsetMapped(keys []uint16, runes []rune, encoding uint16) ([]byte, []float64) {
+	be := binary.BigEndian
+	glyphs := make([]uint16, len(runes))
+	for i, r := range runes {
+		glyphs[i] = f.GlyphOf(r)
+	}
 	program, index := f.Subset(glyphs)
-	widths := map[rune]float64{}
-	// cmap format 4: one segment per character and the closing 0xFFFF segment (the OpenType specification, cmap) (OpenType 1.9).
-	segs := len(keep) + 1
+	widths := make([]float64, len(keys))
+	// one segment per key and the closing 0xFFFF segment
+	segs := len(keys) + 1
 	var sub []byte
 	sub = be.AppendUint16(sub, 4)
 	sub = be.AppendUint16(sub, uint16(16+segs*8)) //nolint:gosec // at most 256 characters of a simple font
@@ -346,19 +374,18 @@ func (f *TTF) SubsetSimple(runes []rune) ([]byte, map[rune]float64) {
 	sub = be.AppendUint16(sub, uint16(2<<es))
 	sub = be.AppendUint16(sub, uint16(es))
 	sub = be.AppendUint16(sub, uint16(2*segs-2<<es)) //nolint:gosec // small
-	for _, r := range keep {
-		sub = be.AppendUint16(sub, uint16(r)) //nolint:gosec // BMP characters
+	for _, k := range keys {
+		sub = be.AppendUint16(sub, k)
 	}
 	sub = be.AppendUint16(sub, 0xFFFF)
 	sub = be.AppendUint16(sub, 0)
-	for _, r := range keep {
-		sub = be.AppendUint16(sub, uint16(r)) //nolint:gosec // BMP characters
+	for _, k := range keys {
+		sub = be.AppendUint16(sub, k)
 	}
 	sub = be.AppendUint16(sub, 0xFFFF)
-	for i, r := range keep {
-		g := index[glyphs[i]]
-		sub = be.AppendUint16(sub, g-uint16(r)) //nolint:gosec // idDelta, modulo 65536
-		widths[r] = f.Advance(glyphs[i])
+	for i, k := range keys {
+		sub = be.AppendUint16(sub, index[glyphs[i]]-k) // idDelta, modulo 65536
+		widths[i] = f.Advance(glyphs[i])
 	}
 	sub = be.AppendUint16(sub, 1)
 	for range segs {
@@ -367,7 +394,7 @@ func (f *TTF) SubsetSimple(runes []rune) ([]byte, map[rune]float64) {
 	cmap := be.AppendUint16(nil, 0)
 	cmap = be.AppendUint16(cmap, 1)
 	cmap = be.AppendUint16(cmap, 3)
-	cmap = be.AppendUint16(cmap, 1)
+	cmap = be.AppendUint16(cmap, encoding)
 	cmap = be.AppendUint32(cmap, 12)
 	cmap = append(cmap, sub...)
 	return addTable(program, "cmap", cmap), widths

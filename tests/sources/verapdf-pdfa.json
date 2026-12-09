@@ -1,0 +1,118 @@
+{
+ "entries": [
+  {
+   "operation": "checkPdfA",
+   "note": "a file that claims PDF/A-2b and meets the checked requirements",
+   "part": 2,
+   "failed": []
+  },
+  {
+   "operation": "checkPdfA",
+   "note": "the bad file against part 1",
+   "part": 1,
+   "failed": [
+    "6.1.11-1",
+    "6.1.11-2",
+    "6.1.3-1",
+    "6.2.3.3-1",
+    "6.2.3.3-3",
+    "6.3.4-1",
+    "6.4-5",
+    "6.5.3-2",
+    "6.6.1-1",
+    "6.7.2-1"
+   ]
+  },
+  {
+   "operation": "checkPdfA",
+   "note": "the bad file against part 2",
+   "part": 2,
+   "failed": [
+    "6.1.3-1",
+    "6.2.11.4.1-1",
+    "6.2.4.3-2",
+    "6.2.4.3-4",
+    "6.3.2-1",
+    "6.5.1-1",
+    "6.6.2.1-1",
+    "6.8-2",
+    "6.8-5"
+   ]
+  },
+  {
+   "operation": "checkPdfA",
+   "note": "the good file against part 1: it claims part 2",
+   "part": 1,
+   "failed": [
+    "6.7.11-2"
+   ]
+  },
+  {
+   "operation": "checkPdfA",
+   "note": "an output profile that is not an ICC profile, against part 1",
+   "part": 1,
+   "failed": [
+    "6.2.2-1",
+    "6.2.3.2-2",
+    "6.2.3.3-1",
+    "6.7.11-2"
+   ]
+  },
+  {
+   "operation": "checkPdfA",
+   "note": "an output profile that is not an ICC profile, against part 2",
+   "part": 2,
+   "failed": [
+    "6.2.3-1",
+    "6.2.4.3-2"
+   ]
+  },
+  {
+   "operation": "checkPdfA",
+   "note": "TrueType encodings against part 1",
+   "part": 1,
+   "failed": [
+    "6.3.4-1",
+    "6.3.7-1",
+    "6.3.7-2",
+    "6.7.11-1"
+   ]
+  },
+  {
+   "operation": "checkPdfA",
+   "note": "TrueType encodings against part 2",
+   "part": 2,
+   "failed": [
+    "6.2.11.4.1-1",
+    "6.2.11.6-3",
+    "6.6.4-1"
+   ]
+  },
+  {
+   "operation": "convertPdfA",
+   "note": "the bad file to PDF/A-2b: nothing left",
+   "part": 2,
+   "failed": []
+  },
+  {
+   "operation": "convertPdfA",
+   "note": "the bad file to PDF/A-1b: its transparency is left",
+   "part": 1,
+   "failed": [
+    "6.4-5"
+   ]
+  },
+  {
+   "operation": "convertPdfA",
+   "note": "an encrypted file opened with its owner password",
+   "part": 2,
+   "failed": []
+  }
+ ],
+ "reference": {
+  "name": "veraPDF",
+  "runtime": "openjdk version \"25.0.4.1\" 2026-08-18",
+  "settings": "verapdf -f \u003cpart\u003eb --format mrr; the rules whose status is failed",
+  "version": "1.30.4"
+ }
+}
