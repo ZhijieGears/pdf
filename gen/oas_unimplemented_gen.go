@@ -2,5 +2,56 @@
 
 package gen
 
+import (
+	"context"
+
+	ht "github.com/ogen-go/ogen/http"
+)
+
 // UnimplementedHandler is no-op Handler which returns http.ErrNotImplemented.
 type UnimplementedHandler struct{}
+
+var _ Handler = UnimplementedHandler{}
+
+// ExtractText implements extractText operation.
+//
+// Runs each page's content stream (and the form XObjects it paints) and turns every glyph shown into
+// Unicode: through the font's ToUnicode CMap, else its encoding (the built-in encodings, Differences
+// and the Adobe Glyph List), else the CID when the font says its CIDs are Unicode. A glyph none of
+// these map is U+FFFD and counts as unmapped. Glyphs on one baseline, in the direction of the text,
+// make lines; a gap wider than 0.25 of the font size (or an explicit space) separates words. Lines
+// close to each other in a column make blocks, which are the paragraph elements of the document; the
+// document has a group per page (id pages/) holding them in reading order (top to bottom, then left to
+// right). Glyphs painted with rendering mode 3 (invisible, as an OCR text layer) are text like any
+// other but are counted apart.
+//
+// layer says per page whether the text can be used: none (no glyphs), invisible (only invisible
+// glyphs: a scan with an OCR layer, whose text is only as good as that OCR), garbled (a tenth or more
+// of the glyphs are unmapped, private-use or control characters: the text is not what the page shows),
+// else text.
+//
+// POST /text
+func (UnimplementedHandler) ExtractText(ctx context.Context, req *TextRequest) (r *ExtractTextOK, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ReadStructure implements readStructure operation.
+//
+// The pages with their boxes and rotation; the document information dictionary and whether there is
+// XMP metadata; the outline (bookmarks) as a tree with the page each entry goes to; link annotations
+// with their URI or target page; embedded files (the EmbeddedFiles name tree and file attachment
+// annotations), with their content when attachments is true; the interactive form fields with their
+// values; the encryption method and permissions.
+//
+// POST /structure
+func (UnimplementedHandler) ReadStructure(ctx context.Context, req *StructureRequest) (r *ReadStructureOK, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// NewError creates *ProblemStatusCode from error returned by handler.
+//
+// Used for common default response.
+func (UnimplementedHandler) NewError(ctx context.Context, err error) (r *ProblemStatusCode) {
+	r = new(ProblemStatusCode)
+	return r
+}

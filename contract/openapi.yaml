@@ -2,9 +2,92 @@ openapi: 3.0.3
 info:
   title: pdf
   version: 0.1.0
+  description: |
+    Reads and changes PDF files (ISO 32000-1:2008 and ISO 32000-2:2020, every version from 1.0 to 2.0).
+
+    Files travel in the request and the response as base64. Every operation that takes files takes a batch and
+    returns one result per file, in the same order. A file that cannot be used is a normal result (problems with
+    what was found), not an error; errors are only for requests that cannot be processed at all. A file encrypted
+    with a user password needs the password in the item; a file with only an owner password opens without one.
+
+    Every file is opened under limits against hostile files, set by the Gear's configuration (gear.yaml config
+    limits, gearkit's serve --config FILE): file_bytes (default 52428800, the size of the file), decoded_bytes
+    (default 268435456, the most one stream may decode to, so a compression bomb stops there) and pages (default
+    10000). Nothing is ever fetched from outside the file: links, remote go-to actions and external streams are
+    reported or removed, never followed.
+
+    Coordinates: boxes are on the page as displayed, in PDF points (1/72 inch), with the origin at the top left
+    corner of the page's crop box and y growing downwards, after the page's rotation; the same convention as the
+    docstruct fragment (docstruct.yaml). Numbers in boxes are rounded to 0.001 pt.
+
+    Every file written is a full rewrite with object and cross-reference streams, never an incremental update,
+    so nothing removed survives in an earlier revision.
   license:
     name: Apache-2.0
-paths: {}
+paths:
+  /structure:
+    post:
+      operationId: readStructure
+      summary: Pages, metadata, bookmarks, links, attachments, form fields and encryption of PDF files
+      description: |
+        The pages with their boxes and rotation; the document information dictionary and whether there is XMP
+        metadata; the outline (bookmarks) as a tree with the page each entry goes to; link annotations with
+        their URI or target page; embedded files (the EmbeddedFiles name tree and file attachment annotations),
+        with their content when attachments is true; the interactive form fields with their values; the
+        encryption method and permissions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StructureRequest'}
+      responses:
+        '200':
+          description: One result per file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/StructureResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /text:
+    post:
+      operationId: extractText
+      summary: Text with coordinates, font mapping and per-page signals of whether the text layer can be trusted
+      description: |
+        Runs each page's content stream (and the form XObjects it paints) and turns every glyph shown into Unicode:
+        through the font's ToUnicode CMap, else its encoding (the built-in encodings, Differences and the Adobe
+        Glyph List), else the CID when the font says its CIDs are Unicode. A glyph none of these map is U+FFFD and
+        counts as unmapped. Glyphs on one baseline, in the direction of the text, make lines; a gap wider than
+        0.25 of the font size (or an explicit space) separates words. Lines close to each other in a column make
+        blocks, which are the paragraph elements of the document; the document has a group per page (id
+        pages/<n>) holding them in reading order (top to bottom, then left to right). Glyphs painted with
+        rendering mode 3 (invisible, as an OCR text layer) are text like any other but are counted apart.
+
+        layer says per page whether the text can be used: none (no glyphs), invisible (only invisible glyphs: a
+        scan with an OCR layer, whose text is only as good as that OCR), garbled (a tenth or more of the glyphs
+        are unmapped, private-use or control characters: the text is not what the page shows), else text.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TextRequest'}
+      responses:
+        '200':
+          description: One result per file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/TextResult'}
+        default: {$ref: '#/components/responses/Problem'}
 components:
   responses:
     Problem:
@@ -26,3 +109,257 @@ components:
           type: boolean
           description: True when the same request may succeed later (unavailable, timed out); false when it never will
         detail: {type: string}
+    File:
+      type: string
+      format: byte
+      maxLength: 140000000
+      description: A file, base64
+    Input:
+      type: object
+      required: [file]
+      properties:
+        file: {$ref: '#/components/schemas/File'}
+        password:
+          type: string
+          maxLength: 127
+          description: The user or owner password of an encrypted file
+    FileProblem:
+      type: string
+      description: |
+        not_pdf: no %PDF- header in the first 1024 bytes. too_large: past a limit (file_bytes, decoded_bytes).
+        too_many_pages: more pages than the pages limit. password: encrypted and the password is missing or wrong.
+        malformed: not readable as PDF even after reconstructing the cross-reference table. Callers treat a value
+        they do not know as malformed.
+      x-extensible-enum: [not_pdf, too_large, too_many_pages, password, malformed]
+    Box:
+      type: object
+      required: [x0, y0, x1, y1]
+      description: A rectangle on the displayed page, top left x0, y0 and bottom right x1, y1, in pt
+      properties:
+        x0: {type: number}
+        y0: {type: number}
+        x1: {type: number}
+        y1: {type: number}
+    StructureRequest:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: {$ref: '#/components/schemas/Input'}
+        attachments:
+          type: boolean
+          default: false
+          description: Give the content of every embedded file
+    PageInfo:
+      type: object
+      required: [width, height, rotate, media_box, crop_box]
+      properties:
+        width: {type: number, description: Width as displayed (the crop box after rotation)}
+        height: {type: number, description: Height as displayed}
+        rotate: {type: integer, enum: [0, 90, 180, 270], description: Clockwise rotation when displayed}
+        media_box:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items: {type: number}
+          description: The media box in user space, lower left x, y, upper right x, y
+        crop_box:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items: {type: number}
+          description: The crop box in user space, clipped to the media box
+        label: {type: string, description: The page label when the document has page labels (ISO 32000-1 12.4.2)}
+    Metadata:
+      type: object
+      properties:
+        title: {type: string}
+        author: {type: string}
+        subject: {type: string}
+        keywords: {type: string}
+        creator: {type: string}
+        producer: {type: string}
+        created: {type: string, description: 'CreationDate as RFC 3339 when it parses, else as written'}
+        modified: {type: string, description: 'ModDate as RFC 3339 when it parses, else as written'}
+        xmp: {type: boolean, description: The catalog has an XMP metadata stream}
+    Bookmark:
+      type: object
+      required: [title]
+      properties:
+        title: {type: string}
+        page: {type: integer, minimum: 1, description: The page the entry goes to, when it goes to a page of this file}
+        uri: {type: string, description: The URI of a URI action}
+        children:
+          type: array
+          items: {$ref: '#/components/schemas/Bookmark'}
+    Link:
+      type: object
+      required: [page, box]
+      properties:
+        page: {type: integer, minimum: 1}
+        box: {$ref: '#/components/schemas/Box'}
+        uri: {type: string, description: Where a URI action goes}
+        target: {type: integer, minimum: 1, description: The page a go-to goes to}
+        file: {type: string, description: The file a remote go-to or launch action names}
+    Attachment:
+      type: object
+      required: [name, size]
+      properties:
+        name: {type: string, description: The file name (UF, else F)}
+        description: {type: string}
+        mime: {type: string, description: The Subtype of the embedded file stream}
+        size: {type: integer, description: Bytes of the decoded content}
+        page: {type: integer, minimum: 1, description: The page of a file attachment annotation; none for the EmbeddedFiles name tree}
+        content: {$ref: '#/components/schemas/File'}
+    FieldType:
+      type: string
+      enum: [text, checkbox, radio, button, combo, list, signature]
+    Field:
+      type: object
+      required: [name, type]
+      properties:
+        name: {type: string, description: The fully qualified field name, parts joined by "."}
+        type: {$ref: '#/components/schemas/FieldType'}
+        value: {type: string, description: 'Text and choice fields: the value; check boxes and radio buttons: the on state name, or Off'}
+        values:
+          type: array
+          items: {type: string}
+          description: The selected options of a list that allows several
+        options:
+          type: array
+          items: {type: string}
+          description: 'Choice fields: the options as exported; check boxes and radio buttons: their on state names'
+        read_only: {type: boolean}
+        required: {type: boolean}
+        multiline: {type: boolean}
+        max_length: {type: integer}
+        page: {type: integer, minimum: 1, description: The page of the field's first widget}
+        box: {$ref: '#/components/schemas/Box'}
+    Permissions:
+      type: object
+      required: [print, modify, copy, annotate, fill_forms, accessibility, assemble, print_high]
+      description: The user access permissions (ISO 32000-1 table 22)
+      properties:
+        print: {type: boolean}
+        modify: {type: boolean}
+        copy: {type: boolean}
+        annotate: {type: boolean}
+        fill_forms: {type: boolean}
+        accessibility: {type: boolean}
+        assemble: {type: boolean}
+        print_high: {type: boolean}
+    Encryption:
+      type: object
+      required: [method, key_bits, permissions, user_password]
+      properties:
+        method: {type: string, enum: [rc4, aes]}
+        key_bits: {type: integer, enum: [40, 128, 256]}
+        user_password: {type: boolean, description: Opening needs a password (the empty user password does not open it)}
+        permissions: {$ref: '#/components/schemas/Permissions'}
+    StructureResult:
+      type: object
+      properties:
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/FileProblem'}
+        version: {type: string, description: The PDF version the file declares (header or catalog, the later)}
+        pages:
+          type: array
+          items: {$ref: '#/components/schemas/PageInfo'}
+        metadata: {$ref: '#/components/schemas/Metadata'}
+        bookmarks:
+          type: array
+          items: {$ref: '#/components/schemas/Bookmark'}
+        links:
+          type: array
+          items: {$ref: '#/components/schemas/Link'}
+        attachments:
+          type: array
+          items: {$ref: '#/components/schemas/Attachment'}
+        fields:
+          type: array
+          items: {$ref: '#/components/schemas/Field'}
+        encryption: {$ref: '#/components/schemas/Encryption'}
+    TextRequest:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: {$ref: '#/components/schemas/Input'}
+        pages:
+          type: string
+          maxLength: 1000
+          pattern: '^[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*$'
+          description: Pages to read, as 1-3,7 (all when not given); pages past the end are left out
+        words:
+          type: boolean
+          default: false
+          description: Give each line's words with their boxes
+    Word:
+      type: object
+      required: [text, box]
+      properties:
+        text: {type: string}
+        box: {$ref: '#/components/schemas/Box'}
+    Line:
+      type: object
+      required: [text, box, size, font]
+      properties:
+        text: {type: string}
+        box: {$ref: '#/components/schemas/Box'}
+        size: {type: number, description: The font size as painted (the text and current transformation matrices applied)}
+        font: {type: string, description: The BaseFont of the line's first glyph, subset prefix removed}
+        invisible: {type: boolean, description: Painted with rendering mode 3}
+        words:
+          type: array
+          items: {$ref: '#/components/schemas/Word'}
+    Layer:
+      type: string
+      enum: [text, none, invisible, garbled]
+    TextPage:
+      type: object
+      required: [page, layer, glyphs, unmapped, private_use, invisible, lines]
+      properties:
+        page: {type: integer, minimum: 1}
+        layer: {$ref: '#/components/schemas/Layer'}
+        glyphs: {type: integer, description: Glyphs shown}
+        unmapped: {type: integer, description: Glyphs with no Unicode (U+FFFD in the text)}
+        private_use: {type: integer, description: Glyphs mapped to private-use or control characters}
+        invisible: {type: integer, description: Glyphs painted with rendering mode 3}
+        lines:
+          type: array
+          items: {$ref: '#/components/schemas/Line'}
+    FontMapping:
+      type: string
+      description: |
+        How the font's glyphs become Unicode. to_unicode: its ToUnicode CMap. encoding: its simple-font encoding
+        and glyph names. identity: CIDs read as Unicode (no ToUnicode, a CID font whose registry ordering is
+        Identity, a guess). none: nothing maps it, every glyph is unmapped.
+      x-extensible-enum: [to_unicode, encoding, identity, none]
+    Font:
+      type: object
+      required: [name, subtype, embedded, mapping]
+      properties:
+        name: {type: string, description: The BaseFont, subset prefix removed}
+        subtype: {type: string, description: Type1, TrueType, Type0, Type3, MMType1}
+        embedded: {type: boolean}
+        mapping: {$ref: '#/components/schemas/FontMapping'}
+    TextResult:
+      type: object
+      properties:
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/FileProblem'}
+        document: {$ref: 'docstruct.yaml#/components/schemas/Document'}
+        pages:
+          type: array
+          items: {$ref: '#/components/schemas/TextPage'}
+        fonts:
+          type: array
+          items: {$ref: '#/components/schemas/Font'}

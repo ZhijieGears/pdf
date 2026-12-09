@@ -1,0 +1,690 @@
+{
+ "operation": "extractText",
+ "cases": [
+  {
+   "document": {
+    "elements": [
+     {
+      "children": [
+       {
+        "box": {
+         "tolerance": 0.00001,
+         "x0": 72,
+         "x1": 134.004,
+         "y0": 82.4,
+         "y1": 94.4
+        },
+        "text": "Hello World",
+        "type": "paragraph"
+       }
+      ],
+      "id": "pages/1",
+      "page": 1,
+      "type": "group"
+     }
+    ],
+    "pages": [
+     {
+      "height": 792,
+      "width": 612
+     }
+    ],
+    "unit": "pt"
+   },
+   "fonts": [
+    {
+     "embedded": false,
+     "mapping": "encoding",
+     "name": "Helvetica",
+     "subtype": "Type1"
+    }
+   ],
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA0IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgIC9MZW5ndGggNDIgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MDAgVGQgKEhlbGxvIFdvcmxkKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZg0KMDAwMDAwMDAxNSAwMDAwMCBuDQowMDAwMDAwMDY1IDAwMDAwIG4NCjAwMDAwMDAxMjIgMDAwMDAgbg0KMDAwMDAwMDI5OCAwMDAwMCBuDQp0cmFpbGVyCjw8IC9TaXplIDUgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjM5MQolJUVPRgo="
+   },
+   "note": "standard 14 font without Widths, one line",
+   "pages": [
+    {
+     "glyphs": 10,
+     "invisible": 0,
+     "layer": "text",
+     "lines": [
+      {
+       "box": {
+        "tolerance": 0.00001,
+        "x0": 72,
+        "x1": 134.004,
+        "y0": 82.4,
+        "y1": 94.4
+       },
+       "font": "Helvetica",
+       "size": 12,
+       "text": "Hello World"
+      }
+     ],
+     "page": 1,
+     "private_use": 0,
+     "unmapped": 0
+    }
+   ],
+   "source": "reference"
+  },
+  {
+   "document": {
+    "elements": [
+     {
+      "children": [
+       {
+        "box": {
+         "tolerance": 0.00001,
+         "x0": 100,
+         "x1": 155,
+         "y0": 183,
+         "y1": 209
+        },
+        "text": "First line\nSecond line",
+        "type": "paragraph"
+       }
+      ],
+      "id": "pages/1",
+      "page": 1,
+      "type": "group"
+     }
+    ],
+    "pages": [
+     {
+      "height": 792,
+      "width": 612
+     }
+    ],
+    "unit": "pt"
+   },
+   "fonts": [
+    {
+     "embedded": false,
+     "mapping": "encoding",
+     "name": "Arial",
+     "subtype": "TrueType"
+    }
+   ],
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udERlc2NyaXB0b3IgL0ZvbnROYW1lIC9BQkNERUYrQXJpYWwgL0ZsYWdzIDMyIC9Gb250QkJveCBbMCAtMjAwIDEwMDAgOTAwXSAvSXRhbGljQW5nbGUgMCAvQXNjZW50IDkwMCAvRGVzY2VudCAtMzAwIC9DYXBIZWlnaHQgNzAwIC9TdGVtViA4MCA+PgplbmRvYmoKMiAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMyAwIFIgID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbNCAwIFJdIC9Db3VudCAxID4+CmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMyAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1RydWVUeXBlIC9CYXNlRm9udCAvQUJDREVGK0FyaWFsIC9GaXJzdENoYXIgMzIgL0xhc3RDaGFyIDEyNiAvV2lkdGhzIFs1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwIDUwMCA1MDAgNTAwXSAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyAvRm9udERlc2NyaXB0b3IgMSAwIFIgPj4gPj4gPj4gL0NvbnRlbnRzIDUgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAgL0xlbmd0aCA2OCA+PgpzdHJlYW0KQlQgL0YxIDEwIFRmIDE0IFRMIDEwMCA2MDAgVGQgKEZpcnN0IGxpbmUpIFRqIFQqIChTZWNvbmQgbGluZSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDE4NiAwMDAwMCBuDQowMDAwMDAwMjM2IDAwMDAwIG4NCjAwMDAwMDAyOTMgMDAwMDAgbg0KMDAwMDAwMDk0MiAwMDAwMCBuDQp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMiAwIFIgPj4Kc3RhcnR4cmVmCjEwNjEKJSVFT0YK"
+   },
+   "note": "TrueType font with Widths and font descriptor, two lines in one block, words given",
+   "pages": [
+    {
+     "glyphs": 19,
+     "invisible": 0,
+     "layer": "text",
+     "lines": [
+      {
+       "box": {
+        "tolerance": 0.00001,
+        "x0": 100,
+        "x1": 150,
+        "y0": 183,
+        "y1": 195
+       },
+       "font": "Arial",
+       "size": 10,
+       "text": "First line",
+       "words": [
+        {
+         "box": {
+          "tolerance": 0.00001,
+          "x0": 100,
+          "x1": 125,
+          "y0": 183,
+          "y1": 195
+         },
+         "text": "First"
+        },
+        {
+         "box": {
+          "tolerance": 0.00001,
+          "x0": 130,
+          "x1": 150,
+          "y0": 183,
+          "y1": 195
+         },
+         "text": "line"
+        }
+       ]
+      },
+      {
+       "box": {
+        "tolerance": 0.00001,
+        "x0": 100,
+        "x1": 155,
+        "y0": 197,
+        "y1": 209
+       },
+       "font": "Arial",
+       "size": 10,
+       "text": "Second line",
+       "words": [
+        {
+         "box": {
+          "tolerance": 0.00001,
+          "x0": 100,
+          "x1": 130,
+          "y0": 197,
+          "y1": 209
+         },
+         "text": "Second"
+        },
+        {
+         "box": {
+          "tolerance": 0.00001,
+          "x0": 135,
+          "x1": 155,
+          "y0": 197,
+          "y1": 209
+         },
+         "text": "line"
+        }
+       ]
+      }
+     ],
+     "page": 1,
+     "private_use": 0,
+     "unmapped": 0
+    }
+   ],
+   "params": {
+    "words": true
+   },
+   "source": "reference"
+  },
+  {
+   "document": {
+    "elements": [
+     {
+      "children": [
+       {
+        "box": {
+         "tolerance": 0.00001,
+         "x0": 50,
+         "x1": 90,
+         "y0": 74.4,
+         "y1": 94.4
+        },
+        "text": "中文",
+        "type": "paragraph"
+       }
+      ],
+      "id": "pages/1",
+      "page": 1,
+      "type": "group"
+     }
+    ],
+    "pages": [
+     {
+      "height": 792,
+      "width": 612
+     }
+    ],
+    "unit": "pt"
+   },
+   "fonts": [
+    {
+     "embedded": false,
+     "mapping": "to_unicode",
+     "name": "SimSun",
+     "subtype": "Type0"
+    }
+   ],
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udERlc2NyaXB0b3IgL0ZvbnROYW1lIC9TaW1TdW4gL0ZsYWdzIDQgL0ZvbnRCQm94IFswIC0xMjAgMTAwMCA4ODBdIC9JdGFsaWNBbmdsZSAwIC9Bc2NlbnQgODgwIC9EZXNjZW50IC0xMjAgL0NhcEhlaWdodCA3MDAgL1N0ZW1WIDgwID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9DSURGb250VHlwZTIgL0Jhc2VGb250IC9TaW1TdW4gL0NJRFN5c3RlbUluZm8gPDwgL1JlZ2lzdHJ5IChBZG9iZSkgL09yZGVyaW5nIChHQjEpIC9TdXBwbGVtZW50IDIgPj4gL0ZvbnREZXNjcmlwdG9yIDEgMCBSIC9EVyAxMDAwIC9XIFsxIFsxMDAwIDEwMDBdXSA+PgplbmRvYmoKMyAwIG9iago8PCAgL0xlbmd0aCAyNzggPj4Kc3RyZWFtCi9DSURJbml0IC9Qcm9jU2V0IGZpbmRyZXNvdXJjZSBiZWdpbiAxMiBkaWN0IGJlZ2luIGJlZ2luY21hcCAvQ01hcE5hbWUgL0Fkb2JlLUlkZW50aXR5LVVDUyBkZWYgL0NNYXBUeXBlIDIgZGVmCjEgYmVnaW5jb2Rlc3BhY2VyYW5nZSA8MDAwMD4gPEZGRkY+IGVuZGNvZGVzcGFjZXJhbmdlCjIgYmVnaW5iZmNoYXIgPDAwMDE+IDw0RTJEPiA8MDAwMj4gPDY1ODc+IGVuZGJmY2hhcgplbmRjbWFwIENNYXBOYW1lIGN1cnJlbnRkaWN0IC9DTWFwIGRlZmluZXJlc291cmNlIHBvcCBlbmQgZW5kCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgNSAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbNiAwIFJdIC9Db3VudCAxID4+CmVuZG9iago2IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgNSAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUwIC9CYXNlRm9udCAvU2ltU3VuIC9FbmNvZGluZyAvSWRlbnRpdHktSCAvRGVzY2VuZGFudEZvbnRzIFsyIDAgUl0gL1RvVW5pY29kZSAzIDAgUiA+PiA+PiA+PiAvQ29udGVudHMgNyAwIFIgID4+CmVuZG9iago3IDAgb2JqCjw8ICAvTGVuZ3RoIDM5ID4+CnN0cmVhbQpCVCAvRjEgMjAgVGYgNTAgNzAwIFRkIDwwMDAxMDAwMj4gVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgOAowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDE3OSAwMDAwMCBuDQowMDAwMDAwMzcyIDAwMDAwIG4NCjAwMDAwMDA3MDIgMDAwMDAgbg0KMDAwMDAwMDc1MiAwMDAwMCBuDQowMDAwMDAwODA5IDAwMDAwIG4NCjAwMDAwMDEwNDYgMDAwMDAgbg0KdHJhaWxlcgo8PCAvU2l6ZSA4IC9Sb290IDQgMCBSID4+CnN0YXJ0eHJlZgoxMTM2CiUlRU9GCg=="
+   },
+   "note": "CID font with Identity-H and ToUnicode",
+   "pages": [
+    {
+     "glyphs": 2,
+     "invisible": 0,
+     "layer": "text",
+     "lines": [
+      {
+       "box": {
+        "tolerance": 0.00001,
+        "x0": 50,
+        "x1": 90,
+        "y0": 74.4,
+        "y1": 94.4
+       },
+       "font": "SimSun",
+       "size": 20,
+       "text": "中文"
+      }
+     ],
+     "page": 1,
+     "private_use": 0,
+     "unmapped": 0
+    }
+   ],
+   "source": "reference"
+  },
+  {
+   "document": {
+    "elements": [
+     {
+      "children": [
+       {
+        "box": {
+         "tolerance": 0.00001,
+         "x0": 50,
+         "x1": 90,
+         "y0": 74.4,
+         "y1": 94.4
+        },
+        "text": "��",
+        "type": "paragraph"
+       }
+      ],
+      "id": "pages/1",
+      "page": 1,
+      "type": "group"
+     }
+    ],
+    "pages": [
+     {
+      "height": 792,
+      "width": 612
+     }
+    ],
+    "unit": "pt"
+   },
+   "fonts": [
+    {
+     "embedded": false,
+     "mapping": "none",
+     "name": "SimSun",
+     "subtype": "Type0"
+    }
+   ],
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvRm9udERlc2NyaXB0b3IgL0ZvbnROYW1lIC9TaW1TdW4gL0ZsYWdzIDQgL0ZvbnRCQm94IFswIC0xMjAgMTAwMCA4ODBdIC9JdGFsaWNBbmdsZSAwIC9Bc2NlbnQgODgwIC9EZXNjZW50IC0xMjAgL0NhcEhlaWdodCA3MDAgL1N0ZW1WIDgwID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9DSURGb250VHlwZTIgL0Jhc2VGb250IC9TaW1TdW4gL0NJRFN5c3RlbUluZm8gPDwgL1JlZ2lzdHJ5IChBZG9iZSkgL09yZGVyaW5nIChHQjEpIC9TdXBwbGVtZW50IDIgPj4gL0ZvbnREZXNjcmlwdG9yIDEgMCBSIC9EVyAxMDAwIC9XIFsxIFsxMDAwIDEwMDBdXSA+PgplbmRvYmoKMyAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgNCAwIFIgID4+CmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbNSAwIFJdIC9Db3VudCAxID4+CmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgNCAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUwIC9CYXNlRm9udCAvU2ltU3VuIC9FbmNvZGluZyAvSWRlbnRpdHktSCAvRGVzY2VuZGFudEZvbnRzIFsyIDAgUl0gPj4gPj4gPj4gL0NvbnRlbnRzIDYgMCBSICA+PgplbmRvYmoKNiAwIG9iago8PCAgL0xlbmd0aCAzOSA+PgpzdHJlYW0KQlQgL0YxIDIwIFRmIDUwIDcwMCBUZCA8MDAwMTAwMDI+IFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDcKMDAwMDAwMDAwMCA2NTUzNSBmDQowMDAwMDAwMDE1IDAwMDAwIG4NCjAwMDAwMDAxNzkgMDAwMDAgbg0KMDAwMDAwMDM3MiAwMDAwMCBuDQowMDAwMDAwNDIyIDAwMDAwIG4NCjAwMDAwMDA0NzkgMDAwMDAgbg0KMDAwMDAwMDY5OSAwMDAwMCBuDQp0cmFpbGVyCjw8IC9TaXplIDcgL1Jvb3QgMyAwIFIgPj4Kc3RhcnR4cmVmCjc4OQolJUVPRgo="
+   },
+   "note": "CID font with Identity-H, no ToUnicode and a non-Unicode ordering: garbled",
+   "pages": [
+    {
+     "glyphs": 2,
+     "invisible": 0,
+     "layer": "garbled",
+     "lines": [
+      {
+       "box": {
+        "tolerance": 0.00001,
+        "x0": 50,
+        "x1": 90,
+        "y0": 74.4,
+        "y1": 94.4
+       },
+       "font": "SimSun",
+       "size": 20,
+       "text": "��"
+      }
+     ],
+     "page": 1,
+     "private_use": 0,
+     "unmapped": 2
+    }
+   ],
+   "source": "reference"
+  },
+  {
+   "document": {
+    "elements": [
+     {
+      "children": [
+       {
+        "box": {
+         "tolerance": 0.00001,
+         "x0": 72,
+         "x1": 99.348,
+         "y0": 82.4,
+         "y1": 94.4
+        },
+        "text": "Scan",
+        "type": "paragraph"
+       }
+      ],
+      "id": "pages/1",
+      "page": 1,
+      "type": "group"
+     }
+    ],
+    "pages": [
+     {
+      "height": 792,
+      "width": 612
+     }
+    ],
+    "unit": "pt"
+   },
+   "fonts": [
+    {
+     "embedded": false,
+     "mapping": "encoding",
+     "name": "Helvetica",
+     "subtype": "Type1"
+    }
+   ],
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA0IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgIC9MZW5ndGggNDAgPj4Kc3RyZWFtCkJUIDMgVHIgL0YxIDEyIFRmIDcyIDcwMCBUZCAoU2NhbikgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNQowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTIyIDAwMDAwIG4NCjAwMDAwMDAyOTggMDAwMDAgbg0KdHJhaWxlcgo8PCAvU2l6ZSA1IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgozODkKJSVFT0YK"
+   },
+   "note": "only invisible text: an OCR layer",
+   "pages": [
+    {
+     "glyphs": 4,
+     "invisible": 4,
+     "layer": "invisible",
+     "lines": [
+      {
+       "box": {
+        "tolerance": 0.00001,
+        "x0": 72,
+        "x1": 99.348,
+        "y0": 82.4,
+        "y1": 94.4
+       },
+       "font": "Helvetica",
+       "invisible": true,
+       "size": 12,
+       "text": "Scan"
+      }
+     ],
+     "page": 1,
+     "private_use": 0,
+     "unmapped": 0
+    }
+   ],
+   "source": "reference"
+  },
+  {
+   "document": {
+    "elements": [],
+    "pages": [
+     {
+      "height": 842,
+      "width": 595
+     }
+    ],
+    "unit": "pt"
+   },
+   "fonts": [],
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNTk1IDg0Ml0gL1Jlc291cmNlcyA8PCAgPj4gL0NvbnRlbnRzIDQgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAgL0xlbmd0aCAxNyA+PgpzdHJlYW0KMCAwIG0gMTAwIDEwMCBsIFMKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNQowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTIyIDAwMDAwIG4NCjAwMDAwMDAyMjggMDAwMDAgbg0KdHJhaWxlcgo8PCAvU2l6ZSA1IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgoyOTYKJSVFT0YK"
+   },
+   "note": "a page with only a path: no text",
+   "pages": [
+    {
+     "glyphs": 0,
+     "invisible": 0,
+     "layer": "none",
+     "lines": [],
+     "page": 1,
+     "private_use": 0,
+     "unmapped": 0
+    }
+   ],
+   "source": "reference"
+  },
+  {
+   "document": {
+    "elements": [
+     {
+      "children": [
+       {
+        "box": {
+         "tolerance": 0.00001,
+         "x0": 100,
+         "x1": 148.12,
+         "y0": 276,
+         "y1": 296
+        },
+        "text": "AB C",
+        "type": "paragraph"
+       }
+      ],
+      "id": "pages/1",
+      "page": 1,
+      "type": "group"
+     }
+    ],
+    "pages": [
+     {
+      "height": 792,
+      "width": 612
+     }
+    ],
+    "unit": "pt"
+   },
+   "fonts": [
+    {
+     "embedded": false,
+     "mapping": "encoding",
+     "name": "Helvetica",
+     "subtype": "Type1"
+    }
+   ],
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvWE9iamVjdCAvU3VidHlwZSAvRm9ybSAvQkJveCBbMCAwIDMwMCAxMDBdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSA+PiA+PiA+PiAvTGVuZ3RoIDQ3ID4+CnN0cmVhbQpCVCAvRjEgMTAgVGYgMCAwIFRkIFsoQSkgNTAgKEIpIC00MDAgKEMpXSBUSiBFVAplbmRzdHJlYW0KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL0NhdGFsb2cgL1BhZ2VzIDMgMCBSICA+PgplbmRvYmoKMyAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzQgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDMgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL1hPYmplY3QgPDwgL1gxIDEgMCBSID4+ID4+IC9Db250ZW50cyA1IDAgUiAgPj4KZW5kb2JqCjUgMCBvYmoKPDwgIC9MZW5ndGggMjkgPj4Kc3RyZWFtCnEgMiAwIDAgMiAxMDAgNTAwIGNtIC9YMSBEbyBRCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmDQowMDAwMDAwMDE1IDAwMDAwIG4NCjAwMDAwMDAyNTAgMDAwMDAgbg0KMDAwMDAwMDMwMCAwMDAwMCBuDQowMDAwMDAwMzU3IDAwMDAwIG4NCjAwMDAwMDA0ODcgMDAwMDAgbg0KdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDIgMCBSID4+CnN0YXJ0eHJlZgo1NjcKJSVFT0YK"
+   },
+   "note": "text in a scaled form XObject; TJ kerning keeps or splits words",
+   "pages": [
+    {
+     "glyphs": 3,
+     "invisible": 0,
+     "layer": "text",
+     "lines": [
+      {
+       "box": {
+        "tolerance": 0.00001,
+        "x0": 100,
+        "x1": 148.12,
+        "y0": 276,
+        "y1": 296
+       },
+       "font": "Helvetica",
+       "size": 20,
+       "text": "AB C",
+       "words": [
+        {
+         "box": {
+          "tolerance": 0.00001,
+          "x0": 100,
+          "x1": 125.68,
+          "y0": 276,
+          "y1": 296
+         },
+         "text": "AB"
+        },
+        {
+         "box": {
+          "tolerance": 0.00001,
+          "x0": 133.68,
+          "x1": 148.12,
+          "y0": 276,
+          "y1": 296
+         },
+         "text": "C"
+        }
+       ]
+      }
+     ],
+     "page": 1,
+     "private_use": 0,
+     "unmapped": 0
+    }
+   ],
+   "params": {
+    "words": true
+   },
+   "source": "reference"
+  },
+  {
+   "document": {
+    "elements": [
+     {
+      "children": [
+       {
+        "box": {
+         "tolerance": 0.00001,
+         "x0": 198,
+         "x1": 208,
+         "y0": 100,
+         "y1": 118
+        },
+        "text": "€中�D",
+        "type": "paragraph"
+       }
+      ],
+      "id": "pages/1",
+      "page": 1,
+      "type": "group"
+     }
+    ],
+    "pages": [
+     {
+      "height": 612,
+      "width": 792
+     }
+    ],
+    "unit": "pt"
+   },
+   "fonts": [
+    {
+     "embedded": false,
+     "mapping": "encoding",
+     "name": "Custom",
+     "subtype": "Type1"
+    }
+   ],
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvQ3VzdG9tIC9GaXJzdENoYXIgNjUgL0xhc3RDaGFyIDY3IC9XaWR0aHMgWzYwMCA2MDAgNjAwXSAvRW5jb2RpbmcgPDwgL1R5cGUgL0VuY29kaW5nIC9CYXNlRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyAvRGlmZmVyZW5jZXMgWzY1IC9FdXJvIC91bmk0RTJEIC9nMTIzXSA+PiA+PiA+PiA+PiAvQ29udGVudHMgNCAwIFIgL1JvdGF0ZSA5MCA+PgplbmRvYmoKNCAwIG9iago8PCAgL0xlbmd0aCAzNiA+PgpzdHJlYW0KQlQgL0YxIDEwIFRmIDEwMCAyMDAgVGQgKEFCQ0QpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDUKMDAwMDAwMDAwMCA2NTUzNSBmDQowMDAwMDAwMDE1IDAwMDAwIG4NCjAwMDAwMDAwNjUgMDAwMDAgbg0KMDAwMDAwMDEyMiAwMDAwMCBuDQowMDAwMDAwNDU2IDAwMDAwIG4NCnRyYWlsZXIKPDwgL1NpemUgNSAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNTQzCiUlRU9GCg=="
+   },
+   "note": "Differences: AGL name, uniXXXX, unknown name; on a page rotated 90 degrees",
+   "pages": [
+    {
+     "glyphs": 4,
+     "invisible": 0,
+     "layer": "garbled",
+     "lines": [
+      {
+       "box": {
+        "tolerance": 0.00001,
+        "x0": 198,
+        "x1": 208,
+        "y0": 100,
+        "y1": 118
+       },
+       "font": "Custom",
+       "size": 10,
+       "text": "€中�D"
+      }
+     ],
+     "page": 1,
+     "private_use": 0,
+     "unmapped": 1
+    }
+   ],
+   "source": "reference"
+  },
+  {
+   "document": {
+    "elements": [
+     {
+      "children": [
+       {
+        "box": {
+         "tolerance": 0.00001,
+         "x0": 72,
+         "x1": 94.668,
+         "y0": 82.4,
+         "y1": 94.4
+        },
+        "text": "Two",
+        "type": "paragraph"
+       }
+      ],
+      "id": "pages/2",
+      "page": 2,
+      "type": "group"
+     }
+    ],
+    "pages": [
+     {
+      "height": 792,
+      "width": 612
+     },
+     {
+      "height": 792,
+      "width": 612
+     }
+    ],
+    "unit": "pt"
+   },
+   "fonts": [
+    {
+     "embedded": false,
+     "mapping": "encoding",
+     "name": "Helvetica",
+     "subtype": "Type1"
+    }
+   ],
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFIgNCAwIFJdIC9Db3VudCAyID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA1IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4gPj4gPj4gL0NvbnRlbnRzIDYgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAgL0xlbmd0aCAzNCA+PgpzdHJlYW0KQlQgL0YxIDEyIFRmIDcyIDcwMCBUZCAoT25lKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmoKPDwgIC9MZW5ndGggMzQgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MDAgVGQgKFR3bykgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTI4IDAwMDAwIG4NCjAwMDAwMDAzMDQgMDAwMDAgbg0KMDAwMDAwMDQ4MCAwMDAwMCBuDQowMDAwMDAwNTY1IDAwMDAwIG4NCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNjUwCiUlRU9GCg=="
+   },
+   "note": "pages 2-5 of two pages: page 2 only, both page sizes",
+   "pages": [
+    {
+     "glyphs": 3,
+     "invisible": 0,
+     "layer": "text",
+     "lines": [
+      {
+       "box": {
+        "tolerance": 0.00001,
+        "x0": 72,
+        "x1": 94.668,
+        "y0": 82.4,
+        "y1": 94.4
+       },
+       "font": "Helvetica",
+       "size": 12,
+       "text": "Two"
+      }
+     ],
+     "page": 2,
+     "private_use": 0,
+     "unmapped": 0
+    }
+   ],
+   "params": {
+    "pages": "2-5"
+   },
+   "source": "reference"
+  },
+  {
+   "input": {
+    "file": "UEsDBCBub3QgYSBwZGY="
+   },
+   "note": "not a PDF",
+   "problems": [
+    "not_pdf"
+   ],
+   "source": "reference"
+  },
+  {
+   "input": {
+    "file": "JVBERi0xLjcKJSVFT0YK"
+   },
+   "note": "a header and nothing else",
+   "problems": [
+    "malformed"
+   ],
+   "source": "reference"
+  }
+ ]
+}

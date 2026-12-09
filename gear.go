@@ -1,36 +1,69 @@
 package pdf
 
 import (
+	"context"
 	_ "embed"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 
 	gearkit "github.com/ZhijieGears/gearkit/go"
+	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 
 	"github.com/ZhijieGears/pdf/gen"
+	"github.com/ZhijieGears/pdf/ops"
 )
 
 //go:embed gear.yaml
 var Manifest []byte
 
-type Gear struct{}
+type Gear struct {
+	limits ops.Limits
+}
 
 var _ gen.Handler = (*Gear)(nil)
 
-// New builds the Gear on the data installed in dataDir. Everything it builds from code or data is a load unit
-// registered in the returned Units (launchpad docs/platform/performance.md section 2): data packages, raw files
-// and the models of c.Models through Units.Data, the rest through gearkit.Unit; nothing is built at package
-// initialization.
 func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 	units := gearkit.NewUnits(c)
 	if _, err := units.Data(dataDir, Manifest); err != nil {
 		return nil, nil, err
 	}
-	g := &Gear{}
+	l, err := limitsOf(c)
+	if err != nil {
+		return nil, nil, err
+	}
+	// pdfcpu v0.16.4 creates a configuration directory under the user's config dir unless this is "disable"
+	// (model/configuration.go ConfigPath); the Gear passes its own configuration to every call and writes no file.
+	model.ConfigPath = "disable"
+	g := &Gear{limits: l}
 	if err := units.Start(); err != nil {
 		return nil, nil, err
 	}
 	return g, units, nil
+}
+
+func limitsOf(c gearkit.Config) (ops.Limits, error) {
+	l := ops.DefaultLimits()
+	if len(c.Raw) == 0 {
+		return l, nil
+	}
+	var raw struct {
+		Limits *ops.Limits `json:"limits"`
+	}
+	raw.Limits = &l
+	if err := json.Unmarshal(c.Raw, &raw); err != nil {
+		return l, fmt.Errorf("config: %w", err)
+	}
+	switch {
+	case l.FileBytes < 1 || l.FileBytes > 100<<20:
+		return l, errors.New("config: limits.file_bytes must be 1 to 104857600")
+	case l.DecodedBytes < 1 || l.DecodedBytes > 4<<30:
+		return l, errors.New("config: limits.decoded_bytes must be 1 to 4294967296")
+	case l.Pages < 1 || l.Pages > 100000:
+		return l, errors.New("config: limits.pages must be 1 to 100000")
+	}
+	return l, nil
 }
 
 func Open(dataDir string, c gearkit.Config) (http.Handler, error) {
@@ -42,18 +75,39 @@ func Open(dataDir string, c gearkit.Config) (http.Handler, error) {
 }
 
 func Handler(g *Gear) (http.Handler, error) {
-	srv, err := gen.NewServer(g,
+	return gen.NewServer(g,
 		gen.WithErrorHandler(gearkit.ErrorHandler),
 		gen.WithNotFound(gearkit.NotFound),
 		gen.WithMethodNotAllowed(gearkit.MethodNotAllowed),
 	)
-	if err != nil {
-		return nil, err
+}
+
+func (g *Gear) ReadStructure(_ context.Context, req *gen.StructureRequest) (*gen.ReadStructureOK, error) {
+	out := make([]gen.StructureResult, len(req.Files))
+	for i, f := range req.Files {
+		out[i] = ops.ReadStructure(f.File, f.Password.Or(""), g.limits, req.Attachments.Or(false))
 	}
-	// ogen v1.27.0 generates no router, so no ServeHTTP, for a contract without operations.
-	h, ok := any(srv).(http.Handler)
-	if !ok {
-		return nil, errors.New("contract/openapi.yaml has no operations yet")
+	return &gen.ReadStructureOK{Results: out}, nil
+}
+
+func (g *Gear) ExtractText(_ context.Context, req *gen.TextRequest) (*gen.ExtractTextOK, error) {
+	o := ops.TextOptions{Pages: req.Pages.Or(""), Words: req.Words.Or(false)}
+	out := make([]gen.TextResult, len(req.Files))
+	for i, f := range req.Files {
+		out[i] = ops.ExtractText(f.File, f.Password.Or(""), g.limits, o)
 	}
-	return h, nil
+	return &gen.ExtractTextOK{Results: out}, nil
+}
+
+func (g *Gear) NewError(ctx context.Context, err error) *gen.ProblemStatusCode {
+	var p gearkit.Problem
+	if re := (*ops.RequestError)(nil); errors.As(err, &re) {
+		p = gearkit.Problem{Status: http.StatusBadRequest, Code: gearkit.CodeInvalidRequest, Detail: re.Detail}
+	} else {
+		p = gearkit.ProblemFor(ctx, err)
+	}
+	return &gen.ProblemStatusCode{StatusCode: p.Status, Response: gen.Problem{
+		Type: "about:blank", Status: p.Status, Code: p.Code, Retryable: p.Retryable,
+		Detail: gen.NewOptString(p.Detail),
+	}}
 }

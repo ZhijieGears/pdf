@@ -3,7 +3,9 @@ category: A1
 language: go
 license: Apache-2.0
 contract: contract/openapi.yaml
-operations: {}
+operations:
+  readStructure: {call: request}
+  extractText: {call: request}
 config:
   type: object
   additionalProperties: false
@@ -11,7 +13,16 @@ config:
     lazy:
       type: array
       items: {type: string}
-      description: Load units loaded on first use instead of at start-up, as path.Match patterns (gearkit's serve --config FILE).
+      description: Load units loaded on first use instead of at start-up, as path.Match patterns; the Gear has none.
+    limits:
+      type: object
+      additionalProperties: false
+      description: >-
+        Limits every file is opened under, against hostile files (contract/openapi.yaml, info.description).
+      properties:
+        file_bytes: {type: integer, minimum: 1, maximum: 104857600, default: 52428800, description: Size of the file itself}
+        decoded_bytes: {type: integer, minimum: 1, maximum: 4294967296, default: 268435456, description: The most one stream may decode to}
+        pages: {type: integer, minimum: 1, maximum: 100000, default: 10000, description: Pages of one file}
     needs:
       type: object
       additionalProperties: false

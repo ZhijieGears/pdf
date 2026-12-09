@@ -1,0 +1,20 @@
+package ops
+
+import "github.com/ZhijieGears/pdf/gen"
+
+// ogen v1.27.0 generates no constants for an x-extensible-enum (contract/openapi.yaml FileProblem, FontMapping).
+const (
+	ProblemNotPDF       gen.FileProblem = "not_pdf"
+	ProblemTooLarge     gen.FileProblem = "too_large"
+	ProblemTooManyPages gen.FileProblem = "too_many_pages"
+	ProblemPassword     gen.FileProblem = "password"
+	ProblemMalformed    gen.FileProblem = "malformed"
+)
+
+var Problems = []gen.FileProblem{ProblemNotPDF, ProblemTooLarge, ProblemTooManyPages, ProblemPassword, ProblemMalformed}
+
+var FontMappings = []gen.FontMapping{"to_unicode", "encoding", "identity", "none"}
+
+type RequestError struct{ Detail string }
+
+func (e *RequestError) Error() string { return e.Detail }

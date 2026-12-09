@@ -4,8 +4,20 @@ package gen
 
 import (
 	"context"
+	"io"
 	"net/url"
 	"strings"
+	"time"
+
+	"github.com/go-faster/errors"
+	ht "github.com/ogen-go/ogen/http"
+	"github.com/ogen-go/ogen/otelogen"
+	"github.com/ogen-go/ogen/uri"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/metric"
+	semconv "go.opentelemetry.io/otel/semconv/v1.39.0"
+	"go.opentelemetry.io/otel/trace"
 )
 
 func trimTrailingSlashes(u *url.URL) {
@@ -15,6 +27,35 @@ func trimTrailingSlashes(u *url.URL) {
 
 // Invoker invokes operations described by OpenAPI v3 specification.
 type Invoker interface {
+	// ExtractText invokes extractText operation.
+	//
+	// Runs each page's content stream (and the form XObjects it paints) and turns every glyph shown into
+	// Unicode: through the font's ToUnicode CMap, else its encoding (the built-in encodings, Differences
+	// and the Adobe Glyph List), else the CID when the font says its CIDs are Unicode. A glyph none of
+	// these map is U+FFFD and counts as unmapped. Glyphs on one baseline, in the direction of the text,
+	// make lines; a gap wider than 0.25 of the font size (or an explicit space) separates words. Lines
+	// close to each other in a column make blocks, which are the paragraph elements of the document; the
+	// document has a group per page (id pages/) holding them in reading order (top to bottom, then left to
+	// right). Glyphs painted with rendering mode 3 (invisible, as an OCR text layer) are text like any
+	// other but are counted apart.
+	//
+	// layer says per page whether the text can be used: none (no glyphs), invisible (only invisible
+	// glyphs: a scan with an OCR layer, whose text is only as good as that OCR), garbled (a tenth or more
+	// of the glyphs are unmapped, private-use or control characters: the text is not what the page shows),
+	// else text.
+	//
+	// POST /text
+	ExtractText(ctx context.Context, request *TextRequest) (*ExtractTextOK, error)
+	// ReadStructure invokes readStructure operation.
+	//
+	// The pages with their boxes and rotation; the document information dictionary and whether there is
+	// XMP metadata; the outline (bookmarks) as a tree with the page each entry goes to; link annotations
+	// with their URI or target page; embedded files (the EmbeddedFiles name tree and file attachment
+	// annotations), with their content when attachments is true; the interactive form fields with their
+	// values; the encryption method and permissions.
+	//
+	// POST /structure
+	ReadStructure(ctx context.Context, request *StructureRequest) (*ReadStructureOK, error)
 }
 
 // Client implements OAS client.
@@ -54,4 +95,187 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 		return c.serverURL
 	}
 	return u
+}
+
+// ExtractText invokes extractText operation.
+//
+// Runs each page's content stream (and the form XObjects it paints) and turns every glyph shown into
+// Unicode: through the font's ToUnicode CMap, else its encoding (the built-in encodings, Differences
+// and the Adobe Glyph List), else the CID when the font says its CIDs are Unicode. A glyph none of
+// these map is U+FFFD and counts as unmapped. Glyphs on one baseline, in the direction of the text,
+// make lines; a gap wider than 0.25 of the font size (or an explicit space) separates words. Lines
+// close to each other in a column make blocks, which are the paragraph elements of the document; the
+// document has a group per page (id pages/) holding them in reading order (top to bottom, then left to
+// right). Glyphs painted with rendering mode 3 (invisible, as an OCR text layer) are text like any
+// other but are counted apart.
+//
+// layer says per page whether the text can be used: none (no glyphs), invisible (only invisible
+// glyphs: a scan with an OCR layer, whose text is only as good as that OCR), garbled (a tenth or more
+// of the glyphs are unmapped, private-use or control characters: the text is not what the page shows),
+// else text.
+//
+// POST /text
+func (c *Client) ExtractText(ctx context.Context, request *TextRequest) (*ExtractTextOK, error) {
+	res, err := c.sendExtractText(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendExtractText(ctx context.Context, request *TextRequest) (res *ExtractTextOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("extractText"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/text"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ExtractTextOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/text"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeExtractTextRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeExtractTextResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// ReadStructure invokes readStructure operation.
+//
+// The pages with their boxes and rotation; the document information dictionary and whether there is
+// XMP metadata; the outline (bookmarks) as a tree with the page each entry goes to; link annotations
+// with their URI or target page; embedded files (the EmbeddedFiles name tree and file attachment
+// annotations), with their content when attachments is true; the interactive form fields with their
+// values; the encryption method and permissions.
+//
+// POST /structure
+func (c *Client) ReadStructure(ctx context.Context, request *StructureRequest) (*ReadStructureOK, error) {
+	res, err := c.sendReadStructure(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendReadStructure(ctx context.Context, request *StructureRequest) (res *ReadStructureOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("readStructure"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/structure"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ReadStructureOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/structure"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeReadStructureRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeReadStructureResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
 }

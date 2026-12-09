@@ -69,7 +69,10 @@ func paths(t *testing.T) map[string]string {
 var batch = map[string]struct {
 	field string
 	item  []string
-}{}
+}{
+	"readStructure": {"files", []string{"input"}},
+	"extractText":   {"files", []string{"input"}},
+}
 
 func item(c map[string]any, keys []string) any {
 	if len(keys) == 1 && !strings.Contains(keys[0], ":") {
@@ -332,7 +335,7 @@ func batchProblems(s *httptest.Server, path string, f caseFile, key, field strin
 	var out []string
 	for i, c := range cases {
 		if !casejson.Matches(got.Results[i], c, keys, f.Echo) {
-			out = append(out, fmt.Sprintf("%s %v %v %v:\n got  %v\n want %v", f.Operation, c["note"], item(c, keys), c["params"], got.Results[i], casejson.Expected(c, keys, f.Echo)))
+			out = append(out, fmt.Sprintf("%s %v %v:\n got  %v\n want %v", f.Operation, c["note"], c["params"], got.Results[i], casejson.Expected(c, keys, f.Echo)))
 		}
 	}
 	return out
@@ -436,7 +439,13 @@ func maxItems(t *testing.T, path, field string) int {
 var rejected = []struct {
 	name, path string
 	body       any
-}{}
+}{
+	{"no files", "/structure", map[string]any{}},
+	{"empty batch", "/text", map[string]any{"files": []any{}}},
+	{"too many files", "/text", map[string]any{"files": make([]map[string]any, 11)}},
+	{"file not base64", "/structure", map[string]any{"files": []any{map[string]any{"file": "%%%"}}}},
+	{"bad page selection", "/text", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "pages": "1-"}},
+}
 
 func TestRejectedRequests(t *testing.T) {
 	server := sync.OnceValue(func() *httptest.Server { return serverWith(t, dataDir(t), gearkit.Config{}) })
