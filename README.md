@@ -64,9 +64,9 @@
 
 ## 候选与选择
 
-第一轮的八个部分都选了 Go 的实现。第三轮的结论：
+全部部分都选了自己写的 Go 实现（页面渲染是自己写的胶水加 hayro 的 WASM）。第三轮的结论：
 
-- seehuhn go-pdf（纯 Go、进程内）在文本与坐标提取、结构读取、注释读取与写入、PDF 表单生成上用例全过，这四部分与自己写的一起计时（`bench/adapt/seehuhn`，`gearbench -check` 已通过）。表单填写与扁平化它过 6/8：扁平化只有它的打印准备（printprep），整份重写时丢掉书签与元数据、不画没有打印标志的控件（补了用例），所以选自己写的。
+- seehuhn go-pdf（纯 Go、进程内）在文本与坐标提取、结构读取、注释读取与写入、PDF 表单生成上用例全过，与自己写的一起计时（`bench/adapt/seehuhn`，原始输出 `bench/results/2026-12-09-08804c4`，性能电源模式，别的程序约占 1.5 核）。文本与坐标提取它墙钟快约 8%（两轮波动 2% 以内），但 CPU 时间多约 2.5%、分配多 37%、常驻内存 3.95 MB 对 0.58 MB，几微秒换不来多一个量级的常驻内存，信号也仍由自己写的算，留自己写的；结构读取自己写的快约 35%，注释快约 12 倍，表单生成快约 20 倍（seehuhn 生成外观时常驻 26 MB）。这些部分在 pdfcpu、seehuhn go-pdf 出新版本或用例大改时复测。表单填写与扁平化它过 6/8：扁平化只有它的打印准备（printprep），整份重写时丢掉书签与元数据、不画没有打印标志的控件（补了用例），所以选自己写的。
 - folio 与 pdfcpu 在表单、注释、表单生成与 PDF/A 输出上都没有通过适配（folio 只在自己生成的文档上加域与 PDF/A，填写不重画外观；pdfcpu 没有扁平化、注释读取不给作者与回复、中文字体要装进它的配置目录），理由逐个写在 `candidates.yaml`。
 - 页面渲染：hayro 与 PDFium 原生粗测（`bench/render-native`，原始输出 `bench/results/2026-12-09-render-native`），129 页上像素平均差的中位数 0.15/255，hayro 的用时是 PDFium 的 0.79 倍（72 dpi）与 0.64 倍（150 dpi），PDFium 不领先，交付形态仍是 hayro 的 WASM，不写 PDFium 的 WASM 构建。hayro 或 PDFium 出新版本、或渲染的用例增加时复测。
 - 压缩与优化补上了线性化（照 qpdf 自己写，qpdf 核对），PDF/A 合规检查以 veraPDF 为参照、按它的结果修了检查与转换；这几部分与表单填写都只有自己写的通过适配，适配已定，不测。
@@ -75,7 +75,7 @@
 
 还没有做到的（流式表格、乱码的统计判断、PDF/A 的更多规则与转换等）记在本仓库的 issue 里。
 
-用 devkit 的 `gearbench` 量（用法与 `bench/` 的约定见 devkit 的 README），原始输出在 `bench/results/`。要计时的部分：文本与坐标提取、结构读取、注释读取与写入、PDF 表单生成（自己写与 seehuhn go-pdf）；加载的读数等 `gearbench -load`。
+用 devkit 的 `gearbench` 量（用法与 `bench/` 的约定见 devkit 的 README），原始输出在 `bench/results/`。加载的读数在 `candidates.yaml` 的 `load`：hayro 单独加载约 1.36 s、5.5 MB（编译 WASM 模块），别的单位都在 0.2 ms 以内；全部一起约 1.39 s。
 
 ## 版本
 
