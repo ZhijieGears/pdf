@@ -55,7 +55,7 @@ func structureCases() caseFile {
 		notes := p.stream("/Type /EmbeddedFile", []byte("hi"))
 		attach := p.add(fmt.Sprintf("<< /Type /Annot /Subtype /FileAttachment /Rect [10 10 30 30] /FS << /Type /Filespec /F (n.txt) /UF %s /EF << /F %s >> >> >>", utf16Text("notes.txt"), ref(notes)))
 		xmp := p.stream("/Type /Metadata /Subtype /XML", []byte(`<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"/><?xpacket end="w"?>`))
-		sec := p.add(fmt.Sprintf("<< /Title (Section 1.1) /Parent 0 0 R /A << /S /GoTo /D (sec) >> >>"))
+		sec := p.reserve()
 		web := p.reserve()
 		ch1 := p.reserve()
 		outlines := p.reserve()

@@ -165,7 +165,7 @@ func unescapeName(b []byte) []byte {
 	for i := 0; i < len(b); i++ {
 		if b[i] == '#' && i+2 < len(b) {
 			if v, err := strconv.ParseUint(string(b[i+1:i+3]), 16, 8); err == nil {
-				out = append(out, byte(v)) //nolint:gosec // ParseUint with bit size 8
+				out = append(out, byte(v))
 				i += 2
 				continue
 			}

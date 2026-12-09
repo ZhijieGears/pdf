@@ -71,13 +71,14 @@ func parseCMap(b []byte) *cmap {
 					continue
 				}
 				r := uniRange{n: n, lo: lo, hi: hi}
-				if a[i+2].kind == tokString {
+				switch a[i+2].kind { //nolint:exhaustive // a bfrange destination is a string or an array (Adobe CMap and CIDFont Files Specification (1996))
+				case tokString:
 					r.base = a[i+2].str
-				} else if a[i+2].kind == tokArray {
+				case tokArray:
 					for _, t := range a[i+2].arr {
 						r.list = append(r.list, utf16BE(t.str))
 					}
-				} else {
+				default:
 					continue
 				}
 				cm.ranges = append(cm.ranges, r)
@@ -156,7 +157,7 @@ func (cm *cmap) cid(code uint32, n int) (uint32, bool) {
 }
 
 func cmKey(n int, code uint32) uint64 {
-	return uint64(code) | uint64(n&0xF)<<32 //nolint:gosec // n is a code length of 1 to 4
+	return uint64(code) | uint64(n&0xF)<<32
 }
 
-func low8(v uint32) byte { return byte(v & 0xFF) } //nolint:gosec // masked to 8 bits
+func low8(v uint32) byte { return byte(v & 0xFF) }

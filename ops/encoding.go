@@ -260,7 +260,7 @@ func glyphComponent(c string) ([]rune, bool) {
 	if len(c) >= 5 && len(c) <= 7 && c[0] == 'u' {
 		v, ok := hexValue(c[1:])
 		if ok && v <= 0x10FFFF && (v < 0xD800 || v > 0xDFFF) {
-			return []rune{rune(v)}, true //nolint:gosec // checked to be at most 0x10FFFF
+			return []rune{rune(v)}, true
 		}
 	}
 	return nil, false
