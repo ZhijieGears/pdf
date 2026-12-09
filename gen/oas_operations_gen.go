@@ -6,6 +6,7 @@ package gen
 type OperationName = string
 
 const (
+	EditPagesOperation     OperationName = "EditPages"
 	ExtractTextOperation   OperationName = "ExtractText"
 	ReadStructureOperation OperationName = "ReadStructure"
 )

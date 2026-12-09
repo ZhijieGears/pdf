@@ -88,6 +88,31 @@ paths:
                     type: array
                     items: {$ref: '#/components/schemas/TextResult'}
         default: {$ref: '#/components/responses/Problem'}
+  /pages:
+    post:
+      operationId: editPages
+      summary: Merge, split, rotate, crop, insert, delete and reorder pages
+      description: |
+        Builds each document of documents from the pages listed, in order: page ranges of the input files (a
+        page may be used again and in any order, so one call merges, splits into several documents, deletes by
+        leaving pages out and reorders) and blank pages. rotate turns a page clockwise on top of its own rotation;
+        crop sets its crop box to a box given on the page as displayed before this rotation (clipped to the media
+        box). Pages keep their content, resources and annotations; form fields whose widgets are kept stay
+        fields. Links to pages that are left out, the outline, page labels and document metadata are not carried
+        over. A file that cannot be used, or a page range past its last page, is a problem of the request and no
+        document is written.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PagesRequest'}
+      responses:
+        '200':
+          description: The documents written, in the order requested, or the problems
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PagesResult'}
+        default: {$ref: '#/components/responses/Problem'}
 components:
   responses:
     Problem:
@@ -128,9 +153,9 @@ components:
       description: |
         not_pdf: no %PDF- header in the first 1024 bytes. too_large: past a limit (file_bytes, decoded_bytes).
         too_many_pages: more pages than the pages limit. password: encrypted and the password is missing or wrong.
-        malformed: not readable as PDF even after reconstructing the cross-reference table. Callers treat a value
-        they do not know as malformed.
-      x-extensible-enum: [not_pdf, too_large, too_many_pages, password, malformed]
+        malformed: not readable as PDF even after reconstructing the cross-reference table. page_range: a page
+        asked for is past the file's last page. Callers treat a value they do not know as malformed.
+      x-extensible-enum: [not_pdf, too_large, too_many_pages, password, malformed, page_range]
     Box:
       type: object
       required: [x0, y0, x1, y1]
@@ -140,6 +165,58 @@ components:
         y0: {type: number}
         x1: {type: number}
         y1: {type: number}
+    PagesRequest:
+      type: object
+      required: [files, documents]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: {$ref: '#/components/schemas/Input'}
+        documents:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            required: [pages]
+            properties:
+              pages:
+                type: array
+                minItems: 1
+                maxItems: 1000
+                items: {$ref: '#/components/schemas/PageSource'}
+    PageSource:
+      type: object
+      description: Pages of an input file (file and pages), or one blank page (blank)
+      properties:
+        file: {type: integer, minimum: 0, description: The index of the input file in files}
+        pages: {type: string, maxLength: 1000, description: 'Pages of the file, as 1-3,7 (all when not given); not with blank'}
+        rotate: {type: integer, enum: [0, 90, 180, 270], default: 0, description: Clockwise, added to the page's own rotation}
+        crop: {$ref: '#/components/schemas/Box'}
+        blank:
+          type: object
+          required: [width, height]
+          description: A blank page of this size in pt; not with file
+          properties:
+            width: {type: number, minimum: 3, maximum: 14400}
+            height: {type: number, minimum: 3, maximum: 14400}
+    InputProblem:
+      type: object
+      required: [file, problem]
+      properties:
+        file: {type: integer, description: The index of the input file}
+        problem: {$ref: '#/components/schemas/FileProblem'}
+    PagesResult:
+      type: object
+      properties:
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/InputProblem'}
+        documents:
+          type: array
+          items: {$ref: '#/components/schemas/File'}
     StructureRequest:
       type: object
       required: [files]

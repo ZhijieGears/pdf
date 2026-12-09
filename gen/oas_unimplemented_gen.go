@@ -13,6 +13,22 @@ type UnimplementedHandler struct{}
 
 var _ Handler = UnimplementedHandler{}
 
+// EditPages implements editPages operation.
+//
+// Builds each document of documents from the pages listed, in order: page ranges of the input files (a
+// page may be used again and in any order, so one call merges, splits into several documents, deletes
+// by leaving pages out and reorders) and blank pages. rotate turns a page clockwise on top of its own
+// rotation; crop sets its crop box to a box given on the page as displayed before this rotation
+// (clipped to the media box). Pages keep their content, resources and annotations; form fields whose
+// widgets are kept stay fields. Links to pages that are left out, the outline, page labels and
+// document metadata are not carried over. A file that cannot be used, or a page range past its last
+// page, is a problem of the request and no document is written.
+//
+// POST /pages
+func (UnimplementedHandler) EditPages(ctx context.Context, req *PagesRequest) (r *PagesResult, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ExtractText implements extractText operation.
 //
 // Runs each page's content stream (and the form XObjects it paints) and turns every glyph shown into

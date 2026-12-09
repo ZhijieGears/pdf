@@ -3,6 +3,14 @@
 package gen
 
 // setDefaults set default value of fields.
+func (s *PageSource) setDefaults() {
+	{
+		val := PageSourceRotate(0)
+		s.Rotate.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
 func (s *StructureRequest) setDefaults() {
 	{
 		val := bool(false)

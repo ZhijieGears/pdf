@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -24,7 +25,9 @@ import (
 	"github.com/ZhijieGears/gearkit/go/datapack"
 	"go.yaml.in/yaml/v4"
 
+	"github.com/ZhijieGears/pdf/gen"
 	"github.com/ZhijieGears/pdf/internal/casejson"
+	"github.com/ZhijieGears/pdf/ops"
 )
 
 func dataDir(t *testing.T) string {
@@ -72,6 +75,98 @@ var batch = map[string]struct {
 }{
 	"readStructure": {"files", []string{"input"}},
 	"extractText":   {"files", []string{"input"}},
+	"editPages":     {"", nil},
+}
+
+// described replaces every file a result holds (file, documents) by what the Gear's readers find in it: the
+// pages with their size, rotation and text, and the structure sections that are not empty (README.md).
+func described(r map[string]any, passwords []string) error {
+	if f, ok := r["file"].(string); ok {
+		d, err := describe(f, passwords)
+		if err != nil {
+			return err
+		}
+		r["file"] = d
+	}
+	if fs, ok := r["documents"].([]any); ok {
+		for i, f := range fs {
+			s, ok := f.(string)
+			if !ok {
+				return fmt.Errorf("documents[%d]: %v", i, f)
+			}
+			d, err := describe(s, passwords)
+			if err != nil {
+				return err
+			}
+			fs[i] = d
+		}
+	}
+	return nil
+}
+
+func describe(file string, passwords []string) (map[string]any, error) {
+	data, err := base64.StdEncoding.DecodeString(file)
+	if err != nil {
+		return nil, err
+	}
+	l := ops.DefaultLimits()
+	var st gen.StructureResult
+	pw := ""
+	for _, pw = range append([]string{""}, passwords...) {
+		if st = ops.ReadStructure(data, pw, l, false); len(st.Problems) == 0 {
+			break
+		}
+	}
+	if len(st.Problems) > 0 {
+		return map[string]any{"problems": st.Problems}, nil
+	}
+	tx := ops.ExtractText(data, pw, l, ops.TextOptions{})
+	b, err := st.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	var got map[string]any
+	if err := casejson.Decode(b, &got); err != nil {
+		return nil, err
+	}
+	out := map[string]any{}
+	var pages []any
+	for i, p := range got["pages"].([]any) {
+		pm := p.(map[string]any)
+		var lines []string
+		for _, ln := range tx.Pages[i].Lines {
+			lines = append(lines, ln.Text)
+		}
+		pages = append(pages, map[string]any{"width": pm["width"], "height": pm["height"], "rotate": pm["rotate"], "text": strings.Join(lines, "\n")})
+	}
+	out["pages"] = pages
+	for _, k := range []string{"bookmarks", "links", "attachments", "fields"} {
+		if v, ok := got[k].([]any); ok && len(v) > 0 {
+			out[k] = v
+		}
+	}
+	if m, ok := got["metadata"].(map[string]any); ok && (len(m) > 1 || m["xmp"] == true) {
+		out["metadata"] = m
+	}
+	if e, ok := got["encryption"]; ok {
+		out["encryption"] = e
+	}
+	return out, nil
+}
+
+// passwords are the passwords a case's params give for the files the Gear writes.
+func passwords(c map[string]any) []string {
+	p, _ := c["params"].(map[string]any)
+	if r, ok := c["request"].(map[string]any); ok {
+		p = r
+	}
+	var out []string
+	for _, k := range []string{"owner_password", "user_password"} {
+		if s, ok := p[k].(string); ok {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 func item(c map[string]any, keys []string) any {
@@ -287,6 +382,10 @@ func caseProblems(s *httptest.Server, paths map[string]string, f caseFile, limit
 				out = append(out, fmt.Sprintf("%s: status %d %s %v", f.Operation, code, body, err))
 				continue
 			}
+			if err := described(got, passwords(c)); err != nil {
+				out = append(out, fmt.Sprintf("%s %v: %v", f.Operation, c["note"], err))
+				continue
+			}
 			if !casejson.Matches(got, c, nil, f.Echo) {
 				out = append(out, fmt.Sprintf("%s %v:\n got  %v\n want %v", f.Operation, c["note"], got, casejson.Expected(c, nil, f.Echo)))
 			}
@@ -334,6 +433,10 @@ func batchProblems(s *httptest.Server, path string, f caseFile, key, field strin
 	}
 	var out []string
 	for i, c := range cases {
+		if err := described(got.Results[i], passwords(c)); err != nil {
+			out = append(out, fmt.Sprintf("%s %v: %v", f.Operation, c["note"], err))
+			continue
+		}
 		if !casejson.Matches(got.Results[i], c, keys, f.Echo) {
 			out = append(out, fmt.Sprintf("%s %v %v:\n got  %v\n want %v", f.Operation, c["note"], c["params"], got.Results[i], casejson.Expected(c, keys, f.Echo)))
 		}

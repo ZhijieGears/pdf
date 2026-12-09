@@ -599,6 +599,33 @@ func (s *Input) SetPassword(val OptString) {
 	s.Password = val
 }
 
+// Ref: #/components/schemas/InputProblem
+type InputProblem struct {
+	// The index of the input file.
+	File    int         `json:"file"`
+	Problem FileProblem `json:"problem"`
+}
+
+// GetFile returns the value of File.
+func (s *InputProblem) GetFile() int {
+	return s.File
+}
+
+// GetProblem returns the value of Problem.
+func (s *InputProblem) GetProblem() FileProblem {
+	return s.Problem
+}
+
+// SetFile sets the value of File.
+func (s *InputProblem) SetFile(val int) {
+	s.File = val
+}
+
+// SetProblem sets the value of Problem.
+func (s *InputProblem) SetProblem(val FileProblem) {
+	s.Problem = val
+}
+
 // Ref: #/components/schemas/Layer
 type Layer string
 
@@ -1172,6 +1199,98 @@ func (o OptMetadata) Or(d Metadata) Metadata {
 	return d
 }
 
+// NewOptPageSourceBlank returns new OptPageSourceBlank with value set to v.
+func NewOptPageSourceBlank(v PageSourceBlank) OptPageSourceBlank {
+	return OptPageSourceBlank{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptPageSourceBlank is optional PageSourceBlank.
+type OptPageSourceBlank struct {
+	Value PageSourceBlank
+	Set   bool
+}
+
+// IsSet returns true if OptPageSourceBlank was set.
+func (o OptPageSourceBlank) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptPageSourceBlank) Reset() {
+	var v PageSourceBlank
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptPageSourceBlank) SetTo(v PageSourceBlank) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptPageSourceBlank) Get() (v PageSourceBlank, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptPageSourceBlank) Or(d PageSourceBlank) PageSourceBlank {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptPageSourceRotate returns new OptPageSourceRotate with value set to v.
+func NewOptPageSourceRotate(v PageSourceRotate) OptPageSourceRotate {
+	return OptPageSourceRotate{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptPageSourceRotate is optional PageSourceRotate.
+type OptPageSourceRotate struct {
+	Value PageSourceRotate
+	Set   bool
+}
+
+// IsSet returns true if OptPageSourceRotate was set.
+func (o OptPageSourceRotate) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptPageSourceRotate) Reset() {
+	var v PageSourceRotate
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptPageSourceRotate) SetTo(v PageSourceRotate) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptPageSourceRotate) Get() (v PageSourceRotate, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptPageSourceRotate) Or(d PageSourceRotate) PageSourceRotate {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptString returns new OptString with value set to v.
 func NewOptString(v string) OptString {
 	return OptString{
@@ -1312,6 +1431,182 @@ func (PageInfoRotate) AllValues() []PageInfoRotate {
 		PageInfoRotate180,
 		PageInfoRotate270,
 	}
+}
+
+// Pages of an input file (file and pages), or one blank page (blank).
+// Ref: #/components/schemas/PageSource
+type PageSource struct {
+	// The index of the input file in files.
+	File OptInt `json:"file"`
+	// Pages of the file, as 1-3,7 (all when not given); not with blank.
+	Pages OptString `json:"pages"`
+	// Clockwise.
+	Rotate OptPageSourceRotate `json:"rotate"`
+	Crop   OptBox              `json:"crop"`
+	// A blank page of this size in pt; not with file.
+	Blank OptPageSourceBlank `json:"blank"`
+}
+
+// GetFile returns the value of File.
+func (s *PageSource) GetFile() OptInt {
+	return s.File
+}
+
+// GetPages returns the value of Pages.
+func (s *PageSource) GetPages() OptString {
+	return s.Pages
+}
+
+// GetRotate returns the value of Rotate.
+func (s *PageSource) GetRotate() OptPageSourceRotate {
+	return s.Rotate
+}
+
+// GetCrop returns the value of Crop.
+func (s *PageSource) GetCrop() OptBox {
+	return s.Crop
+}
+
+// GetBlank returns the value of Blank.
+func (s *PageSource) GetBlank() OptPageSourceBlank {
+	return s.Blank
+}
+
+// SetFile sets the value of File.
+func (s *PageSource) SetFile(val OptInt) {
+	s.File = val
+}
+
+// SetPages sets the value of Pages.
+func (s *PageSource) SetPages(val OptString) {
+	s.Pages = val
+}
+
+// SetRotate sets the value of Rotate.
+func (s *PageSource) SetRotate(val OptPageSourceRotate) {
+	s.Rotate = val
+}
+
+// SetCrop sets the value of Crop.
+func (s *PageSource) SetCrop(val OptBox) {
+	s.Crop = val
+}
+
+// SetBlank sets the value of Blank.
+func (s *PageSource) SetBlank(val OptPageSourceBlank) {
+	s.Blank = val
+}
+
+// A blank page of this size in pt; not with file.
+type PageSourceBlank struct {
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+}
+
+// GetWidth returns the value of Width.
+func (s *PageSourceBlank) GetWidth() float64 {
+	return s.Width
+}
+
+// GetHeight returns the value of Height.
+func (s *PageSourceBlank) GetHeight() float64 {
+	return s.Height
+}
+
+// SetWidth sets the value of Width.
+func (s *PageSourceBlank) SetWidth(val float64) {
+	s.Width = val
+}
+
+// SetHeight sets the value of Height.
+func (s *PageSourceBlank) SetHeight(val float64) {
+	s.Height = val
+}
+
+// Clockwise.
+type PageSourceRotate int
+
+const (
+	PageSourceRotate0   PageSourceRotate = 0
+	PageSourceRotate90  PageSourceRotate = 90
+	PageSourceRotate180 PageSourceRotate = 180
+	PageSourceRotate270 PageSourceRotate = 270
+)
+
+// AllValues returns all PageSourceRotate values.
+func (PageSourceRotate) AllValues() []PageSourceRotate {
+	return []PageSourceRotate{
+		PageSourceRotate0,
+		PageSourceRotate90,
+		PageSourceRotate180,
+		PageSourceRotate270,
+	}
+}
+
+// Ref: #/components/schemas/PagesRequest
+type PagesRequest struct {
+	Files     []Input                     `json:"files"`
+	Documents []PagesRequestDocumentsItem `json:"documents"`
+}
+
+// GetFiles returns the value of Files.
+func (s *PagesRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// GetDocuments returns the value of Documents.
+func (s *PagesRequest) GetDocuments() []PagesRequestDocumentsItem {
+	return s.Documents
+}
+
+// SetFiles sets the value of Files.
+func (s *PagesRequest) SetFiles(val []Input) {
+	s.Files = val
+}
+
+// SetDocuments sets the value of Documents.
+func (s *PagesRequest) SetDocuments(val []PagesRequestDocumentsItem) {
+	s.Documents = val
+}
+
+type PagesRequestDocumentsItem struct {
+	Pages []PageSource `json:"pages"`
+}
+
+// GetPages returns the value of Pages.
+func (s *PagesRequestDocumentsItem) GetPages() []PageSource {
+	return s.Pages
+}
+
+// SetPages sets the value of Pages.
+func (s *PagesRequestDocumentsItem) SetPages(val []PageSource) {
+	s.Pages = val
+}
+
+// Ref: #/components/schemas/PagesResult
+type PagesResult struct {
+	Problems  []InputProblem `json:"problems"`
+	Documents []File         `json:"documents"`
+}
+
+// GetProblems returns the value of Problems.
+func (s *PagesResult) GetProblems() []InputProblem {
+	return s.Problems
+}
+
+// GetDocuments returns the value of Documents.
+func (s *PagesResult) GetDocuments() []File {
+	return s.Documents
+}
+
+// SetProblems sets the value of Problems.
+func (s *PagesResult) SetProblems(val []InputProblem) {
+	s.Problems = val
+}
+
+// SetDocuments sets the value of Documents.
+func (s *PagesResult) SetDocuments(val []File) {
+	s.Documents = val
 }
 
 // The user access permissions (ISO 32000-1 table 22).

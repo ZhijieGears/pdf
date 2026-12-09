@@ -9,9 +9,10 @@ const (
 	ProblemTooManyPages gen.FileProblem = "too_many_pages"
 	ProblemPassword     gen.FileProblem = "password"
 	ProblemMalformed    gen.FileProblem = "malformed"
+	ProblemPageRange    gen.FileProblem = "page_range"
 )
 
-var Problems = []gen.FileProblem{ProblemNotPDF, ProblemTooLarge, ProblemTooManyPages, ProblemPassword, ProblemMalformed}
+var Problems = []gen.FileProblem{ProblemNotPDF, ProblemTooLarge, ProblemTooManyPages, ProblemPassword, ProblemMalformed, ProblemPageRange}
 
 var FontMappings = []gen.FontMapping{"to_unicode", "encoding", "identity", "none"}
 

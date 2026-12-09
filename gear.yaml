@@ -6,6 +6,7 @@ contract: contract/openapi.yaml
 operations:
   readStructure: {call: request}
   extractText: {call: request}
+  editPages: {call: request}
 config:
   type: object
   additionalProperties: false

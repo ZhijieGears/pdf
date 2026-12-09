@@ -45,6 +45,9 @@ func Config(l Limits, password string) *model.Configuration {
 	c.Limits.MaxStreamBytes = l.FileBytes
 	c.Limits.MaxImageBytes = l.DecodedBytes
 	// pdfcpu v0.16.4 optimizes before every write by default (model/configuration.go); the Gear writes what it read.
+	// pdfcpu v0.16.4 rewrites CreationDate, ModDate and Producer on every write unless PreserveInfoDict
+	// (info.go ensureInfoDict); the Gear keeps the document's own metadata.
+	c.PreserveInfoDict = true
 	c.Optimize = false
 	c.OptimizeBeforeWriting = false
 	c.OptimizeResourceDicts = false
@@ -100,6 +103,15 @@ func (d *Doc) Write() (out []byte, p gen.FileProblem) {
 		}
 	}()
 	d.Ctx.Write.Increment = false
+	if d.Ctx.Info == nil && d.Ctx.DirectInfoDict == nil {
+		// Without an information dictionary pdfcpu v0.16.4 writes one with the time of writing (info.go
+		// ensureInfoDict); an empty one keeps the output free of it.
+		ref, err := d.Ctx.IndRefForNewObject(types.NewDict())
+		if err != nil {
+			return nil, ProblemMalformed
+		}
+		d.Ctx.Info = ref
+	}
 	var w bytes.Buffer
 	if err := api.WriteContext(context.Background(), d.Ctx, &w); err != nil {
 		return nil, problemOf(err)

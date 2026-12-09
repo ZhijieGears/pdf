@@ -27,6 +27,19 @@ func trimTrailingSlashes(u *url.URL) {
 
 // Invoker invokes operations described by OpenAPI v3 specification.
 type Invoker interface {
+	// EditPages invokes editPages operation.
+	//
+	// Builds each document of documents from the pages listed, in order: page ranges of the input files (a
+	// page may be used again and in any order, so one call merges, splits into several documents, deletes
+	// by leaving pages out and reorders) and blank pages. rotate turns a page clockwise on top of its own
+	// rotation; crop sets its crop box to a box given on the page as displayed before this rotation
+	// (clipped to the media box). Pages keep their content, resources and annotations; form fields whose
+	// widgets are kept stay fields. Links to pages that are left out, the outline, page labels and
+	// document metadata are not carried over. A file that cannot be used, or a page range past its last
+	// page, is a problem of the request and no document is written.
+	//
+	// POST /pages
+	EditPages(ctx context.Context, request *PagesRequest) (*PagesResult, error)
 	// ExtractText invokes extractText operation.
 	//
 	// Runs each page's content stream (and the form XObjects it paints) and turns every glyph shown into
@@ -95,6 +108,96 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 		return c.serverURL
 	}
 	return u
+}
+
+// EditPages invokes editPages operation.
+//
+// Builds each document of documents from the pages listed, in order: page ranges of the input files (a
+// page may be used again and in any order, so one call merges, splits into several documents, deletes
+// by leaving pages out and reorders) and blank pages. rotate turns a page clockwise on top of its own
+// rotation; crop sets its crop box to a box given on the page as displayed before this rotation
+// (clipped to the media box). Pages keep their content, resources and annotations; form fields whose
+// widgets are kept stay fields. Links to pages that are left out, the outline, page labels and
+// document metadata are not carried over. A file that cannot be used, or a page range past its last
+// page, is a problem of the request and no document is written.
+//
+// POST /pages
+func (c *Client) EditPages(ctx context.Context, request *PagesRequest) (*PagesResult, error) {
+	res, err := c.sendEditPages(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendEditPages(ctx context.Context, request *PagesRequest) (res *PagesResult, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("editPages"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/pages"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, EditPagesOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/pages"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeEditPagesRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeEditPagesResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
 }
 
 // ExtractText invokes extractText operation.

@@ -102,6 +102,37 @@ func (g *Gear) ExtractText(_ context.Context, req *gen.TextRequest) (*gen.Extrac
 	return &gen.ExtractTextOK{Results: out}, nil
 }
 
+func (g *Gear) EditPages(_ context.Context, req *gen.PagesRequest) (*gen.PagesResult, error) {
+	docs := make([][]ops.PagesSource, len(req.Documents))
+	for i, doc := range req.Documents {
+		for k, p := range doc.Pages {
+			at := fmt.Sprintf("documents[%d].pages[%d]", i, k)
+			s := ops.PagesSource{File: p.File.Or(0), Pages: p.Pages.Or(""), Rotate: int(p.Rotate.Or(0))}
+			if p.Crop.Set {
+				s.Crop = &p.Crop.Value
+				if p.Crop.Value.X1 <= p.Crop.Value.X0 || p.Crop.Value.Y1 <= p.Crop.Value.Y0 {
+					return nil, &ops.RequestError{Detail: at + ".crop: x1 must be past x0 and y1 past y0"}
+				}
+			}
+			switch {
+			case p.Blank.Set && (p.File.Set || p.Pages.Set || p.Crop.Set):
+				return nil, &ops.RequestError{Detail: at + ": blank does not go with file, pages or crop"}
+			case p.Blank.Set:
+				s.Blank = &p.Blank.Value
+			case !p.File.Set:
+				return nil, &ops.RequestError{Detail: at + ": file or blank is required"}
+			case s.File >= len(req.Files):
+				return nil, &ops.RequestError{Detail: at + ".file: no such input file"}
+			case p.Pages.Set && !ops.ValidPages(s.Pages):
+				return nil, &ops.RequestError{Detail: at + ".pages: not a page selection such as 1-3,7"}
+			}
+			docs[i] = append(docs[i], s)
+		}
+	}
+	r := ops.EditPages(req.Files, docs, g.limits)
+	return &r, nil
+}
+
 func (g *Gear) NewError(ctx context.Context, err error) *gen.ProblemStatusCode {
 	var p gearkit.Problem
 	if re := (*ops.RequestError)(nil); errors.As(err, &re) {

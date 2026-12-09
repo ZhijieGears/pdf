@@ -72,4 +72,5 @@ func main() {
 	dir := os.Args[1]
 	write(dir, textCases())
 	write(dir, structureCases())
+	write(dir, pagesCases())
 }
