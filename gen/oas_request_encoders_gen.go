@@ -10,6 +10,20 @@ import (
 	ht "github.com/ogen-go/ogen/http"
 )
 
+func encodeAddFieldsRequest(
+	req *AddFieldsRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeAnnotateRequest(
 	req *AnnotateRequest,
 	r *http.Request,
@@ -82,6 +96,20 @@ func encodeExtractImagesRequest(
 
 func encodeExtractTextRequest(
 	req *TextRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeFillFormRequest(
+	req *FillRequest,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

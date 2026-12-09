@@ -15,6 +15,14 @@ func (s *EncryptRequest) setDefaults() {
 }
 
 // setDefaults set default value of fields.
+func (s *FillRequest) setDefaults() {
+	{
+		val := bool(false)
+		s.Flatten.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
 func (s *ImagesRequest) setDefaults() {
 	{
 		val := bool(true)
@@ -38,6 +46,26 @@ func (s *NewAnnotation) setDefaults() {
 	}
 	{
 		val := float64(12)
+		s.Size.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
+func (s *NewField) setDefaults() {
+	{
+		val := bool(false)
+		s.Multiline.SetTo(val)
+	}
+	{
+		val := bool(false)
+		s.ReadOnly.SetTo(val)
+	}
+	{
+		val := bool(false)
+		s.Required.SetTo(val)
+	}
+	{
+		val := float64(0)
 		s.Size.SetTo(val)
 	}
 }

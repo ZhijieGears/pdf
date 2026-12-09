@@ -84,4 +84,7 @@ func main() {
 	ra, an := annotsCases()
 	write(dir, ra)
 	write(dir, an)
+	ff, af := formsCases()
+	write(dir, ff)
+	write(dir, af)
 }

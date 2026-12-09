@@ -87,6 +87,8 @@ var batch = map[string]struct {
 	"removeHidden":    {"files", []string{"input"}},
 	"readAnnotations": {"files", []string{"input"}},
 	"annotate":        {"files", []string{"input"}},
+	"fillForm":        {"files", []string{"input"}},
+	"addFields":       {"files", []string{"input"}},
 }
 
 // described replaces every file a result holds (file, documents) by what the Gear's readers find in it (https://github.com/ZhijieGears/pdf/blob/main/README.md): the
@@ -652,6 +654,11 @@ var rejected = []struct {
 	{"quads on a square", "/annotate", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "add": []any{map[string]any{"page": 1, "type": "square", "box": map[string]any{"x0": 1, "y0": 1, "x1": 2, "y1": 2}, "quads": []any{map[string]any{"x0": 1, "y0": 1, "x1": 2, "y1": 2}}}}}},
 	{"an empty annotation box", "/annotate", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "add": []any{map[string]any{"page": 1, "type": "square", "box": map[string]any{"x0": 2, "y0": 1, "x1": 2, "y1": 2}}}}},
 	{"free text outside WinAnsiEncoding in Helvetica", "/annotate", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "add": []any{map[string]any{"page": 1, "type": "free_text", "contents": "同意", "box": map[string]any{"x0": 1, "y0": 1, "x1": 2, "y1": 2}}}}},
+	{"a radio button with a box", "/form/fields", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "fields": []any{map[string]any{"name": "r", "type": "radio", "page": 1, "box": map[string]any{"x0": 1, "y0": 1, "x1": 2, "y1": 2}, "options": []string{"a"}, "boxes": []any{map[string]any{"x0": 1, "y0": 1, "x1": 2, "y1": 2}}}}}},
+	{"a field name with a dot", "/form/fields", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "fields": []any{map[string]any{"name": "a.b", "type": "text", "page": 1, "box": map[string]any{"x0": 1, "y0": 1, "x1": 2, "y1": 2}}}}},
+	{"a push button", "/form/fields", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "fields": []any{map[string]any{"name": "b", "type": "button", "page": 1, "box": map[string]any{"x0": 1, "y0": 1, "x1": 2, "y1": 2}}}}},
+	{"a combo box value not among its options", "/form/fields", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "fields": []any{map[string]any{"name": "c", "type": "combo", "page": 1, "options": []string{"x"}, "value": "y", "box": map[string]any{"x0": 1, "y0": 1, "x1": 2, "y1": 2}}}}},
+	{"a fill value no font has", "/form/fill", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "values": []any{map[string]any{"name": "a", "value": "\U0001F600"}}}},
 	{"remove widgets", "/annotate", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "remove": []string{"Widget"}}},
 }
 

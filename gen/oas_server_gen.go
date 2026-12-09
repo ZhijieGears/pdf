@@ -8,6 +8,16 @@ import (
 
 // Handler handles operations described by OpenAPI v3 specification.
 type Handler interface {
+	// AddFields implements addFields operation.
+	//
+	// Adds each field with its widget on its page (radio buttons: one widget per option, in boxes) and the
+	// widgets' appearances: text, combo and list fields show their value as fillForm writes it, check
+	// boxes and radio buttons a check mark or dot drawn as paths, signature fields an empty box. A name
+	// already in the file is form_value. Boxes are on the page as displayed; text in widgets of a rotated
+	// page reads upright.
+	//
+	// POST /form/fields
+	AddFields(ctx context.Context, req *AddFieldsRequest) (*AddFieldsOK, error)
 	// Annotate implements annotate operation.
 	//
 	// Removes the annotations of the types in remove from every page (widgets and the pop-ups of removed
@@ -91,6 +101,24 @@ type Handler interface {
 	//
 	// POST /text
 	ExtractText(ctx context.Context, req *TextRequest) (*ExtractTextOK, error)
+	// FillForm implements fillForm operation.
+	//
+	// Sets each field named in values (its fully qualified name, parts joined by "."): text fields take
+	// text (within MaxLen), check boxes and radio buttons an on state name or Off, combo boxes and lists
+	// one of their options (values for a list that allows several; any text in an editable combo box).
+	// Each widget gets an appearance stream showing the value, so every reader shows the same: in
+	// Helvetica when the value is in WinAnsiEncoding, else in noto_sans_sc (a subset of the raw file
+	// noto-sans-sc embedded; data_missing when it is not installed), at the field's default size or, when
+	// that is auto, 12 pt shrunk to the box; multiline fields wrap. NeedAppearances and an XFA form (which
+	// would show its own data) are removed. A name the file does not have, a push button or signature, or
+	// a value the field does not take is form_value.
+	//
+	// flatten paints every visible widget's appearance into its page and removes the form: the values
+	// become page content (ISO 32000-1 12.5.5, 12.7.2). Filling needs the owner password or the permission
+	// to fill forms (table 22 bits 6 or 9); flattening needs that to change the file.
+	//
+	// POST /form/fill
+	FillForm(ctx context.Context, req *FillRequest) (*FillFormOK, error)
 	// ReadAnnotations implements readAnnotations operation.
 	//
 	// Every annotation of the pages (ISO 32000-1 12.5) except widgets (the form fields readStructure

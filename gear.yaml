@@ -15,6 +15,8 @@ operations:
   removeHidden: {call: request}
   readAnnotations: {call: request}
   annotate: {call: request}
+  fillForm: {call: request}
+  addFields: {call: request}
 config:
   type: object
   additionalProperties: false

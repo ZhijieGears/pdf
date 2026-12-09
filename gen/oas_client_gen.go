@@ -27,6 +27,16 @@ func trimTrailingSlashes(u *url.URL) {
 
 // Invoker invokes operations described by OpenAPI v3 specification.
 type Invoker interface {
+	// AddFields invokes addFields operation.
+	//
+	// Adds each field with its widget on its page (radio buttons: one widget per option, in boxes) and the
+	// widgets' appearances: text, combo and list fields show their value as fillForm writes it, check
+	// boxes and radio buttons a check mark or dot drawn as paths, signature fields an empty box. A name
+	// already in the file is form_value. Boxes are on the page as displayed; text in widgets of a rotated
+	// page reads upright.
+	//
+	// POST /form/fields
+	AddFields(ctx context.Context, request *AddFieldsRequest) (*AddFieldsOK, error)
 	// Annotate invokes annotate operation.
 	//
 	// Removes the annotations of the types in remove from every page (widgets and the pop-ups of removed
@@ -110,6 +120,24 @@ type Invoker interface {
 	//
 	// POST /text
 	ExtractText(ctx context.Context, request *TextRequest) (*ExtractTextOK, error)
+	// FillForm invokes fillForm operation.
+	//
+	// Sets each field named in values (its fully qualified name, parts joined by "."): text fields take
+	// text (within MaxLen), check boxes and radio buttons an on state name or Off, combo boxes and lists
+	// one of their options (values for a list that allows several; any text in an editable combo box).
+	// Each widget gets an appearance stream showing the value, so every reader shows the same: in
+	// Helvetica when the value is in WinAnsiEncoding, else in noto_sans_sc (a subset of the raw file
+	// noto-sans-sc embedded; data_missing when it is not installed), at the field's default size or, when
+	// that is auto, 12 pt shrunk to the box; multiline fields wrap. NeedAppearances and an XFA form (which
+	// would show its own data) are removed. A name the file does not have, a push button or signature, or
+	// a value the field does not take is form_value.
+	//
+	// flatten paints every visible widget's appearance into its page and removes the form: the values
+	// become page content (ISO 32000-1 12.5.5, 12.7.2). Filling needs the owner password or the permission
+	// to fill forms (table 22 bits 6 or 9); flattening needs that to change the file.
+	//
+	// POST /form/fill
+	FillForm(ctx context.Context, request *FillRequest) (*FillFormOK, error)
 	// ReadAnnotations invokes readAnnotations operation.
 	//
 	// Every annotation of the pages (ISO 32000-1 12.5) except widgets (the form fields readStructure
@@ -212,6 +240,93 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 		return c.serverURL
 	}
 	return u
+}
+
+// AddFields invokes addFields operation.
+//
+// Adds each field with its widget on its page (radio buttons: one widget per option, in boxes) and the
+// widgets' appearances: text, combo and list fields show their value as fillForm writes it, check
+// boxes and radio buttons a check mark or dot drawn as paths, signature fields an empty box. A name
+// already in the file is form_value. Boxes are on the page as displayed; text in widgets of a rotated
+// page reads upright.
+//
+// POST /form/fields
+func (c *Client) AddFields(ctx context.Context, request *AddFieldsRequest) (*AddFieldsOK, error) {
+	res, err := c.sendAddFields(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendAddFields(ctx context.Context, request *AddFieldsRequest) (res *AddFieldsOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("addFields"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/form/fields"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, AddFieldsOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/form/fields"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeAddFieldsRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeAddFieldsResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
 }
 
 // Annotate invokes annotate operation.
@@ -752,6 +867,101 @@ func (c *Client) sendExtractText(ctx context.Context, request *TextRequest) (res
 
 	stage = "DecodeResponse"
 	result, err := decodeExtractTextResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// FillForm invokes fillForm operation.
+//
+// Sets each field named in values (its fully qualified name, parts joined by "."): text fields take
+// text (within MaxLen), check boxes and radio buttons an on state name or Off, combo boxes and lists
+// one of their options (values for a list that allows several; any text in an editable combo box).
+// Each widget gets an appearance stream showing the value, so every reader shows the same: in
+// Helvetica when the value is in WinAnsiEncoding, else in noto_sans_sc (a subset of the raw file
+// noto-sans-sc embedded; data_missing when it is not installed), at the field's default size or, when
+// that is auto, 12 pt shrunk to the box; multiline fields wrap. NeedAppearances and an XFA form (which
+// would show its own data) are removed. A name the file does not have, a push button or signature, or
+// a value the field does not take is form_value.
+//
+// flatten paints every visible widget's appearance into its page and removes the form: the values
+// become page content (ISO 32000-1 12.5.5, 12.7.2). Filling needs the owner password or the permission
+// to fill forms (table 22 bits 6 or 9); flattening needs that to change the file.
+//
+// POST /form/fill
+func (c *Client) FillForm(ctx context.Context, request *FillRequest) (*FillFormOK, error) {
+	res, err := c.sendFillForm(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendFillForm(ctx context.Context, request *FillRequest) (res *FillFormOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("fillForm"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/form/fill"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, FillFormOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/form/fill"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeFillFormRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeFillFormResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

@@ -6,12 +6,14 @@ package gen
 type OperationName = string
 
 const (
+	AddFieldsOperation       OperationName = "AddFields"
 	AnnotateOperation        OperationName = "Annotate"
 	DecryptOperation         OperationName = "Decrypt"
 	EditPagesOperation       OperationName = "EditPages"
 	EncryptOperation         OperationName = "Encrypt"
 	ExtractImagesOperation   OperationName = "ExtractImages"
 	ExtractTextOperation     OperationName = "ExtractText"
+	FillFormOperation        OperationName = "FillForm"
 	ReadAnnotationsOperation OperationName = "ReadAnnotations"
 	ReadStructureOperation   OperationName = "ReadStructure"
 	RemoveHiddenOperation    OperationName = "RemoveHidden"

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	gearkit "github.com/ZhijieGears/gearkit/go"
@@ -429,4 +430,91 @@ func (g *Gear) Annotate(_ context.Context, req *gen.AnnotateRequest) (*gen.Annot
 		out[i] = r
 	}
 	return &gen.AnnotateOK{Results: out}, nil
+}
+
+func (g *Gear) FillForm(_ context.Context, req *gen.FillRequest) (*gen.FillFormOK, error) {
+	values := make([]ops.FieldValue, len(req.Values))
+	for i, v := range req.Values {
+		values[i] = ops.FieldValue{Name: v.Name, Value: v.Value.Or(""), Values: v.Values}
+		if err := g.checkText(fmt.Sprintf("values[%d]", i), v.Value.Or("")+strings.Join(v.Values, "")); err != nil {
+			return nil, err
+		}
+	}
+	out := make([]gen.FileResult, len(req.Files))
+	for i, f := range req.Files {
+		r, err := ops.FillForm(f.File, f.Password.Or(""), g.limits, values, req.Flatten.Or(false), g.fonts)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = r
+	}
+	return &gen.FillFormOK{Results: out}, nil
+}
+
+// checkText checks that text outside WinAnsiEncoding, which form appearances set in noto_sans_sc, has glyphs there
+// (contract/openapi.yaml fillForm).
+func (g *Gear) checkText(at, text string) error {
+	if ops.WinAnsi(text) {
+		return nil
+	}
+	f, err := g.fonts.Get(ops.FontNotoSansSC)
+	if err != nil {
+		return err
+	}
+	if missing := ops.MissingRunes(f, text); len(missing) > 0 {
+		return &ops.RequestError{Detail: fmt.Sprintf("%s: neither Helvetica nor noto_sans_sc has a glyph for %q", at, string(missing))}
+	}
+	return nil
+}
+
+func (g *Gear) AddFields(_ context.Context, req *gen.AddFieldsRequest) (*gen.AddFieldsOK, error) {
+	fields := make([]ops.NewField, len(req.Fields))
+	for i, f := range req.Fields {
+		at := fmt.Sprintf("fields[%d]", i)
+		nf := ops.NewField{
+			Name: f.Name, Type: string(f.Type), Page: f.Page, Box: f.Box.Value, Value: f.Value.Or(""), Options: f.Options, Boxes: f.Boxes,
+			Multiline: f.Multiline.Or(false), ReadOnly: f.ReadOnly.Or(false), Required: f.Required.Or(false), MaxLength: f.MaxLength.Or(0), Size: f.Size.Or(0),
+		}
+		radio := f.Type == gen.FieldTypeRadio
+		choice := f.Type == gen.FieldTypeCombo || f.Type == gen.FieldTypeList
+		switch {
+		case strings.Contains(f.Name, "."):
+			return nil, &ops.RequestError{Detail: at + `.name: "." separates the parts of a qualified name`}
+		case f.Type == gen.FieldTypeButton:
+			return nil, &ops.RequestError{Detail: at + ".type: push buttons are not added (they only run actions)"}
+		case radio && (f.Box.Set || len(f.Boxes) == 0 || len(f.Boxes) != len(f.Options)):
+			return nil, &ops.RequestError{Detail: at + ": a radio button takes boxes, one for each of its options, and no box"}
+		case !radio && (!f.Box.Set || len(f.Boxes) > 0):
+			return nil, &ops.RequestError{Detail: at + ": box is required, boxes only for radio buttons"}
+		case choice && len(f.Options) == 0:
+			return nil, &ops.RequestError{Detail: at + ".options: a combo box or list needs its options"}
+		case (choice || radio) && nf.Value != "" && !slices.Contains(f.Options, nf.Value):
+			return nil, &ops.RequestError{Detail: at + ".value: not one of the options"}
+		case f.Type == gen.FieldTypeCheckbox && len(f.Options) > 1:
+			return nil, &ops.RequestError{Detail: at + ".options: a check box has one on state"}
+		case f.Type == gen.FieldTypeCheckbox && nf.Value != "" && nf.Value != "Off" && nf.Value != append(slices.Clone(f.Options), "Yes")[0]:
+			return nil, &ops.RequestError{Detail: at + ".value: a check box takes its on state or Off"}
+		}
+		if f.Box.Set && !validBox(f.Box.Value) {
+			return nil, &ops.RequestError{Detail: at + ".box: x1 must be past x0 and y1 past y0"}
+		}
+		for k, b := range f.Boxes {
+			if !validBox(b) {
+				return nil, &ops.RequestError{Detail: fmt.Sprintf("%s.boxes[%d]: x1 must be past x0 and y1 past y0", at, k)}
+			}
+		}
+		if err := g.checkText(at+".value", nf.Value); err != nil {
+			return nil, err
+		}
+		fields[i] = nf
+	}
+	out := make([]gen.FileResult, len(req.Files))
+	for i, f := range req.Files {
+		r, err := ops.AddFields(f.File, f.Password.Or(""), g.limits, fields, g.fonts)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = r
+	}
+	return &gen.AddFieldsOK{Results: out}, nil
 }

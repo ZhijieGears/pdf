@@ -15,7 +15,7 @@ const (
 	ProblemExtraction   gen.FileProblem = "extraction_denied"
 )
 
-var Problems = []gen.FileProblem{ProblemNotPDF, ProblemTooLarge, ProblemTooManyPages, ProblemPassword, ProblemMalformed, ProblemPageRange, ProblemPermissions, ProblemImage, ProblemExtraction}
+var Problems = []gen.FileProblem{ProblemNotPDF, ProblemTooLarge, ProblemTooManyPages, ProblemPassword, ProblemMalformed, ProblemPageRange, ProblemPermissions, ProblemImage, ProblemExtraction, ProblemFormValue}
 
 var FontMappings = []gen.FontMapping{"to_unicode", "encoding", "identity", "collection", "none"}
 

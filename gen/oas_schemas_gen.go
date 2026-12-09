@@ -13,6 +13,46 @@ func (s *ProblemStatusCode) Error() string {
 	return fmt.Sprintf("code %d: %+v", s.StatusCode, s.Response)
 }
 
+type AddFieldsOK struct {
+	Results []FileResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *AddFieldsOK) GetResults() []FileResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *AddFieldsOK) SetResults(val []FileResult) {
+	s.Results = val
+}
+
+// Ref: #/components/schemas/AddFieldsRequest
+type AddFieldsRequest struct {
+	Files  []Input    `json:"files"`
+	Fields []NewField `json:"fields"`
+}
+
+// GetFiles returns the value of Files.
+func (s *AddFieldsRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// GetFields returns the value of Fields.
+func (s *AddFieldsRequest) GetFields() []NewField {
+	return s.Fields
+}
+
+// SetFiles sets the value of Files.
+func (s *AddFieldsRequest) SetFiles(val []Input) {
+	s.Files = val
+}
+
+// SetFields sets the value of Fields.
+func (s *AddFieldsRequest) SetFields(val []NewField) {
+	s.Fields = val
+}
+
 type AnnotateOK struct {
 	Results []FileResult `json:"results"`
 }
@@ -1065,6 +1105,45 @@ func (s *FieldType) UnmarshalText(data []byte) error {
 	}
 }
 
+// Ref: #/components/schemas/FieldValue
+type FieldValue struct {
+	// The fully qualified field name.
+	Name  string    `json:"name"`
+	Value OptString `json:"value"`
+	// The options selected in a list that allows several.
+	Values []string `json:"values"`
+}
+
+// GetName returns the value of Name.
+func (s *FieldValue) GetName() string {
+	return s.Name
+}
+
+// GetValue returns the value of Value.
+func (s *FieldValue) GetValue() OptString {
+	return s.Value
+}
+
+// GetValues returns the value of Values.
+func (s *FieldValue) GetValues() []string {
+	return s.Values
+}
+
+// SetName sets the value of Name.
+func (s *FieldValue) SetName(val string) {
+	s.Name = val
+}
+
+// SetValue sets the value of Value.
+func (s *FieldValue) SetValue(val OptString) {
+	s.Value = val
+}
+
+// SetValues sets the value of Values.
+func (s *FieldValue) SetValues(val []string) {
+	s.Values = val
+}
+
 type File []byte
 
 type FileProblem string
@@ -1108,6 +1187,57 @@ func (s *FilesRequest) GetFiles() []Input {
 // SetFiles sets the value of Files.
 func (s *FilesRequest) SetFiles(val []Input) {
 	s.Files = val
+}
+
+type FillFormOK struct {
+	Results []FileResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *FillFormOK) GetResults() []FileResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *FillFormOK) SetResults(val []FileResult) {
+	s.Results = val
+}
+
+// Ref: #/components/schemas/FillRequest
+type FillRequest struct {
+	Files   []Input      `json:"files"`
+	Values  []FieldValue `json:"values"`
+	Flatten OptBool      `json:"flatten"`
+}
+
+// GetFiles returns the value of Files.
+func (s *FillRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// GetValues returns the value of Values.
+func (s *FillRequest) GetValues() []FieldValue {
+	return s.Values
+}
+
+// GetFlatten returns the value of Flatten.
+func (s *FillRequest) GetFlatten() OptBool {
+	return s.Flatten
+}
+
+// SetFiles sets the value of Files.
+func (s *FillRequest) SetFiles(val []Input) {
+	s.Files = val
+}
+
+// SetValues sets the value of Values.
+func (s *FillRequest) SetValues(val []FieldValue) {
+	s.Values = val
+}
+
+// SetFlatten sets the value of Flatten.
+func (s *FillRequest) SetFlatten(val OptBool) {
+	s.Flatten = val
 }
 
 // Ref: #/components/schemas/Font
@@ -1986,6 +2116,148 @@ func (s *NewAnnotationType) UnmarshalText(data []byte) error {
 	default:
 		return errors.Errorf("invalid value: %q", data)
 	}
+}
+
+// Ref: #/components/schemas/NewField
+type NewField struct {
+	// The field's name; "." is not allowed in it.
+	Name string    `json:"name"`
+	Type FieldType `json:"type"`
+	Page int       `json:"page"`
+	Box  OptBox    `json:"box"`
+	// Radio buttons: the box of each option's widget.
+	Boxes []Box `json:"boxes"`
+	// The initial value; check boxes and radio buttons: the on state selected.
+	Value OptString `json:"value"`
+	// Combo boxes and lists: the options; radio buttons: the on state of each widget; check boxes: the on
+	// state (Yes when not given).
+	Options   []string `json:"options"`
+	Multiline OptBool  `json:"multiline"`
+	ReadOnly  OptBool  `json:"read_only"`
+	Required  OptBool  `json:"required"`
+	MaxLength OptInt   `json:"max_length"`
+	// The font size in pt; 0 is auto.
+	Size OptFloat64 `json:"size"`
+}
+
+// GetName returns the value of Name.
+func (s *NewField) GetName() string {
+	return s.Name
+}
+
+// GetType returns the value of Type.
+func (s *NewField) GetType() FieldType {
+	return s.Type
+}
+
+// GetPage returns the value of Page.
+func (s *NewField) GetPage() int {
+	return s.Page
+}
+
+// GetBox returns the value of Box.
+func (s *NewField) GetBox() OptBox {
+	return s.Box
+}
+
+// GetBoxes returns the value of Boxes.
+func (s *NewField) GetBoxes() []Box {
+	return s.Boxes
+}
+
+// GetValue returns the value of Value.
+func (s *NewField) GetValue() OptString {
+	return s.Value
+}
+
+// GetOptions returns the value of Options.
+func (s *NewField) GetOptions() []string {
+	return s.Options
+}
+
+// GetMultiline returns the value of Multiline.
+func (s *NewField) GetMultiline() OptBool {
+	return s.Multiline
+}
+
+// GetReadOnly returns the value of ReadOnly.
+func (s *NewField) GetReadOnly() OptBool {
+	return s.ReadOnly
+}
+
+// GetRequired returns the value of Required.
+func (s *NewField) GetRequired() OptBool {
+	return s.Required
+}
+
+// GetMaxLength returns the value of MaxLength.
+func (s *NewField) GetMaxLength() OptInt {
+	return s.MaxLength
+}
+
+// GetSize returns the value of Size.
+func (s *NewField) GetSize() OptFloat64 {
+	return s.Size
+}
+
+// SetName sets the value of Name.
+func (s *NewField) SetName(val string) {
+	s.Name = val
+}
+
+// SetType sets the value of Type.
+func (s *NewField) SetType(val FieldType) {
+	s.Type = val
+}
+
+// SetPage sets the value of Page.
+func (s *NewField) SetPage(val int) {
+	s.Page = val
+}
+
+// SetBox sets the value of Box.
+func (s *NewField) SetBox(val OptBox) {
+	s.Box = val
+}
+
+// SetBoxes sets the value of Boxes.
+func (s *NewField) SetBoxes(val []Box) {
+	s.Boxes = val
+}
+
+// SetValue sets the value of Value.
+func (s *NewField) SetValue(val OptString) {
+	s.Value = val
+}
+
+// SetOptions sets the value of Options.
+func (s *NewField) SetOptions(val []string) {
+	s.Options = val
+}
+
+// SetMultiline sets the value of Multiline.
+func (s *NewField) SetMultiline(val OptBool) {
+	s.Multiline = val
+}
+
+// SetReadOnly sets the value of ReadOnly.
+func (s *NewField) SetReadOnly(val OptBool) {
+	s.ReadOnly = val
+}
+
+// SetRequired sets the value of Required.
+func (s *NewField) SetRequired(val OptBool) {
+	s.Required = val
+}
+
+// SetMaxLength sets the value of MaxLength.
+func (s *NewField) SetMaxLength(val OptInt) {
+	s.MaxLength = val
+}
+
+// SetSize sets the value of Size.
+func (s *NewField) SetSize(val OptFloat64) {
+	s.Size = val
 }
 
 // NewOptBool returns new OptBool with value set to v.
