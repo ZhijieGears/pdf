@@ -27,3 +27,30 @@ func renderCases() caseFile {
 		{"note": "not a PDF", "input": input([]byte("x")), "params": obj{"dpi": 72}, "problems": []string{"not_pdf"}},
 	}}
 }
+
+func compareCases() caseFile {
+	a := renderFile()
+	p := newPDF()
+	root, _ := p.doc("", page{content: "0 g 300 600 144 72 re f"}, page{media: "0 0 595 842", extra: "/Rotate 90", content: "0 g 100 100 72 144 re f"})
+	moved := p.bytes("/Root " + ref(root))
+	p = newPDF()
+	root, _ = p.doc("", page{content: "0 g 72 600 144 72 re f"}, page{media: "0 0 595 842", extra: "/Rotate 90", content: "0 g 100 100 72 144 re f"}, page{content: ""})
+	longer := p.bytes("/Root " + ref(root))
+	add := func(note string, b []byte, result obj) obj {
+		c := obj{"note": note, "request": obj{"a": input(a), "b": input(b), "dpi": 72}}
+		for k, v := range result {
+			c[k] = v
+		}
+		return c
+	}
+	// At 72 dpi a point is a pixel (renderCases): the rectangle at x 72 to 216 moved to 300 to 444, y 120 to 192;
+	// 2 * 144 * 72 of the 612 * 792 pixels differ.
+	return caseFile{Operation: "compareLayout", Cases: []obj{
+		add("the same file", a, obj{"pages_a": 2, "pages_b": 2, "pages": []obj{}}),
+		add("a rectangle moved on page 1: two regions", moved, obj{"pages_a": 2, "pages_b": 2, "pages": []obj{
+			{"page": 1, "changed": 0.042781, "regions": []obj{box(72, 120, 216, 192), box(300, 120, 444, 192)}},
+		}}),
+		add("a page more in b", longer, obj{"pages_a": 2, "pages_b": 3, "pages": []obj{}}),
+		add("b is not a PDF", []byte("x"), obj{"problems": []obj{{"file": 1, "problem": "not_pdf"}}}),
+	}}
+}

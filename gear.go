@@ -612,3 +612,12 @@ func (g *Gear) Render(ctx context.Context, req *gen.RenderRequest) (*gen.RenderO
 	}
 	return &gen.RenderOK{Results: out}, nil
 }
+
+func (g *Gear) CompareLayout(ctx context.Context, req *gen.CompareRequest) (*gen.CompareResult, error) {
+	o := ops.CompareOptions{DPI: req.Dpi.Or(72), Threshold: req.Threshold.Or(32), Merge: req.Merge.Or(6)}
+	r, err := ops.CompareLayout(ctx, req.A, req.B, g.limits, o, g.renderer)
+	if err != nil {
+		return nil, err
+	}
+	return &r, nil
+}

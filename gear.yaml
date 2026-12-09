@@ -22,6 +22,7 @@ operations:
   optimize: {call: request}
   extractTables: {call: request}
   render: {call: request}
+  compareLayout: {call: request}
 config:
   type: object
   additionalProperties: false

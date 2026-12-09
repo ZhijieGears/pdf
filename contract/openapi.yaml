@@ -568,6 +568,30 @@ paths:
                     type: array
                     items: {$ref: '#/components/schemas/RenderResult'}
         default: {$ref: '#/components/responses/Problem'}
+  /compare:
+    post:
+      operationId: compareLayout
+      summary: Compare the layout of two versions of a PDF, page by page, by region
+      description: |
+        Renders both files at dpi (as render does) and compares page n of a with page n of b pixel by pixel: a pixel
+        differs when a colour channel differs by more than threshold (0 to 255). Differing pixels within merge pt
+        of each other make a region; each page with a difference gives its regions (boxes on the page as displayed,
+        in pt, in reading order), the fraction of its pixels that differ (changed) and whether the page size
+        changed (pages of different sizes are compared from their top left corner, white past the smaller).
+        pages_a and pages_b are the page counts: pages past the shorter file are not compared. A file that cannot
+        be rendered is a problem of the request, as editPages gives them.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CompareRequest'}
+      responses:
+        '200':
+          description: The differences, or the problems
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompareResult'}
+        default: {$ref: '#/components/responses/Problem'}
 components:
   responses:
     Problem:
@@ -1143,6 +1167,36 @@ components:
         pages:
           type: array
           items: {$ref: '#/components/schemas/RenderedPage'}
+    CompareRequest:
+      type: object
+      required: [a, b]
+      properties:
+        a: {$ref: '#/components/schemas/Input'}
+        b: {$ref: '#/components/schemas/Input'}
+        dpi: {type: number, minimum: 1, maximum: 600, default: 72}
+        threshold: {type: integer, minimum: 0, maximum: 254, default: 32}
+        merge: {type: number, minimum: 0, maximum: 1000, default: 6, description: 'pt: differences this close make one region'}
+    PageDiff:
+      type: object
+      required: [page, regions, changed]
+      properties:
+        page: {type: integer, minimum: 1}
+        regions:
+          type: array
+          items: {$ref: '#/components/schemas/Box'}
+        changed: {type: number, description: The fraction of the page's pixels that differ, 0 to 1, to 6 decimals}
+        size_changed: {type: boolean}
+    CompareResult:
+      type: object
+      properties:
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/InputProblem'}
+        pages_a: {type: integer}
+        pages_b: {type: integer}
+        pages:
+          type: array
+          items: {$ref: '#/components/schemas/PageDiff'}
     StructureRequest:
       type: object
       required: [files]

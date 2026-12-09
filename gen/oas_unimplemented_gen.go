@@ -58,6 +58,21 @@ func (UnimplementedHandler) Annotate(ctx context.Context, req *AnnotateRequest) 
 	return r, ht.ErrNotImplemented
 }
 
+// CompareLayout implements compareLayout operation.
+//
+// Renders both files at dpi (as render does) and compares page n of a with page n of b pixel by pixel:
+// a pixel differs when a colour channel differs by more than threshold (0 to 255). Differing pixels
+// within merge pt of each other make a region; each page with a difference gives its regions (boxes on
+// the page as displayed, in pt, in reading order), the fraction of its pixels that differ (changed)
+// and whether the page size changed (pages of different sizes are compared from their top left corner,
+// white past the smaller). pages_a and pages_b are the page counts: pages past the shorter file are
+// not compared. A file that cannot be rendered is a problem of the request, as editPages gives them.
+//
+// POST /compare
+func (UnimplementedHandler) CompareLayout(ctx context.Context, req *CompareRequest) (r *CompareResult, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // Decrypt implements decrypt operation.
 //
 // Writes each file without encryption, opened with its password. The owner password is needed, or the

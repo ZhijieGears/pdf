@@ -94,6 +94,7 @@ var batch = map[string]struct {
 	"optimize":        {"files", []string{"input"}},
 	"extractTables":   {"files", []string{"input"}},
 	"render":          {"files", []string{"input"}},
+	"compareLayout":   {"", nil},
 }
 
 // described replaces every file a result holds (file, documents) by what the Gear's readers find in it (https://github.com/ZhijieGears/pdf/blob/main/README.md): the
@@ -706,6 +707,8 @@ var rejected = []struct {
 	{"a push button", "/form/fields", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "fields": []any{map[string]any{"name": "b", "type": "button", "page": 1, "box": map[string]any{"x0": 1, "y0": 1, "x1": 2, "y1": 2}}}}},
 	{"a combo box value not among its options", "/form/fields", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "fields": []any{map[string]any{"name": "c", "type": "combo", "page": 1, "options": []string{"x"}, "value": "y", "box": map[string]any{"x0": 1, "y0": 1, "x1": 2, "y1": 2}}}}},
 	{"a fill value no font has", "/form/fill", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "values": []any{map[string]any{"name": "a", "value": "\U0001F600"}}}},
+	{"compare without b", "/compare", map[string]any{"a": map[string]any{"file": "UEs="}}},
+	{"render a bad page selection", "/render", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "pages": "0"}},
 	{"remove widgets", "/annotate", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "remove": []string{"Widget"}}},
 }
 

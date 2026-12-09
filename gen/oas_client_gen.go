@@ -63,6 +63,18 @@ type Invoker interface {
 	//
 	// POST /annotate
 	Annotate(ctx context.Context, request *AnnotateRequest) (*AnnotateOK, error)
+	// CompareLayout invokes compareLayout operation.
+	//
+	// Renders both files at dpi (as render does) and compares page n of a with page n of b pixel by pixel:
+	// a pixel differs when a colour channel differs by more than threshold (0 to 255). Differing pixels
+	// within merge pt of each other make a region; each page with a difference gives its regions (boxes on
+	// the page as displayed, in pt, in reading order), the fraction of its pixels that differ (changed)
+	// and whether the page size changed (pages of different sizes are compared from their top left corner,
+	// white past the smaller). pages_a and pages_b are the page counts: pages past the shorter file are
+	// not compared. A file that cannot be rendered is a problem of the request, as editPages gives them.
+	//
+	// POST /compare
+	CompareLayout(ctx context.Context, request *CompareRequest) (*CompareResult, error)
 	// Decrypt invokes decrypt operation.
 	//
 	// Writes each file without encryption, opened with its password. The owner password is needed, or the
@@ -563,6 +575,95 @@ func (c *Client) sendAnnotate(ctx context.Context, request *AnnotateRequest) (re
 
 	stage = "DecodeResponse"
 	result, err := decodeAnnotateResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// CompareLayout invokes compareLayout operation.
+//
+// Renders both files at dpi (as render does) and compares page n of a with page n of b pixel by pixel:
+// a pixel differs when a colour channel differs by more than threshold (0 to 255). Differing pixels
+// within merge pt of each other make a region; each page with a difference gives its regions (boxes on
+// the page as displayed, in pt, in reading order), the fraction of its pixels that differ (changed)
+// and whether the page size changed (pages of different sizes are compared from their top left corner,
+// white past the smaller). pages_a and pages_b are the page counts: pages past the shorter file are
+// not compared. A file that cannot be rendered is a problem of the request, as editPages gives them.
+//
+// POST /compare
+func (c *Client) CompareLayout(ctx context.Context, request *CompareRequest) (*CompareResult, error) {
+	res, err := c.sendCompareLayout(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendCompareLayout(ctx context.Context, request *CompareRequest) (res *CompareResult, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("compareLayout"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/compare"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, CompareLayoutOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/compare"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeCompareLayoutRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeCompareLayoutResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

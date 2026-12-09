@@ -3,6 +3,22 @@
 package gen
 
 // setDefaults set default value of fields.
+func (s *CompareRequest) setDefaults() {
+	{
+		val := float64(72)
+		s.Dpi.SetTo(val)
+	}
+	{
+		val := int(32)
+		s.Threshold.SetTo(val)
+	}
+	{
+		val := float64(6)
+		s.Merge.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
 func (s *EncryptRequest) setDefaults() {
 	{
 		val := string("")

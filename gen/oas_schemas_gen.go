@@ -552,6 +552,114 @@ func (s *CleanResult) SetRemoved(val []RemovedCount) {
 	s.Removed = val
 }
 
+// Ref: #/components/schemas/CompareRequest
+type CompareRequest struct {
+	A         Input      `json:"a"`
+	B         Input      `json:"b"`
+	Dpi       OptFloat64 `json:"dpi"`
+	Threshold OptInt     `json:"threshold"`
+	// Pt: differences this close make one region.
+	Merge OptFloat64 `json:"merge"`
+}
+
+// GetA returns the value of A.
+func (s *CompareRequest) GetA() Input {
+	return s.A
+}
+
+// GetB returns the value of B.
+func (s *CompareRequest) GetB() Input {
+	return s.B
+}
+
+// GetDpi returns the value of Dpi.
+func (s *CompareRequest) GetDpi() OptFloat64 {
+	return s.Dpi
+}
+
+// GetThreshold returns the value of Threshold.
+func (s *CompareRequest) GetThreshold() OptInt {
+	return s.Threshold
+}
+
+// GetMerge returns the value of Merge.
+func (s *CompareRequest) GetMerge() OptFloat64 {
+	return s.Merge
+}
+
+// SetA sets the value of A.
+func (s *CompareRequest) SetA(val Input) {
+	s.A = val
+}
+
+// SetB sets the value of B.
+func (s *CompareRequest) SetB(val Input) {
+	s.B = val
+}
+
+// SetDpi sets the value of Dpi.
+func (s *CompareRequest) SetDpi(val OptFloat64) {
+	s.Dpi = val
+}
+
+// SetThreshold sets the value of Threshold.
+func (s *CompareRequest) SetThreshold(val OptInt) {
+	s.Threshold = val
+}
+
+// SetMerge sets the value of Merge.
+func (s *CompareRequest) SetMerge(val OptFloat64) {
+	s.Merge = val
+}
+
+// Ref: #/components/schemas/CompareResult
+type CompareResult struct {
+	Problems []InputProblem `json:"problems"`
+	PagesA   OptInt         `json:"pages_a"`
+	PagesB   OptInt         `json:"pages_b"`
+	Pages    []PageDiff     `json:"pages"`
+}
+
+// GetProblems returns the value of Problems.
+func (s *CompareResult) GetProblems() []InputProblem {
+	return s.Problems
+}
+
+// GetPagesA returns the value of PagesA.
+func (s *CompareResult) GetPagesA() OptInt {
+	return s.PagesA
+}
+
+// GetPagesB returns the value of PagesB.
+func (s *CompareResult) GetPagesB() OptInt {
+	return s.PagesB
+}
+
+// GetPages returns the value of Pages.
+func (s *CompareResult) GetPages() []PageDiff {
+	return s.Pages
+}
+
+// SetProblems sets the value of Problems.
+func (s *CompareResult) SetProblems(val []InputProblem) {
+	s.Problems = val
+}
+
+// SetPagesA sets the value of PagesA.
+func (s *CompareResult) SetPagesA(val OptInt) {
+	s.PagesA = val
+}
+
+// SetPagesB sets the value of PagesB.
+func (s *CompareResult) SetPagesB(val OptInt) {
+	s.PagesB = val
+}
+
+// SetPages sets the value of Pages.
+func (s *CompareResult) SetPages(val []PageDiff) {
+	s.Pages = val
+}
+
 type DecryptOK struct {
 	Results []FileResult `json:"results"`
 }
@@ -3314,6 +3422,55 @@ func (s *OptimizeResult) SetBytesAfter(val OptInt) {
 // SetDownsampled sets the value of Downsampled.
 func (s *OptimizeResult) SetDownsampled(val OptInt) {
 	s.Downsampled = val
+}
+
+// Ref: #/components/schemas/PageDiff
+type PageDiff struct {
+	Page    int   `json:"page"`
+	Regions []Box `json:"regions"`
+	// The fraction of the page's pixels that differ.
+	Changed     float64 `json:"changed"`
+	SizeChanged OptBool `json:"size_changed"`
+}
+
+// GetPage returns the value of Page.
+func (s *PageDiff) GetPage() int {
+	return s.Page
+}
+
+// GetRegions returns the value of Regions.
+func (s *PageDiff) GetRegions() []Box {
+	return s.Regions
+}
+
+// GetChanged returns the value of Changed.
+func (s *PageDiff) GetChanged() float64 {
+	return s.Changed
+}
+
+// GetSizeChanged returns the value of SizeChanged.
+func (s *PageDiff) GetSizeChanged() OptBool {
+	return s.SizeChanged
+}
+
+// SetPage sets the value of Page.
+func (s *PageDiff) SetPage(val int) {
+	s.Page = val
+}
+
+// SetRegions sets the value of Regions.
+func (s *PageDiff) SetRegions(val []Box) {
+	s.Regions = val
+}
+
+// SetChanged sets the value of Changed.
+func (s *PageDiff) SetChanged(val float64) {
+	s.Changed = val
+}
+
+// SetSizeChanged sets the value of SizeChanged.
+func (s *PageDiff) SetSizeChanged(val OptBool) {
+	s.SizeChanged = val
 }
 
 // Ref: #/components/schemas/PageInfo

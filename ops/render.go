@@ -101,11 +101,11 @@ type RenderOptions struct {
 	DPI   float64
 }
 
-// Render is render (contract/openapi.yaml). The error is that of the renderer's raw file when it is missing.
-func Render(ctx context.Context, b []byte, password string, l Limits, o RenderOptions, rr func() (*Renderer, error)) (r gen.RenderResult, err error) {
+// renderPages renders the selected pages of a file: their numbers and images, or a problem of the file.
+func renderPages(ctx context.Context, b []byte, password string, l Limits, o RenderOptions, rr func() (*Renderer, error)) ([]int, []*image.RGBA, gen.FileProblem, error) {
 	d, p := Open(b, password, l)
 	if p != "" {
-		return gen.RenderResult{Problems: []gen.FileProblem{p}}, nil
+		return nil, nil, p, nil
 	}
 	sel := SelectPages(o.Pages, d.Pages)
 	var pages []int
@@ -116,28 +116,40 @@ func Render(ctx context.Context, b []byte, password string, l Limits, o RenderOp
 		}
 		pg, err := d.Page(n, false)
 		if err != nil {
-			return gen.RenderResult{Problems: []gen.FileProblem{ProblemMalformed}}, nil
+			return nil, nil, ProblemMalformed, nil
 		}
 		w, h := pg.Size()
 		if w*scale*h*scale > float64(l.Pixels) {
-			return gen.RenderResult{Problems: []gen.FileProblem{ProblemTooLarge}}, nil
+			return nil, nil, ProblemTooLarge, nil
 		}
 		pages = append(pages, n)
 	}
 	rend, err := rr()
 	if err != nil {
-		return gen.RenderResult{}, err
+		return nil, nil, "", err
 	}
 	imgs, err := rend.pages(ctx, b, password, pages, scale)
 	switch {
 	case errors.Is(err, errRenderPassword):
-		return gen.RenderResult{Problems: []gen.FileProblem{ProblemPassword}}, nil
+		return nil, nil, ProblemPassword, nil
 	case errors.Is(err, errRenderOpen), errors.Is(err, errRenderPage):
-		return gen.RenderResult{Problems: []gen.FileProblem{ProblemMalformed}}, nil
+		return nil, nil, ProblemMalformed, nil
 	case err != nil:
+		return nil, nil, "", err
+	}
+	return pages, imgs, "", nil
+}
+
+// Render is render (contract/openapi.yaml). The error is that of the renderer's raw file when it is missing.
+func Render(ctx context.Context, b []byte, password string, l Limits, o RenderOptions, rr func() (*Renderer, error)) (gen.RenderResult, error) {
+	pages, imgs, p, err := renderPages(ctx, b, password, l, o, rr)
+	if err != nil {
 		return gen.RenderResult{}, err
 	}
-	r.Pages = []gen.RenderedPage{}
+	if p != "" {
+		return gen.RenderResult{Problems: []gen.FileProblem{p}}, nil
+	}
+	r := gen.RenderResult{Pages: []gen.RenderedPage{}}
 	for i, img := range imgs {
 		var buf bytes.Buffer
 		if err := png.Encode(&buf, img); err != nil {
