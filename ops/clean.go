@@ -55,7 +55,7 @@ func (c *cleaner) result() []gen.RemovedCount {
 	return out
 }
 
-// eachDict calls f with every dictionary of the file: each object of the cross-reference table and the direct
+// eachDict calls f with every dictionary of the file (ISO 32000-1 7.3.7): each object of the cross-reference table and the direct
 // dictionaries inside them, so actions written directly in an annotation or a catalog are found too.
 func (c *cleaner) eachDict(f func(types.Dict)) {
 	nrs := make([]int, 0, len(c.d.Ctx.Table))
@@ -95,7 +95,7 @@ func (c *cleaner) eachDict(f func(types.Dict)) {
 	}
 }
 
-// actionKind is the kind an action belongs to, or "" when it stays.
+// actionKind is the kind an action belongs to (ISO 32000-1 12.6.4), or "" when it stays.
 func (c *cleaner) actionKind(o types.Object) string {
 	a := c.d.Dict(o)
 	if a == nil {
@@ -176,7 +176,7 @@ func Sanitize(b []byte, password string, l Limits, kinds []string) (r gen.CleanR
 	})
 }
 
-// dropAnnots removes from every page the annotations that kind names a kind for.
+// dropAnnots removes from every page's Annots (ISO 32000-1 12.5.2) the annotations that kind names a kind for.
 func (c *cleaner) dropAnnots(kind func(types.Dict) string) {
 	for n := 1; n <= c.d.Pages; n++ {
 		pg, err := c.d.Page(n, false)
@@ -234,7 +234,7 @@ func RemoveHidden(b []byte, password string, l Limits, kinds []string) gen.Clean
 		cat := c.d.Catalog()
 		if c.kinds[KindMetadata] {
 			if c.d.Ctx.Info != nil {
-				if info := c.d.Dict(*c.d.Ctx.Info); info != nil && len(info) > 0 {
+				if info := c.d.Dict(*c.d.Ctx.Info); len(info) > 0 {
 					c.removed[KindMetadata] += len(info)
 					for k := range info {
 						delete(info, k)
@@ -355,7 +355,7 @@ func (c *cleaner) hiddenOC(o types.Object, hidden map[int]bool) bool {
 	return true
 }
 
-// rewriteContents filters every page's content and every form XObject's content.
+// rewriteContents filters every page's content and every form XObject's content (ISO 32000-1 7.8.2, 8.10).
 func (c *cleaner) rewriteContents(hidden map[int]bool) {
 	done := map[int]bool{}
 	for n := 1; n <= c.d.Pages; n++ {
@@ -423,7 +423,7 @@ func (c *cleaner) rewriteForms(res types.Dict, hidden map[int]bool, done map[int
 func (c *cleaner) filter(content []byte, res types.Dict, hidden map[int]bool) ([]byte, bool) {
 	var out bytes.Buffer
 	changed := false
-	var marks []bool // per open marked-content sequence: hidden
+	var marks []bool
 	hiddenDepth := 0
 	render := 0
 	var renders []int

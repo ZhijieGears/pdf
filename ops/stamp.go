@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"image"
 	"image/draw"
-	_ "image/jpeg" // the seal image may be a JPEG
+	_ "image/jpeg" // stamp and seal images may be JPEG (contract/openapi.yaml stamp)
 	"image/png"
 	"strings"
 
@@ -103,8 +103,8 @@ func Stamp(b []byte, password string, l Limits, stamps []StampSpec, seal *SealSp
 			text := strings.NewReplacer("{page}", "%p", "{pages}", "%P").Replace(s.Text)
 			wm, err = api.TextWatermark(c, text, s.description(1), !s.Behind, false, types.POINTS, d.Ctx.Configuration)
 		} else {
-			cfg, _, err := image.DecodeConfig(bytes.NewReader(s.Image))
-			if err != nil || cfg.Width == 0 {
+			cfg, _, cerr := image.DecodeConfig(bytes.NewReader(s.Image))
+			if cerr != nil || cfg.Width == 0 {
 				return gen.FileResult{Problems: []gen.FileProblem{ProblemImage}}
 			}
 			scale := 1.0
@@ -167,7 +167,7 @@ func Stamp(b []byte, password string, l Limits, stamps []StampSpec, seal *SealSp
 	return gen.FileResult{File: out}
 }
 
-// sealStrips cuts an image into n vertical strips of equal width (the last takes the remainder).
+// sealStrips cuts an image into n vertical strips of equal width, the last taking the remainder (contract/openapi.yaml stamp).
 func sealStrips(b []byte, n int) ([]image.Image, error) {
 	img, _, err := image.Decode(bytes.NewReader(b))
 	if err != nil {

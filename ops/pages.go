@@ -66,7 +66,7 @@ func blankPDF(w, h float64) []byte {
 
 func num(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
 
-// PagesSource is one entry of a document of editPages.
+// PagesSource is one entry of a document of editPages (contract/openapi.yaml PageSource).
 type PagesSource struct {
 	File   int
 	Pages  string

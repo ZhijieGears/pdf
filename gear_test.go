@@ -2,12 +2,11 @@ package pdf
 
 import (
 	"bytes"
-	"image"
-	"image/png"
-	"strconv"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/png"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -20,6 +19,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -87,8 +87,8 @@ var batch = map[string]struct {
 	"removeHidden":  {"files", []string{"input"}},
 }
 
-// described replaces every file a result holds (file, documents) by what the Gear's readers find in it: the
-// pages with their size, rotation and text, and the structure sections that are not empty (README.md).
+// described replaces every file a result holds (file, documents) by what the Gear's readers find in it (https://github.com/ZhijieGears/pdf/blob/main/README.md): the
+// pages with their size, rotation and text, and the structure sections that are not empty (https://github.com/ZhijieGears/pdf/blob/main/README.md).
 func described(r map[string]any, passwords []string) error {
 	if f, ok := r["file"].(string); ok {
 		d, err := describe(f, passwords)
@@ -125,7 +125,7 @@ func described(r map[string]any, passwords []string) error {
 	return nil
 }
 
-// pngPixels gives a PNG's pixels, since its bytes depend on the encoder: png_gray for gray images, else png_rgba.
+// pngPixels gives a PNG's pixels (https://github.com/ZhijieGears/pdf/blob/main/README.md), since its bytes depend on the encoder: png_gray for gray images, else png_rgba.
 func pngPixels(file string) (map[string]any, error) {
 	data, err := base64.StdEncoding.DecodeString(file)
 	if err != nil {
@@ -140,8 +140,8 @@ func pngPixels(file string) (map[string]any, error) {
 	b := img.Bounds()
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		for x := b.Min.X; x < b.Max.X; x++ {
-			if gray {
-				vals = append(vals, json.Number(strconv.Itoa(int(img.(*image.Gray).GrayAt(x, y).Y))))
+			if g, ok := img.(*image.Gray); ok {
+				vals = append(vals, json.Number(strconv.Itoa(int(g.GrayAt(x, y).Y))))
 				continue
 			}
 			r, g, bl, a := img.At(x, y).RGBA()
@@ -183,8 +183,9 @@ func describe(file string, passwords []string) (map[string]any, error) {
 	}
 	out := map[string]any{}
 	var pages []any
-	for i, p := range got["pages"].([]any) {
-		pm := p.(map[string]any)
+	list, _ := got["pages"].([]any)
+	for i, p := range list {
+		pm, _ := p.(map[string]any)
 		var lines []string
 		for _, ln := range tx.Pages[i].Lines {
 			lines = append(lines, ln.Text)
@@ -193,7 +194,7 @@ func describe(file string, passwords []string) (map[string]any, error) {
 	}
 	ims := ops.ExtractImages(data, pw, l, "", false)
 	for _, im := range ims.Images {
-		pm := pages[im.Page-1].(map[string]any)
+		pm, _ := pages[im.Page-1].(map[string]any)
 		list, _ := pm["images"].([]any)
 		pm["images"] = append(list, map[string]any{"x0": im.Box.X0, "y0": im.Box.Y0, "x1": im.Box.X1, "y1": im.Box.Y1})
 	}
@@ -212,7 +213,7 @@ func describe(file string, passwords []string) (map[string]any, error) {
 	return out, nil
 }
 
-// passwords are the passwords a case's params give for the files the Gear writes.
+// passwords are the passwords a case's params give for the files the Gear writes (https://github.com/ZhijieGears/pdf/blob/main/README.md).
 func passwords(c map[string]any) []string {
 	p, _ := c["params"].(map[string]any)
 	if r, ok := c["request"].(map[string]any); ok {

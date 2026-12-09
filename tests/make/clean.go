@@ -2,7 +2,7 @@ package main
 
 import "fmt"
 
-// riskyFile has a JavaScript open action, a JavaScript name tree, page and field additional actions, an XFA
+// riskyFile (contract/openapi.yaml sanitize) has a JavaScript open action, a JavaScript name tree, page and field additional actions, an XFA
 // form, a URI link, a launch link, a go-to link, a file attachment annotation and an EmbeddedFiles entry.
 func riskyFile() []byte {
 	p := newPDF()
@@ -26,7 +26,7 @@ func riskyFile() []byte {
 	return p.bytes("/Root " + ref(root))
 }
 
-// hiddenFile has two metadata entries, XMP, page PieceInfo, a layer turned off by default, invisible text, a
+// hiddenFile (contract/openapi.yaml removeHidden) has two metadata entries, XMP, page PieceInfo, a layer turned off by default, invisible text, a
 // text annotation (a comment), a link and a page thumbnail.
 func hiddenFile() []byte {
 	p := newPDF()
@@ -68,27 +68,41 @@ func cleanCases() (caseFile, caseFile) {
 	}
 	field := obj{"name": "amount", "type": "text", "value": "1", "page": 1, "box": box(300, 72, 400, 92)}
 	var san []obj
-	san = append(san, obj{"note": "everything by default", "input": input(risky),
+	san = append(san, obj{
+		"note": "everything by default", "input": input(risky),
 		"removed": removed("actions", 2, "embedded", 2, "scripts", 5),
-		"file": obj{"pages": []obj{shown(612, 792, 0, "Risky")}, "fields": []obj{field},
-			"links": []obj{link(700, 720, nil), link(672, 692, nil), link(642, 662, obj{"target": 1})}}})
-	san = append(san, obj{"note": "scripts only", "input": input(risky), "params": obj{"remove": []string{"scripts"}},
+		"file": obj{
+			"pages": []obj{shown(612, 792, 0, "Risky")}, "fields": []obj{field},
+			"links": []obj{link(700, 720, nil), link(672, 692, nil), link(642, 662, obj{"target": 1})},
+		},
+	})
+	san = append(san, obj{
+		"note": "scripts only", "input": input(risky), "params": obj{"remove": []string{"scripts"}},
 		"removed": removed("scripts", 5),
-		"file": obj{"pages": []obj{shown(612, 792, 0, "Risky")}, "fields": []obj{field},
+		"file": obj{
+			"pages": []obj{shown(612, 792, 0, "Risky")}, "fields": []obj{field},
 			"links":       []obj{link(700, 720, obj{"uri": "https://example.org/"}), link(672, 692, obj{"file": "calc.exe"}), link(642, 662, obj{"target": 1})},
-			"attachments": []obj{{"name": "p.bin", "size": 7, "page": 1}, {"name": "a.txt", "size": 7}}}})
+			"attachments": []obj{{"name": "p.bin", "size": 7, "page": 1}, {"name": "a.txt", "size": 7}},
+		},
+	})
 	san = append(san, obj{"note": "not a PDF", "input": input([]byte("x")), "problems": []string{"not_pdf"}})
 
 	hidden := hiddenFile()
 	keptLink := []obj{link(700, 720, obj{"uri": "https://example.org/"})}
 	var hid []obj
-	hid = append(hid, obj{"note": "the default kinds keep the OCR text", "input": input(hidden),
+	hid = append(hid, obj{
+		"note": "the default kinds keep the OCR text", "input": input(hidden),
 		"removed": removed("comments", 1, "hidden_layers", 1, "metadata", 4, "thumbnails", 1),
-		"file":    obj{"pages": []obj{shown(612, 792, 0, "Visible\nOCR text")}, "links": keptLink}})
-	hid = append(hid, obj{"note": "invisible text only", "input": input(hidden), "params": obj{"remove": []string{"invisible_text"}},
+		"file":    obj{"pages": []obj{shown(612, 792, 0, "Visible\nOCR text")}, "links": keptLink},
+	})
+	hid = append(hid, obj{
+		"note": "invisible text only", "input": input(hidden), "params": obj{"remove": []string{"invisible_text"}},
 		"removed": removed("invisible_text", 1),
-		"file": obj{"pages": []obj{shown(612, 792, 0, "Visible\nHidden layer")}, "links": keptLink,
-			"metadata": obj{"title": "Draft", "author": "Ann", "xmp": true}}})
+		"file": obj{
+			"pages": []obj{shown(612, 792, 0, "Visible\nHidden layer")}, "links": keptLink,
+			"metadata": obj{"title": "Draft", "author": "Ann", "xmp": true},
+		},
+	})
 	hid = append(hid, obj{"note": "a wrong password", "input": inputPW(rc4File("user", "owner"), "x"), "problems": []string{"password"}})
 	return caseFile{Operation: "sanitize", Cases: san}, caseFile{Operation: "removeHidden", Cases: hid}
 }

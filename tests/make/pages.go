@@ -2,7 +2,7 @@ package main
 
 import "fmt"
 
-// sourceA has three Letter pages with the text "Page A1" to "Page A3"; sourceB one A4 page turned 90 degrees
+// sourceA (contract/openapi.yaml editPages) has three Letter pages with the text "Page A1" to "Page A3"; sourceB one A4 page turned 90 degrees
 // with "Page B1".
 func sourceA() []byte {
 	p := newPDF()

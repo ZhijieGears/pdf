@@ -291,7 +291,7 @@ func eachOp(content []byte, f func(op string, args []tok) bool) {
 	})
 }
 
-// eachOpSpan calls f with every operator, its operands and the bytes they were read from; an inline image comes
+// eachOpSpan calls f with every operator, its operands and the bytes they were read from (ISO 32000-1 7.8.2); an inline image comes
 // as one operator BI whose bytes run to its EI.
 func eachOpSpan(content []byte, f func(op string, args []tok, span []byte)) {
 	l := &lexer{b: content}
