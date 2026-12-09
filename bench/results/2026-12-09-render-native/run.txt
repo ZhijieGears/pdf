@@ -1,0 +1,12 @@
+date: 2026-12-09T21:48:48+01:00
+commit: d4ce4ca
+power profile: performance
+cpu: 12th Gen Intel(R) Core(TM) i5-12450H
+kernel: 7.0.0-42-generic
+rustc: rustc 1.99.1 (58cf8f9c3 2026-10-13)
+python: 3.15.0 5.15.2 159.0.8149.0@sourcebuild-toolchained
+inputs: python3 -I bench/render-native/inputs.py tests/cases IN <40 files of qpdf 12.4.3 qpdf/qtest/qpdf/*.pdf of 20 kB to 2000 kB, the first 40 by name> (inputs.sha256)
+hayro: CARGO_TARGET_DIR=... cargo build --release in bench/render-native/hayro; hayro-native IN OUT DPI 9
+pdfium: uv run --no-project --with pypdfium2==5.15.2 python -I bench/render-native/pdfium.py IN OUT DPI 9
+compare: uv run --no-project --with numpy==2.3.5 python -I bench/render-native/compare.py HAYRO_OUT PDFIUM_OUT hayro-DPI.jsonl pdfium-DPI.jsonl > compare-DPI.jsonl
+each in systemd-run --user --scope --slice=heavy.slice, the machine not idle (other sessions running): rough

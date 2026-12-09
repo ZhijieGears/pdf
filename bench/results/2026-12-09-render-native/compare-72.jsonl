@@ -1,0 +1,130 @@
+{"file": "addFields-0.pdf", "page": 1, "hayro_ns": 649612, "pdfium_ns": 906307, "mean_abs": 0.023, "over_64": 0.00012}
+{"file": "addFields-0.pdf", "page": 2, "hayro_ns": 244266, "pdfium_ns": 479635, "mean_abs": 0.025, "over_64": 0.00013}
+{"file": "addFields-0.pdf", "page": 3, "hayro_ns": 270382, "pdfium_ns": 353621, "mean_abs": 0.026, "over_64": 0.00014}
+{"file": "addFields-1.pdf", "page": 1, "hayro_ns": 220312, "pdfium_ns": 428633, "mean_abs": 0.008, "over_64": 0.0}
+{"file": "addFields-2.pdf", "page": 1, "hayro_ns": 247006, "pdfium_ns": 368709, "mean_abs": 0.227, "over_64": 0.00091}
+{"file": "annotate-3.pdf", "page": 1, "hayro_ns": 194611, "pdfium_ns": 1145254, "mean_abs": 0.941, "over_64": 0.01009}
+{"file": "annotate-3.pdf", "page": 2, "hayro_ns": 153486, "pdfium_ns": 395753, "mean_abs": 0.078, "over_64": 0.00061}
+{"file": "annotate-3.pdf", "page": 3, "hayro_ns": 182830, "pdfium_ns": 366760, "mean_abs": 0.0, "over_64": 0.0}
+{"file": "annotate-5.pdf", "page": 1, "hayro_ns": 183640, "pdfium_ns": 341850, "mean_abs": 0.0, "over_64": 0.0}
+{"file": "checkPdfA-0.pdf", "page": 1, "hayro_ns": 186266, "pdfium_ns": 879688, "mean_abs": 0.0, "over_64": 0.0}
+{"file": "checkPdfA-1.pdf", "page": 1, "hayro_ns": 225532, "pdfium_ns": 338500, "mean_abs": 0.012, "over_64": 6e-05}
+{"file": "checkPdfA-5.pdf", "page": 1, "hayro_ns": 186323, "pdfium_ns": 331159, "mean_abs": 0.0, "over_64": 0.0}
+{"file": "checkPdfA-7.pdf", "page": 1, "hayro_ns": 279266, "pdfium_ns": 374001, "mean_abs": 0.018, "over_64": 0.0001}
+{"file": "decrypt-2.pdf", "page": 1, "hayro_ns": 181918, "pdfium_ns": 356728, "mean_abs": 0.0, "over_64": 0.0}
+{"file": "extra-appearances-1-rotated.pdf", "page": 1, "hayro_ns": 1581335, "pdfium_ns": 782107, "mean_abs": 0.511, "over_64": 0.00172}
+{"file": "extra-appearances-1.pdf", "page": 1, "hayro_ns": 1586949, "pdfium_ns": 719409, "mean_abs": 0.65, "over_64": 0.00204}
+{"file": "extra-appearances-11.pdf", "page": 1, "hayro_ns": 1530106, "pdfium_ns": 1113751, "mean_abs": 0.691, "over_64": 0.00236}
+{"file": "extra-appearances-12.pdf", "page": 1, "hayro_ns": 1624302, "pdfium_ns": 677062, "mean_abs": 0.69, "over_64": 0.00236}
+{"file": "extra-appearances-2.pdf", "page": 1, "hayro_ns": 1591887, "pdfium_ns": 1257111, "mean_abs": 0.65, "over_64": 0.00204}
+{"file": "extra-appearances-a-more.pdf", "page": 1, "hayro_ns": 1466338, "pdfium_ns": 1135110, "mean_abs": 0.489, "over_64": 0.00128}
+{"file": "extra-appearances-a-more2.pdf", "page": 1, "hayro_ns": 1680898, "pdfium_ns": 670289, "mean_abs": 0.485, "over_64": 0.00125}
+{"file": "extra-appearances-a-more3.pdf", "page": 1, "hayro_ns": 1547962, "pdfium_ns": 687196, "mean_abs": 0.487, "over_64": 0.00126}
+{"file": "extra-appearances-a.pdf", "page": 1, "hayro_ns": 1555258, "pdfium_ns": 1218546, "mean_abs": 0.488, "over_64": 0.00128}
+{"file": "extra-appearances-b.pdf", "page": 1, "hayro_ns": 1596538, "pdfium_ns": 698121, "mean_abs": 0.705, "over_64": 0.00246}
+{"file": "extra-appearances-quack.pdf", "page": 1, "hayro_ns": 1530344, "pdfium_ns": 719308, "mean_abs": 0.663, "over_64": 0.00219}
+{"file": "extra-big-ostream.pdf", "page": 1, "hayro_ns": 251516, "pdfium_ns": 481456, "mean_abs": 0.03, "over_64": 8e-05}
+{"file": "extra-button-set-broken-out.pdf", "page": 1, "hayro_ns": 1254500, "pdfium_ns": 637945, "mean_abs": 0.376, "over_64": 0.00067}
+{"file": "extra-button-set-broken.pdf", "page": 1, "hayro_ns": 1046156, "pdfium_ns": 639895, "mean_abs": 0.356, "over_64": 0.00055}
+{"file": "extra-button-set-out.pdf", "page": 1, "hayro_ns": 1054108, "pdfium_ns": 574411, "mean_abs": 0.376, "over_64": 0.00067}
+{"file": "extra-button-set.pdf", "page": 1, "hayro_ns": 1038679, "pdfium_ns": 1276678, "mean_abs": 0.376, "over_64": 0.00066}
+{"file": "extra-damaged-stream.pdf", "page": 1, "hayro_ns": 258999, "pdfium_ns": 919815, "mean_abs": 0.03, "over_64": 8e-05}
+{"file": "extra-deterministic-id-in.pdf", "page": 1, "hayro_ns": 522421, "pdfium_ns": 420457, "mean_abs": 0.321, "over_64": 0.00139}
+{"file": "extra-deterministic-id-in.pdf", "page": 2, "hayro_ns": 689639, "pdfium_ns": 404065, "mean_abs": 0.266, "over_64": 0.00099}
+{"file": "extra-deterministic-id-in.pdf", "page": 3, "hayro_ns": 5142357, "pdfium_ns": 3022026, "mean_abs": 2.49, "over_64": 0.00846}
+{"file": "extra-deterministic-id-in.pdf", "page": 4, "hayro_ns": 1548422, "pdfium_ns": 1392615, "mean_abs": 1.402, "over_64": 0.00561}
+{"file": "extra-digitally-signed.pdf", "page": 1, "hayro_ns": 1051230, "pdfium_ns": 664563, "mean_abs": 0.385, "over_64": 0.00203}
+{"file": "extra-enc-XI-attachments-base.pdf", "page": 1, "hayro_ns": 245018, "pdfium_ns": 337626, "mean_abs": 0.038, "over_64": 0.00011}
+{"file": "extra-enc-XI-attachments-base.pdf", "page": 2, "hayro_ns": 227895, "pdfium_ns": 335873, "mean_abs": 0.031, "over_64": 8e-05}
+{"file": "extra-enc-XI-attachments-base.pdf", "page": 3, "hayro_ns": 227305, "pdfium_ns": 471313, "mean_abs": 0.032, "over_64": 8e-05}
+{"file": "extra-enc-XI-attachments-base.pdf", "page": 4, "hayro_ns": 229429, "pdfium_ns": 761205, "mean_abs": 0.039, "over_64": 0.00012}
+{"file": "extra-encrypted-with-images.pdf", "page": 1, "hayro_ns": 1605728, "pdfium_ns": 2153245, "mean_abs": 0.864, "over_64": 0.00573}
+{"file": "extra-encrypted-with-images.pdf", "page": 2, "hayro_ns": 386655, "pdfium_ns": 1113668, "mean_abs": 0.393, "over_64": 0.00201}
+{"file": "extra-fax-decode-parms.pdf", "page": 1, "hayro_ns": 288583, "pdfium_ns": 854623, "mean_abs": 0.029, "over_64": 0.00016}
+{"file": "extra-fax-decode-parms.pdf", "page": 2, "hayro_ns": 47771, "pdfium_ns": 127809, "mean_abs": 0.004, "over_64": 0.0}
+{"file": "extra-fax-decode-parms.pdf", "page": 3, "hayro_ns": 31872, "pdfium_ns": 41375, "size": [[150, 95], [151, 96]], "mean_abs": 0.699, "over_64": 0.00484}
+{"file": "extra-fax-decode-parms.pdf", "page": 4, "hayro_ns": 382066, "pdfium_ns": 119662, "size": [[162, 172], [163, 173]], "mean_abs": 6.551, "over_64": 0.04457}
+{"file": "extra-field-types.pdf", "page": 1, "hayro_ns": 1187078, "pdfium_ns": 612378, "mean_abs": 0.376, "over_64": 0.00066}
+{"file": "extra-fields-pages-out.pdf", "page": 1, "hayro_ns": 1209615, "pdfium_ns": 1497437, "mean_abs": 0.919, "over_64": 0.0052}
+{"file": "extra-fields-pages-out.pdf", "page": 2, "hayro_ns": 1674842, "pdfium_ns": 1457260, "mean_abs": 0.65, "over_64": 0.00204}
+{"file": "extra-fields-split-2.pdf", "page": 1, "hayro_ns": 1620251, "pdfium_ns": 676012, "mean_abs": 0.65, "over_64": 0.00204}
+{"file": "extra-fields-two-pages.pdf", "page": 1, "hayro_ns": 1195341, "pdfium_ns": 812492, "mean_abs": 0.919, "over_64": 0.0052}
+{"file": "extra-fields-two-pages.pdf", "page": 2, "hayro_ns": 1879948, "pdfium_ns": 726570, "mean_abs": 0.65, "over_64": 0.00204}
+{"file": "extra-form-bad-fields-array.pdf", "page": 1, "hayro_ns": 856092, "pdfium_ns": 502495, "size": [[611, 791], [612, 792]], "mean_abs": 0.337, "over_64": 0.00076}
+{"file": "extra-form-bad-fields-array.pdf", "page": 2, "hayro_ns": 419994, "pdfium_ns": 499971, "size": [[611, 791], [612, 792]], "mean_abs": 0.181, "over_64": 0.00036}
+{"file": "extra-form-bad-fields-array.pdf", "page": 3, "hayro_ns": 673105, "pdfium_ns": 466403, "size": [[611, 791], [612, 792]], "mean_abs": 0.195, "over_64": 0.0003}
+{"file": "extra-form-document-defaults.pdf", "page": 1, "hayro_ns": 888581, "pdfium_ns": 1042761, "size": [[611, 791], [612, 792]], "mean_abs": 0.337, "over_64": 0.00076}
+{"file": "extra-form-document-defaults.pdf", "page": 2, "hayro_ns": 426798, "pdfium_ns": 389862, "size": [[611, 791], [612, 792]], "mean_abs": 0.181, "over_64": 0.00036}
+{"file": "extra-form-document-defaults.pdf", "page": 3, "hayro_ns": 648278, "pdfium_ns": 423121, "size": [[611, 791], [612, 792]], "mean_abs": 0.195, "over_64": 0.0003}
+{"file": "extra-form-empty-from-odt.pdf", "page": 1, "hayro_ns": 908151, "pdfium_ns": 966881, "size": [[611, 791], [612, 792]], "mean_abs": 0.337, "over_64": 0.00076}
+{"file": "extra-form-empty-from-odt.pdf", "page": 2, "hayro_ns": 423105, "pdfium_ns": 1092119, "size": [[611, 791], [612, 792]], "mean_abs": 0.181, "over_64": 0.00036}
+{"file": "extra-form-empty-from-odt.pdf", "page": 3, "hayro_ns": 692998, "pdfium_ns": 512980, "size": [[611, 791], [612, 792]], "mean_abs": 0.195, "over_64": 0.0003}
+{"file": "extra-form-errors.pdf", "page": 1, "hayro_ns": 896964, "pdfium_ns": 552390, "size": [[611, 791], [612, 792]], "mean_abs": 0.337, "over_64": 0.00076}
+{"file": "extra-form-errors.pdf", "page": 2, "hayro_ns": 413412, "pdfium_ns": 771386, "size": [[611, 791], [612, 792]], "mean_abs": 0.181, "over_64": 0.00036}
+{"file": "extra-form-errors.pdf", "page": 3, "hayro_ns": 829403, "pdfium_ns": 884319, "size": [[611, 791], [612, 792]], "mean_abs": 0.195, "over_64": 0.0003}
+{"file": "extra-form-filled-by-acrobat-out.pdf", "page": 1, "hayro_ns": 1100859, "pdfium_ns": 1130359, "size": [[611, 791], [612, 792]], "mean_abs": 0.343, "over_64": 0.00073}
+{"file": "extra-form-filled-by-acrobat-out.pdf", "page": 2, "hayro_ns": 404718, "pdfium_ns": 708150, "size": [[611, 791], [612, 792]], "mean_abs": 0.181, "over_64": 0.00036}
+{"file": "extra-form-filled-by-acrobat-out.pdf", "page": 3, "hayro_ns": 900747, "pdfium_ns": 897086, "size": [[611, 791], [612, 792]], "mean_abs": 0.261, "over_64": 0.00078}
+{"file": "extra-form-filled-by-acrobat.pdf", "page": 1, "hayro_ns": 1146559, "pdfium_ns": 468220, "size": [[611, 791], [612, 792]], "mean_abs": 0.401, "over_64": 0.0012}
+{"file": "extra-form-filled-by-acrobat.pdf", "page": 2, "hayro_ns": 427491, "pdfium_ns": 844037, "size": [[611, 791], [612, 792]], "mean_abs": 0.181, "over_64": 0.00036}
+{"file": "extra-form-filled-by-acrobat.pdf", "page": 3, "hayro_ns": 1098329, "pdfium_ns": 425307, "size": [[611, 791], [612, 792]], "mean_abs": 0.263, "over_64": 0.00076}
+{"file": "extra-form-filled-with-atril.pdf", "page": 1, "hayro_ns": 919952, "pdfium_ns": 495741, "size": [[611, 791], [612, 792]], "mean_abs": 0.351, "over_64": 0.00083}
+{"file": "extra-form-filled-with-atril.pdf", "page": 2, "hayro_ns": 443850, "pdfium_ns": 439919, "size": [[611, 791], [612, 792]], "mean_abs": 0.181, "over_64": 0.00036}
+{"file": "extra-form-filled-with-atril.pdf", "page": 3, "hayro_ns": 664742, "pdfium_ns": 435826, "size": [[611, 791], [612, 792]], "mean_abs": 0.195, "over_64": 0.0003}
+{"file": "extra-form-mod1.pdf", "page": 1, "hayro_ns": 896933, "pdfium_ns": 1127783, "size": [[611, 791], [612, 792]], "mean_abs": 0.337, "over_64": 0.00076}
+{"file": "extra-form-mod1.pdf", "page": 2, "hayro_ns": 409415, "pdfium_ns": 387222, "size": [[611, 791], [612, 792]], "mean_abs": 0.181, "over_64": 0.00036}
+{"file": "extra-form-mod1.pdf", "page": 3, "hayro_ns": 1062191, "pdfium_ns": 414809, "size": [[611, 791], [612, 792]], "mean_abs": 0.195, "over_64": 0.0003}
+{"file": "extra-form-xobjects-out.pdf", "page": 1, "hayro_ns": 307507, "pdfium_ns": 444625, "mean_abs": 0.036, "over_64": 0.00023}
+{"file": "extra-form-xobjects-out.pdf", "page": 2, "hayro_ns": 334332, "pdfium_ns": 446083, "mean_abs": 0.06, "over_64": 0.00039}
+{"file": "extra-form-xobjects-out.pdf", "page": 3, "hayro_ns": 301072, "pdfium_ns": 401516, "mean_abs": 0.04, "over_64": 0.00028}
+{"file": "extra-form-xobjects-out.pdf", "page": 4, "hayro_ns": 292832, "pdfium_ns": 390797, "mean_abs": 0.037, "over_64": 0.00023}
+{"file": "extra-fx-overlay-56.pdf", "page": 1, "hayro_ns": 506444, "pdfium_ns": 520572, "mean_abs": 0.077, "over_64": 0.0005}
+{"file": "extra-fx-overlay-56.pdf", "page": 2, "hayro_ns": 464266, "pdfium_ns": 749300, "mean_abs": 0.12, "over_64": 0.00079}
+{"file": "extra-fx-overlay-56.pdf", "page": 3, "hayro_ns": 518422, "pdfium_ns": 770006, "mean_abs": 0.153, "over_64": 0.00104}
+{"file": "extra-fx-overlay-56.pdf", "page": 4, "hayro_ns": 511301, "pdfium_ns": 831569, "mean_abs": 0.149, "over_64": 0.00092}
+{"file": "extra-fx-overlay-57.pdf", "page": 1, "hayro_ns": 398179, "pdfium_ns": 510943, "mean_abs": 0.077, "over_64": 0.0005}
+{"file": "extra-fx-overlay-57.pdf", "page": 2, "hayro_ns": 475274, "pdfium_ns": 756974, "mean_abs": 0.35, "over_64": 0.00328}
+{"file": "extra-fx-overlay-57.pdf", "page": 3, "hayro_ns": 550195, "pdfium_ns": 998012, "mean_abs": 0.175, "over_64": 0.0012}
+{"file": "extra-fx-overlay-57.pdf", "page": 4, "hayro_ns": 480509, "pdfium_ns": 683080, "mean_abs": 0.195, "over_64": 0.00033}
+{"file": "extra-fx-overlay-58.pdf", "page": 1, "hayro_ns": 395870, "pdfium_ns": 548210, "mean_abs": 0.077, "over_64": 0.0005}
+{"file": "extra-fx-overlay-58.pdf", "page": 2, "hayro_ns": 465186, "pdfium_ns": 740769, "mean_abs": 0.109, "over_64": 0.00081}
+{"file": "extra-fx-overlay-58.pdf", "page": 3, "hayro_ns": 546895, "pdfium_ns": 958625, "mean_abs": 0.153, "over_64": 0.00104}
+{"file": "extra-fx-overlay-58.pdf", "page": 4, "hayro_ns": 509746, "pdfium_ns": 625336, "mean_abs": 0.149, "over_64": 0.00092}
+{"file": "extractImages-0.pdf", "page": 1, "hayro_ns": 250639, "pdfium_ns": 476955, "mean_abs": 0.351, "over_64": 0.0}
+{"file": "extractTables-0.pdf", "page": 1, "hayro_ns": 323974, "pdfium_ns": 857408, "mean_abs": 0.345, "over_64": 0.00145}
+{"file": "extractTables-0.pdf", "page": 2, "hayro_ns": 236168, "pdfium_ns": 725793, "mean_abs": 0.037, "over_64": 0.00021}
+{"file": "extractText-0.pdf", "page": 1, "hayro_ns": 228619, "pdfium_ns": 332741, "mean_abs": 0.032, "over_64": 0.00014}
+{"file": "extractText-10.pdf", "page": 1, "hayro_ns": 201105, "pdfium_ns": 336520, "mean_abs": 0.0, "over_64": 0.0}
+{"file": "extractText-11.pdf", "page": 1, "hayro_ns": 201302, "pdfium_ns": 869684, "mean_abs": 0.0, "over_64": 0.0}
+{"file": "extractText-12.pdf", "page": 1, "hayro_ns": 221388, "pdfium_ns": 319990, "mean_abs": 0.023, "over_64": 0.00011}
+{"file": "extractText-13.pdf", "page": 1, "hayro_ns": 209566, "pdfium_ns": 865126, "mean_abs": 0.011, "over_64": 6e-05}
+{"file": "extractText-14.pdf", "page": 1, "hayro_ns": 208383, "pdfium_ns": 406699, "mean_abs": 0.012, "over_64": 3e-05}
+{"file": "extractText-14.pdf", "page": 2, "hayro_ns": 212469, "pdfium_ns": 875969, "mean_abs": 0.014, "over_64": 9e-05}
+{"file": "extractText-4.pdf", "page": 1, "hayro_ns": 271395, "pdfium_ns": 364803, "mean_abs": 0.066, "over_64": 0.00048}
+{"file": "extractText-5.pdf", "page": 1, "hayro_ns": 205396, "pdfium_ns": 1023987, "mean_abs": 0.084, "over_64": 0.00041}
+{"file": "extractText-6.pdf", "page": 1, "hayro_ns": 572191, "pdfium_ns": 330066, "mean_abs": 0.053, "over_64": 0.00032}
+{"file": "extractText-7.pdf", "page": 1, "hayro_ns": 619721, "pdfium_ns": 423601, "mean_abs": 0.053, "over_64": 0.00032}
+{"file": "extractText-8.pdf", "page": 1, "hayro_ns": 172628, "pdfium_ns": 323353, "mean_abs": 0.09, "over_64": 0.00044}
+{"file": "extractText-9.pdf", "page": 1, "hayro_ns": 180517, "pdfium_ns": 346146, "mean_abs": 0.026, "over_64": 0.00014}
+{"file": "optimize-0.pdf", "page": 1, "hayro_ns": 496172, "pdfium_ns": 713575, "mean_abs": 0.027, "over_64": 8e-05}
+{"file": "optimize-0.pdf", "page": 2, "hayro_ns": 196081, "pdfium_ns": 348003, "mean_abs": 0.013, "over_64": 6e-05}
+{"file": "optimize-2.pdf", "page": 1, "hayro_ns": 189367, "pdfium_ns": 340027, "mean_abs": 0.012, "over_64": 3e-05}
+{"file": "optimize-2.pdf", "page": 2, "hayro_ns": 241545, "pdfium_ns": 345692, "mean_abs": 0.009, "over_64": 4e-05}
+{"file": "optimize-2.pdf", "page": 3, "hayro_ns": 263827, "pdfium_ns": 329780, "mean_abs": 0.037, "over_64": 0.0002}
+{"file": "optimize-2.pdf", "page": 4, "hayro_ns": 201040, "pdfium_ns": 347086, "mean_abs": 0.007, "over_64": 3e-05}
+{"file": "optimize-3.pdf", "page": 1, "hayro_ns": 158607, "pdfium_ns": 327079, "mean_abs": 0.0, "over_64": 0.0}
+{"file": "optimize-3.pdf", "page": 2, "hayro_ns": 151489, "pdfium_ns": 333615, "mean_abs": 0.0, "over_64": 0.0}
+{"file": "readStructure-0.pdf", "page": 1, "hayro_ns": 169623, "pdfium_ns": 342725, "mean_abs": 0.421, "over_64": 0.00165}
+{"file": "readStructure-0.pdf", "page": 2, "hayro_ns": 119756, "pdfium_ns": 251045, "mean_abs": 0.0, "over_64": 0.0}
+{"file": "readStructure-0.pdf", "page": 3, "hayro_ns": 198190, "pdfium_ns": 362791, "mean_abs": 0.0, "over_64": 0.0}
+{"file": "readStructure-1.pdf", "page": 1, "hayro_ns": 154290, "pdfium_ns": 368853, "mean_abs": 0.0, "over_64": 0.0}
+{"file": "removeHidden-0.pdf", "page": 1, "hayro_ns": 207322, "pdfium_ns": 389834, "mean_abs": 0.119, "over_64": 0.00078}
+{"file": "render-0.pdf", "page": 1, "hayro_ns": 157835, "pdfium_ns": 374298, "mean_abs": 0.0, "over_64": 0.0}
+{"file": "render-0.pdf", "page": 2, "hayro_ns": 191772, "pdfium_ns": 353477, "mean_abs": 0.0, "over_64": 0.0}
+{"file": "repair-0.pdf", "page": 1, "hayro_ns": 207990, "pdfium_ns": 388678, "mean_abs": 0.038, "over_64": 0.00018}
+{"file": "repair-1.pdf", "page": 1, "hayro_ns": 203817, "pdfium_ns": 345336, "mean_abs": 0.038, "over_64": 0.00018}
+{"file": "repair-3.pdf", "page": 1, "hayro_ns": 223130, "pdfium_ns": 356250, "mean_abs": 0.038, "over_64": 0.00018}
+{"file": "repair-5.pdf", "page": 1, "hayro_ns": 211153, "pdfium_ns": 331267, "mean_abs": 0.038, "over_64": 0.00018}
+{"file": "sanitize-0.pdf", "page": 1, "hayro_ns": 195584, "pdfium_ns": 337338, "mean_abs": 0.021, "over_64": 0.00014}
+{"file": "sanitize-1.pdf", "page": 1, "hayro_ns": 191884, "pdfium_ns": 335306, "mean_abs": 0.021, "over_64": 0.00014}
+{"pages_both": 129, "only_hayro": [["extra-bad-content.pdf", 1], ["extra-bad-content.pdf", 2], ["repair-2.pdf", 1], ["repair-4.pdf", 1]], "only_pdfium": [], "size_differs": 26, "not_compared": 0, "mean_abs_median": 0.149, "mean_abs_max": 6.551, "over_64_median": 0.00036, "pages_over_64_above_1pct": 2, "time_ratio_hayro_over_pdfium_median": 0.703, "time_ratio_geomean": 0.787}
