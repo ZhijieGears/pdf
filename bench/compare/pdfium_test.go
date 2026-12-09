@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"io"
 	"maps"
 	"net/http"
@@ -17,6 +18,7 @@ import (
 
 	gearkit "github.com/ZhijieGears/gearkit/go"
 	"github.com/klippa-app/go-pdfium"
+	"github.com/klippa-app/go-pdfium/enums"
 	"github.com/klippa-app/go-pdfium/requests"
 	"github.com/klippa-app/go-pdfium/webassembly"
 
@@ -237,4 +239,91 @@ func abs(f float64) float64 {
 		return -f
 	}
 	return f
+}
+
+// TestPdfiumReadsTheStructureCases compares the page count and the displayed page sizes of the readStructure
+// cases with PDFium's.
+func TestPdfiumReadsTheStructureCases(t *testing.T) {
+	p := pdfiumInstance(t)
+	compared := 0
+	for _, c := range caseFile(t, "readStructure") {
+		note, _ := c["note"].(string)
+		if _, problem := c["problems"]; problem {
+			continue
+		}
+		file, pw := fileOf(t, c["input"])
+		pages, ok := readWithPdfium(t, p, file, pw)
+		want, _ := c["pages"].([]any)
+		if !ok || len(pages) != len(want) {
+			t.Errorf("%s: PDFium finds %d pages (opened %t), the case %d", note, len(pages), ok, len(want))
+			continue
+		}
+		for i, pg := range want {
+			pm, _ := pg.(map[string]any)
+			w, _ := pm["width"].(json.Number).Float64()
+			h, _ := pm["height"].(json.Number).Float64()
+			if abs(pages[i].width-w) > 0.01 || abs(pages[i].height-h) > 0.01 {
+				t.Errorf("%s page %d: PDFium %.2f x %.2f, the case %.2f x %.2f", note, i+1, pages[i].width, pages[i].height, w, h)
+			}
+		}
+		compared++
+	}
+	t.Logf("PDFium agrees on %d structure cases", compared)
+}
+
+// TestPdfiumFindsTheImages compares the boxes of the images painted directly on the page (PDFium lists images
+// inside form XObjects under the form object, so those are left out) with the extractImages cases.
+func TestPdfiumFindsTheImages(t *testing.T) {
+	p := pdfiumInstance(t)
+	for _, c := range caseFile(t, "extractImages") {
+		note, _ := c["note"].(string)
+		if _, problem := c["problems"]; problem {
+			continue
+		}
+		file, _ := fileOf(t, c["input"])
+		doc, err := p.OpenDocument(&requests.OpenDocument{File: &file})
+		if err != nil {
+			t.Fatalf("%s: %v", note, err)
+		}
+		page := requests.Page{ByIndex: &requests.PageByIndex{Document: doc.Document, Index: 0}}
+		size, err := p.GetPageSize(&requests.GetPageSize{Page: page})
+		if err != nil {
+			t.Fatal(err)
+		}
+		count, err := p.FPDFPage_CountObjects(&requests.FPDFPage_CountObjects{Page: page})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for i := range count.Count {
+			o, err := p.FPDFPage_GetObject(&requests.FPDFPage_GetObject{Page: page, Index: i})
+			if err != nil {
+				t.Fatal(err)
+			}
+			typ, err := p.FPDFPageObj_GetType(&requests.FPDFPageObj_GetType{PageObject: o.PageObject})
+			if err != nil || typ.Type != enums.FPDF_PAGEOBJ_IMAGE {
+				continue
+			}
+			b, err := p.FPDFPageObj_GetBounds(&requests.FPDFPageObj_GetBounds{PageObject: o.PageObject})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = append(got, fmt.Sprintf("%.1f %.1f %.1f %.1f", b.Left, size.Height-float64(b.Top), b.Right, size.Height-float64(b.Bottom)))
+		}
+		var want []string
+		ims, _ := c["images"].([]any)
+		for _, im := range ims {
+			m, _ := im.(map[string]any)
+			if m["name"] == "Inner" {
+				continue
+			}
+			bx, _ := m["box"].(map[string]any)
+			f := func(k string) float64 { v, _ := bx[k].(json.Number).Float64(); return v }
+			want = append(want, fmt.Sprintf("%.1f %.1f %.1f %.1f", f("x0"), f("y0"), f("x1"), f("y1")))
+		}
+		if strings.Join(got, "; ") != strings.Join(want, "; ") {
+			t.Errorf("%s: PDFium finds images at %v, the case %v", note, got, want)
+		}
+		_, _ = p.FPDF_CloseDocument(&requests.FPDF_CloseDocument{Document: doc.Document})
+	}
 }
