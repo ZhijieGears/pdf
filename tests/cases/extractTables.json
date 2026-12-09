@@ -1,0 +1,186 @@
+{
+ "operation": "extractTables",
+ "cases": [
+  {
+   "document": {
+    "elements": [
+     {
+      "children": [
+       {
+        "box": {
+         "tolerance": 0.00001,
+         "x0": 72,
+         "x1": 522,
+         "y0": 92,
+         "y1": 164
+        },
+        "children": [
+         {
+          "children": [
+           {
+            "box": {
+             "tolerance": 0.00001,
+             "x0": 72,
+             "x1": 372,
+             "y0": 92,
+             "y1": 116
+            },
+            "col_span": 2,
+            "text": "Item",
+            "type": "cell"
+           },
+           {
+            "box": {
+             "tolerance": 0.00001,
+             "x0": 372,
+             "x1": 522,
+             "y0": 92,
+             "y1": 116
+            },
+            "text": "Amount",
+            "type": "cell"
+           }
+          ],
+          "type": "row"
+         },
+         {
+          "children": [
+           {
+            "box": {
+             "tolerance": 0.00001,
+             "x0": 72,
+             "x1": 222,
+             "y0": 116,
+             "y1": 140
+            },
+            "text": "Pen",
+            "type": "cell"
+           },
+           {
+            "box": {
+             "tolerance": 0.00001,
+             "x0": 222,
+             "x1": 372,
+             "y0": 116,
+             "y1": 140
+            },
+            "text": "Blue",
+            "type": "cell"
+           },
+           {
+            "box": {
+             "tolerance": 0.00001,
+             "x0": 372,
+             "x1": 522,
+             "y0": 116,
+             "y1": 140
+            },
+            "text": "1.50",
+            "type": "cell"
+           }
+          ],
+          "type": "row"
+         },
+         {
+          "children": [
+           {
+            "box": {
+             "tolerance": 0.00001,
+             "x0": 72,
+             "x1": 222,
+             "y0": 140,
+             "y1": 164
+            },
+            "text": "Ink",
+            "type": "cell"
+           },
+           {
+            "box": {
+             "tolerance": 0.00001,
+             "x0": 222,
+             "x1": 372,
+             "y0": 140,
+             "y1": 164
+            },
+            "text": "Black",
+            "type": "cell"
+           },
+           {
+            "box": {
+             "tolerance": 0.00001,
+             "x0": 372,
+             "x1": 522,
+             "y0": 140,
+             "y1": 164
+            },
+            "text": "3.00",
+            "type": "cell"
+           }
+          ],
+          "type": "row"
+         }
+        ],
+        "id": "tables/1",
+        "page": 1,
+        "type": "table"
+       }
+      ],
+      "id": "pages/1",
+      "page": 1,
+      "type": "group"
+     }
+    ],
+    "pages": [
+     {
+      "height": 792,
+      "width": 612
+     },
+     {
+      "height": 792,
+      "width": 612
+     }
+    ],
+    "unit": "pt"
+   },
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFIgNCAwIFJdIC9Db3VudCAyID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA1IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4gPj4gPj4gL0NvbnRlbnRzIDYgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAgL0xlbmd0aCA0NDkgPj4Kc3RyZWFtCjAuNSB3IDcyIDYyOCA0NTAgNzIgcmUgUyA3MiA2NzUuNzUgNDUwIDAuNSByZSBmIDcyIDY1MiBtIDUyMiA2NTIgbCBTIDIyMiA2MjggbSAyMjIgNjc2IGwgUyAzNzIgNjI4IG0gMzcyIDcwMCBsIFMKQlQgL0YxIDEwIFRmIDgwIDY4NCBUZCAoSXRlbSkgVGogRVQKQlQgL0YxIDEwIFRmIDM4MCA2ODQgVGQgKEFtb3VudCkgVGogRVQKQlQgL0YxIDEwIFRmIDgwIDY2MCBUZCAoUGVuKSBUaiBFVApCVCAvRjEgMTAgVGYgMjMwIDY2MCBUZCAoQmx1ZSkgVGogRVQKQlQgL0YxIDEwIFRmIDM4MCA2NjAgVGQgKDEuNTApIFRqIEVUCkJUIC9GMSAxMCBUZiA4MCA2MzYgVGQgKEluaykgVGogRVQKQlQgL0YxIDEwIFRmIDIzMCA2MzYgVGQgKEJsYWNrKSBUaiBFVApCVCAvRjEgMTAgVGYgMzgwIDYzNiBUZCAoMy4wMCkgVGogRVQKQlQgL0YxIDEwIFRmIDgwIDYwMCBUZCAoVG90YWwgNC41MCkgVGogRVQKCmVuZHN0cmVhbQplbmRvYmoKNiAwIG9iago8PCAgL0xlbmd0aCA0NCA+PgpzdHJlYW0KQlQgL0YxIDEwIFRmIDcyIDcwMCBUZCAoTm8gdGFibGUgaGVyZSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTI4IDAwMDAwIG4NCjAwMDAwMDAzMDQgMDAwMDAgbg0KMDAwMDAwMDQ4MCAwMDAwMCBuDQowMDAwMDAwOTgxIDAwMDAwIG4NCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKMTA3NgolJUVPRgo="
+   },
+   "note": "a ruled table with a merged header cell, rules stroked and filled; text outside it; a page without rules",
+   "source": "reference"
+  },
+  {
+   "document": {
+    "elements": [],
+    "pages": [
+     {
+      "height": 792,
+      "width": 612
+     },
+     {
+      "height": 792,
+      "width": 612
+     }
+    ],
+    "unit": "pt"
+   },
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFIgNCAwIFJdIC9Db3VudCAyID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA1IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4gPj4gPj4gL0NvbnRlbnRzIDYgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAgL0xlbmd0aCA0NDkgPj4Kc3RyZWFtCjAuNSB3IDcyIDYyOCA0NTAgNzIgcmUgUyA3MiA2NzUuNzUgNDUwIDAuNSByZSBmIDcyIDY1MiBtIDUyMiA2NTIgbCBTIDIyMiA2MjggbSAyMjIgNjc2IGwgUyAzNzIgNjI4IG0gMzcyIDcwMCBsIFMKQlQgL0YxIDEwIFRmIDgwIDY4NCBUZCAoSXRlbSkgVGogRVQKQlQgL0YxIDEwIFRmIDM4MCA2ODQgVGQgKEFtb3VudCkgVGogRVQKQlQgL0YxIDEwIFRmIDgwIDY2MCBUZCAoUGVuKSBUaiBFVApCVCAvRjEgMTAgVGYgMjMwIDY2MCBUZCAoQmx1ZSkgVGogRVQKQlQgL0YxIDEwIFRmIDM4MCA2NjAgVGQgKDEuNTApIFRqIEVUCkJUIC9GMSAxMCBUZiA4MCA2MzYgVGQgKEluaykgVGogRVQKQlQgL0YxIDEwIFRmIDIzMCA2MzYgVGQgKEJsYWNrKSBUaiBFVApCVCAvRjEgMTAgVGYgMzgwIDYzNiBUZCAoMy4wMCkgVGogRVQKQlQgL0YxIDEwIFRmIDgwIDYwMCBUZCAoVG90YWwgNC41MCkgVGogRVQKCmVuZHN0cmVhbQplbmRvYmoKNiAwIG9iago8PCAgL0xlbmd0aCA0NCA+PgpzdHJlYW0KQlQgL0YxIDEwIFRmIDcyIDcwMCBUZCAoTm8gdGFibGUgaGVyZSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTI4IDAwMDAwIG4NCjAwMDAwMDAzMDQgMDAwMDAgbg0KMDAwMDAwMDQ4MCAwMDAwMCBuDQowMDAwMDAwOTgxIDAwMDAwIG4NCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKMTA3NgolJUVPRgo="
+   },
+   "note": "page 2 only: no table",
+   "params": {
+    "pages": "2"
+   },
+   "source": "reference"
+  },
+  {
+   "input": {
+    "file": "eA=="
+   },
+   "note": "not a PDF",
+   "problems": [
+    "not_pdf"
+   ],
+   "source": "reference"
+  }
+ ]
+}

@@ -66,6 +66,9 @@ type interp struct {
 	visited map[string]bool
 	budget  int
 	images  []imagePlacement
+	// rules collects the straight horizontal and vertical lines the page paints (tables), when not nil.
+	rules  *[]rule
+	pathSt pathState
 }
 
 type imagePlacement struct {
@@ -226,6 +229,10 @@ func (it *interp) run(content []byte, res types.Dict, ctm matrix) {
 						}
 					}
 				}
+			}
+		case "m", "l", "re", "h", "c", "v", "y", "S", "s", "f", "F", "f*", "B", "B*", "b", "b*", "n":
+			if it.rules != nil {
+				it.path(op, a, st.ctm, num)
 			}
 		case "Do":
 			if len(a) == 1 && a[0].kind == tokName {

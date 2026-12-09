@@ -552,3 +552,19 @@ func (g *Gear) Optimize(_ context.Context, req *gen.OptimizeRequest) (*gen.Optim
 	}
 	return &gen.OptimizeOK{Results: out}, nil
 }
+
+func (g *Gear) ExtractTables(_ context.Context, req *gen.TablesRequest) (*gen.ExtractTablesOK, error) {
+	if req.Pages.Set && !ops.ValidPages(req.Pages.Value) {
+		return nil, &ops.RequestError{Detail: "pages: not a page selection such as 1-3,7"}
+	}
+	o := ops.TextOptions{Pages: req.Pages.Or(""), IgnorePermissions: req.IgnorePermissions.Or(false), CMaps: g.cmaps}
+	out := make([]gen.TablesResult, len(req.Files))
+	for i, f := range req.Files {
+		r, err := ops.ExtractTables(f.File, f.Password.Or(""), g.limits, o)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = r
+	}
+	return &gen.ExtractTablesOK{Results: out}, nil
+}

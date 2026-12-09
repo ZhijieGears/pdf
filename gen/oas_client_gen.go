@@ -106,6 +106,20 @@ type Invoker interface {
 	//
 	// POST /images
 	ExtractImages(ctx context.Context, request *ImagesRequest) (*ExtractImagesOK, error)
+	// ExtractTables invokes extractTables operation.
+	//
+	// Finds the tables a page draws with ruling lines (lattice tables): the straight horizontal and
+	// vertical lines it strokes, the thin rectangles it fills (under 2 pt across) and the edges of other
+	// filled rectangles; lines within 2 pt are one, and lines that cross make a table. The lines'
+	// positions make a grid; a grid square joins its neighbour where the line between them is missing, so
+	// merged cells get row_span and col_span. Each word (extractText's words) goes to the cell its centre
+	// is in, words of a line joined by a space and lines by a line break. The result is the docstruct
+	// document: a group per page with tables (id tables/), rows and cells with their boxes, in reading
+	// order. Tables without ruling lines are not found. A file that forbids extraction gives
+	// extraction_denied unless ignore_permissions is true or the password is the owner password.
+	//
+	// POST /tables
+	ExtractTables(ctx context.Context, request *TablesRequest) (*ExtractTablesOK, error)
 	// ExtractText invokes extractText operation.
 	//
 	// Runs each page's content stream (and the form XObjects it paints) and turns every glyph shown into
@@ -891,6 +905,97 @@ func (c *Client) sendExtractImages(ctx context.Context, request *ImagesRequest) 
 
 	stage = "DecodeResponse"
 	result, err := decodeExtractImagesResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// ExtractTables invokes extractTables operation.
+//
+// Finds the tables a page draws with ruling lines (lattice tables): the straight horizontal and
+// vertical lines it strokes, the thin rectangles it fills (under 2 pt across) and the edges of other
+// filled rectangles; lines within 2 pt are one, and lines that cross make a table. The lines'
+// positions make a grid; a grid square joins its neighbour where the line between them is missing, so
+// merged cells get row_span and col_span. Each word (extractText's words) goes to the cell its centre
+// is in, words of a line joined by a space and lines by a line break. The result is the docstruct
+// document: a group per page with tables (id tables/), rows and cells with their boxes, in reading
+// order. Tables without ruling lines are not found. A file that forbids extraction gives
+// extraction_denied unless ignore_permissions is true or the password is the owner password.
+//
+// POST /tables
+func (c *Client) ExtractTables(ctx context.Context, request *TablesRequest) (*ExtractTablesOK, error) {
+	res, err := c.sendExtractTables(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendExtractTables(ctx context.Context, request *TablesRequest) (res *ExtractTablesOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("extractTables"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/tables"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ExtractTablesOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/tables"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeExtractTablesRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeExtractTablesResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

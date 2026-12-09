@@ -509,6 +509,38 @@ paths:
                     type: array
                     items: {$ref: '#/components/schemas/OptimizeResult'}
         default: {$ref: '#/components/responses/Problem'}
+  /tables:
+    post:
+      operationId: extractTables
+      summary: Tables drawn with ruling lines, rebuilt from the coordinates of the lines and the text
+      description: |
+        Finds the tables a page draws with ruling lines (lattice tables): the straight horizontal and vertical
+        lines it strokes, the thin rectangles it fills (under 2 pt across) and the edges of other filled
+        rectangles; lines within 2 pt are one, and lines that cross make a table. The lines' positions make a
+        grid; a grid square joins its neighbour where the line between them is missing, so merged cells get
+        row_span and col_span. Each word (extractText's words) goes to the cell its centre is in, words of a line
+        joined by a space and lines by a line break. The result is the docstruct document: a group per page with
+        tables (id tables/<n>), rows and cells with their boxes, in reading order. Tables without ruling lines
+        are not found. A file that forbids extraction gives extraction_denied unless ignore_permissions is true or
+        the password is the owner password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TablesRequest'}
+      responses:
+        '200':
+          description: One result per file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/TablesResult'}
+        default: {$ref: '#/components/responses/Problem'}
 components:
   responses:
     Problem:
@@ -1028,6 +1060,31 @@ components:
         bytes_before: {type: integer}
         bytes_after: {type: integer}
         downsampled: {type: integer, description: Images downsampled}
+    TablesRequest:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: {$ref: '#/components/schemas/Input'}
+        pages:
+          type: string
+          maxLength: 1000
+          description: Pages to read, as 1-3,7 (all when not given); pages past the end are left out
+        ignore_permissions:
+          type: boolean
+          default: false
+          description: |
+            Extract even when the file forbids it (extraction_denied); the caller answers for having the right to.
+    TablesResult:
+      type: object
+      properties:
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/FileProblem'}
+        document: {$ref: 'docstruct.yaml#/components/schemas/Document'}
     StructureRequest:
       type: object
       required: [files]

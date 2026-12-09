@@ -20,6 +20,7 @@ operations:
   addTextLayer: {call: request}
   repair: {call: request}
   optimize: {call: request}
+  extractTables: {call: request}
 config:
   type: object
   additionalProperties: false

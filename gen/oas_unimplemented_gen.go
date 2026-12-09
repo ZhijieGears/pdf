@@ -113,6 +113,23 @@ func (UnimplementedHandler) ExtractImages(ctx context.Context, req *ImagesReques
 	return r, ht.ErrNotImplemented
 }
 
+// ExtractTables implements extractTables operation.
+//
+// Finds the tables a page draws with ruling lines (lattice tables): the straight horizontal and
+// vertical lines it strokes, the thin rectangles it fills (under 2 pt across) and the edges of other
+// filled rectangles; lines within 2 pt are one, and lines that cross make a table. The lines'
+// positions make a grid; a grid square joins its neighbour where the line between them is missing, so
+// merged cells get row_span and col_span. Each word (extractText's words) goes to the cell its centre
+// is in, words of a line joined by a space and lines by a line break. The result is the docstruct
+// document: a group per page with tables (id tables/), rows and cells with their boxes, in reading
+// order. Tables without ruling lines are not found. A file that forbids extraction gives
+// extraction_denied unless ignore_permissions is true or the password is the owner password.
+//
+// POST /tables
+func (UnimplementedHandler) ExtractTables(ctx context.Context, req *TablesRequest) (r *ExtractTablesOK, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ExtractText implements extractText operation.
 //
 // Runs each page's content stream (and the form XObjects it paints) and turns every glyph shown into

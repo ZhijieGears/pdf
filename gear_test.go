@@ -92,6 +92,7 @@ var batch = map[string]struct {
 	"addTextLayer":    {"files", []string{"input"}},
 	"repair":          {"files", []string{"input"}},
 	"optimize":        {"files", []string{"input"}},
+	"extractTables":   {"files", []string{"input"}},
 }
 
 // described replaces every file a result holds (file, documents) by what the Gear's readers find in it (https://github.com/ZhijieGears/pdf/blob/main/README.md): the
@@ -749,5 +750,67 @@ func TestOptimizeDownsamplesToMaxDPI(t *testing.T) {
 	ims := ops.ExtractImages(r.File, "", ops.DefaultLimits(), ops.ImagesOptions{})
 	if len(ims.Images) != 2 || ims.Images[0].Width != 208 || ims.Images[0].Height != 104 || ims.Images[1].Width != 300 {
 		t.Errorf("images %+v", ims.Images)
+	}
+}
+
+// pdfplumber 0.11.11 finds the same tables, cells and texts in the inputs of the extractTables cases (its output in
+// tests/sources/pdfplumber-tables.json, made by tests/sources/pdfplumber-tables.py; launchpad docs/platform/gears.md
+// section 2.4).
+func TestTablesAgreeWithPdfplumber(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("tests", "sources", "pdfplumber-tables.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ref struct {
+		Entries []struct {
+			Note   string
+			Tables []struct {
+				Page  int
+				Box   []float64
+				Cells []struct {
+					Text string
+					Box  []float64
+				}
+			}
+		}
+	}
+	if err := json.Unmarshal(b, &ref); err != nil {
+		t.Fatal(err)
+	}
+	f := readCases(t, filepath.Join("tests", "cases", "extractTables.json"))
+	for _, e := range ref.Entries {
+		i := slices.IndexFunc(f.Cases, func(c map[string]any) bool { return c["note"] == e.Note })
+		if i < 0 {
+			t.Fatalf("no case %q", e.Note)
+		}
+		in, _ := f.Cases[i]["input"].(map[string]any)
+		src, _ := base64.StdEncoding.DecodeString(in["file"].(string))
+		params, _ := f.Cases[i]["params"].(map[string]any)
+		sel, _ := params["pages"].(string)
+		r, err := ops.ExtractTables(src, "", ops.DefaultLimits(), ops.TextOptions{Pages: sel})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, g := range r.Document.Value.Elements {
+			for _, tb := range g.Children {
+				got = append(got, fmt.Sprintf("table p%d %v", tb.Page, []float64{tb.Box.X0, tb.Box.Y0, tb.Box.X1, tb.Box.Y1}))
+				for _, row := range tb.Children {
+					for _, c := range row.Children {
+						got = append(got, fmt.Sprintf("cell %q %v", c.Text, []float64{c.Box.X0, c.Box.Y0, c.Box.X1, c.Box.Y1}))
+					}
+				}
+			}
+		}
+		var want []string
+		for _, tb := range e.Tables {
+			want = append(want, fmt.Sprintf("table p%d %v", tb.Page, tb.Box))
+			for _, c := range tb.Cells {
+				want = append(want, fmt.Sprintf("cell %q %v", c.Text, c.Box))
+			}
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%s:\n got  %v\n want %v", e.Note, got, want)
+		}
 	}
 }

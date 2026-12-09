@@ -1,0 +1,102 @@
+{
+ "reference": {
+  "name": "pdfplumber",
+  "version": "0.11.11",
+  "runtime": "CPython 3.15.0",
+  "settings": "find_tables with the lines strategies; cell text from page.crop(cell).extract_text()"
+ },
+ "entries": [
+  {
+   "note": "a ruled table with a merged header cell, rules stroked and filled; text outside it; a page without rules",
+   "tables": [
+    {
+     "page": 1,
+     "box": [
+      72.0,
+      92.0,
+      522.0,
+      164.0
+     ],
+     "cells": [
+      {
+       "text": "Item",
+       "box": [
+        72.0,
+        92.0,
+        372.0,
+        116.0
+       ]
+      },
+      {
+       "text": "Amount",
+       "box": [
+        372.0,
+        92.0,
+        522.0,
+        116.0
+       ]
+      },
+      {
+       "text": "Pen",
+       "box": [
+        72.0,
+        116.0,
+        222.0,
+        140.0
+       ]
+      },
+      {
+       "text": "Blue",
+       "box": [
+        222.0,
+        116.0,
+        372.0,
+        140.0
+       ]
+      },
+      {
+       "text": "1.50",
+       "box": [
+        372.0,
+        116.0,
+        522.0,
+        140.0
+       ]
+      },
+      {
+       "text": "Ink",
+       "box": [
+        72.0,
+        140.0,
+        222.0,
+        164.0
+       ]
+      },
+      {
+       "text": "Black",
+       "box": [
+        222.0,
+        140.0,
+        372.0,
+        164.0
+       ]
+      },
+      {
+       "text": "3.00",
+       "box": [
+        372.0,
+        140.0,
+        522.0,
+        164.0
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "note": "page 2 only: no table",
+   "tables": []
+  }
+ ]
+}

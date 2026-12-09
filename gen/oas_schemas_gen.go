@@ -898,6 +898,20 @@ func (s *ExtractImagesOK) SetResults(val []ImagesResult) {
 	s.Results = val
 }
 
+type ExtractTablesOK struct {
+	Results []TablesResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *ExtractTablesOK) GetResults() []TablesResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *ExtractTablesOK) SetResults(val []TablesResult) {
+	s.Results = val
+}
+
 type ExtractTextOK struct {
 	Results []TextResult `json:"results"`
 }
@@ -4689,6 +4703,72 @@ func (s *StructureResult) SetFields(val []Field) {
 // SetEncryption sets the value of Encryption.
 func (s *StructureResult) SetEncryption(val OptEncryption) {
 	s.Encryption = val
+}
+
+// Ref: #/components/schemas/TablesRequest
+type TablesRequest struct {
+	Files []Input `json:"files"`
+	// Pages to read, as 1-3,7 (all when not given); pages past the end are left out.
+	Pages OptString `json:"pages"`
+	// Extract even when the file forbids it (extraction_denied); the caller answers for having the right
+	// to.
+	IgnorePermissions OptBool `json:"ignore_permissions"`
+}
+
+// GetFiles returns the value of Files.
+func (s *TablesRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// GetPages returns the value of Pages.
+func (s *TablesRequest) GetPages() OptString {
+	return s.Pages
+}
+
+// GetIgnorePermissions returns the value of IgnorePermissions.
+func (s *TablesRequest) GetIgnorePermissions() OptBool {
+	return s.IgnorePermissions
+}
+
+// SetFiles sets the value of Files.
+func (s *TablesRequest) SetFiles(val []Input) {
+	s.Files = val
+}
+
+// SetPages sets the value of Pages.
+func (s *TablesRequest) SetPages(val OptString) {
+	s.Pages = val
+}
+
+// SetIgnorePermissions sets the value of IgnorePermissions.
+func (s *TablesRequest) SetIgnorePermissions(val OptBool) {
+	s.IgnorePermissions = val
+}
+
+// Ref: #/components/schemas/TablesResult
+type TablesResult struct {
+	Problems []FileProblem `json:"problems"`
+	Document OptDocument   `json:"document"`
+}
+
+// GetProblems returns the value of Problems.
+func (s *TablesResult) GetProblems() []FileProblem {
+	return s.Problems
+}
+
+// GetDocument returns the value of Document.
+func (s *TablesResult) GetDocument() OptDocument {
+	return s.Document
+}
+
+// SetProblems sets the value of Problems.
+func (s *TablesResult) SetProblems(val []FileProblem) {
+	s.Problems = val
+}
+
+// SetDocument sets the value of Document.
+func (s *TablesResult) SetDocument(val OptDocument) {
+	s.Document = val
 }
 
 // Ref: #/components/schemas/TextLayerInput

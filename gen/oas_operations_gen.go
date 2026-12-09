@@ -13,6 +13,7 @@ const (
 	EditPagesOperation       OperationName = "EditPages"
 	EncryptOperation         OperationName = "Encrypt"
 	ExtractImagesOperation   OperationName = "ExtractImages"
+	ExtractTablesOperation   OperationName = "ExtractTables"
 	ExtractTextOperation     OperationName = "ExtractText"
 	FillFormOperation        OperationName = "FillForm"
 	OptimizeOperation        OperationName = "Optimize"

@@ -155,6 +155,14 @@ func (s *StructureRequest) setDefaults() {
 }
 
 // setDefaults set default value of fields.
+func (s *TablesRequest) setDefaults() {
+	{
+		val := bool(false)
+		s.IgnorePermissions.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
 func (s *TextRequest) setDefaults() {
 	{
 		val := bool(false)
