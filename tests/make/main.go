@@ -91,4 +91,5 @@ func main() {
 	write(dir, repairCases())
 	write(dir, optimizeCases())
 	write(dir, tablesCases())
+	write(dir, renderCases())
 }

@@ -209,6 +209,15 @@ type Invoker interface {
 	//
 	// POST /remove-hidden
 	RemoveHidden(ctx context.Context, request *RemoveHiddenRequest) (*RemoveHiddenOK, error)
+	// Render invokes render operation.
+	//
+	// Renders each page asked for at dpi (pixels per inch of the page as displayed, after its rotation) to
+	// a PNG on a white background, with the page's annotations' appearances. The renderer is hayro (Rust,
+	// built for WebAssembly: the raw file hayro; data_missing when it is not installed). A page of more
+	// pixels than the configuration's pixels limit (gear.yaml config limits) is too_large.
+	//
+	// POST /render
+	Render(ctx context.Context, request *RenderRequest) (*RenderOK, error)
 	// Repair invokes repair operation.
 	//
 	// Finds what is wrong with each file and writes it again from what can be read: xref (the
@@ -1547,6 +1556,92 @@ func (c *Client) sendRemoveHidden(ctx context.Context, request *RemoveHiddenRequ
 
 	stage = "DecodeResponse"
 	result, err := decodeRemoveHiddenResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// Render invokes render operation.
+//
+// Renders each page asked for at dpi (pixels per inch of the page as displayed, after its rotation) to
+// a PNG on a white background, with the page's annotations' appearances. The renderer is hayro (Rust,
+// built for WebAssembly: the raw file hayro; data_missing when it is not installed). A page of more
+// pixels than the configuration's pixels limit (gear.yaml config limits) is too_large.
+//
+// POST /render
+func (c *Client) Render(ctx context.Context, request *RenderRequest) (*RenderOK, error) {
+	res, err := c.sendRender(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendRender(ctx context.Context, request *RenderRequest) (res *RenderOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("render"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/render"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, RenderOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/render"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeRenderRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeRenderResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

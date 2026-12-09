@@ -22,10 +22,11 @@ type Limits struct {
 	FileBytes    int64 `json:"file_bytes"`
 	DecodedBytes int64 `json:"decoded_bytes"`
 	Pages        int   `json:"pages"`
+	Pixels       int   `json:"pixels"`
 }
 
 func DefaultLimits() Limits {
-	return Limits{FileBytes: 50 << 20, DecodedBytes: 256 << 20, Pages: 10000}
+	return Limits{FileBytes: 50 << 20, DecodedBytes: 256 << 20, Pages: 10000, Pixels: 100_000_000}
 }
 
 type Doc struct {

@@ -21,6 +21,7 @@ operations:
   repair: {call: request}
   optimize: {call: request}
   extractTables: {call: request}
+  render: {call: request}
 config:
   type: object
   additionalProperties: false
@@ -38,6 +39,7 @@ config:
         file_bytes: {type: integer, minimum: 1, maximum: 104857600, default: 52428800, description: Size of the file itself}
         decoded_bytes: {type: integer, minimum: 1, maximum: 4294967296, default: 268435456, description: The most one stream may decode to}
         pages: {type: integer, minimum: 1, maximum: 100000, default: 10000, description: Pages of one file}
+        pixels: {type: integer, minimum: 1, maximum: 1000000000, default: 100000000, description: Pixels of one rendered page}
     needs:
       type: object
       additionalProperties: false
@@ -65,6 +67,14 @@ data:
     sha256: ce768d89004ba79653c546ced8b1d8a892c4592ba8aa33846e3d820a84766b28
     license: OFL-1.1
     attribution: "Noto Sans SC 2.004, Regular: the weight 400 instance of NotoSansSC[wght].ttf (https://github.com/google/fonts/tree/2894aab31764f10f29c421bdfd2340d3b382d384/ofl/notosanssc, SIL Open Font License 1.1; Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'), made by data/fonts.go"
+  - name: hayro
+    file: hayro.wasm
+    version: "0.10.0"
+    release: https://github.com/ZhijieGears/pdf/releases/download/data/hayro/0.10.0/hayro.wasm
+    size: 4727759
+    sha256: cb190ea863bb86f96aeafef5255d46516d5d578171a44d3676529f780636b78f
+    license: Apache-2.0 AND MIT AND BSD-3-Clause AND Zlib AND Unicode-3.0
+    attribution: "hayro 0.10.0 (https://github.com/LaurenzV/hayro, Apache-2.0 OR MIT) behind data/hayro/src/lib.rs, with the crates of data/hayro/Cargo.lock (moxcms, pic-scale, pxfm, brotli and alloc-no-stdlib BSD-3-Clause, foldhash and zlib-rs Zlib, yoke and zerofrom Unicode-3.0, the rest MIT or Apache-2.0) and the Foxit fonts hayro-font 0.6.0 embeds (BSD-3-Clause, from PDFium), built for WebAssembly with Rust 1.99.1 by data/hayro/build.sh"
 provided: []
 services: []
 needs: []

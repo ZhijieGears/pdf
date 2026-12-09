@@ -190,6 +190,15 @@ type Handler interface {
 	//
 	// POST /remove-hidden
 	RemoveHidden(ctx context.Context, req *RemoveHiddenRequest) (*RemoveHiddenOK, error)
+	// Render implements render operation.
+	//
+	// Renders each page asked for at dpi (pixels per inch of the page as displayed, after its rotation) to
+	// a PNG on a white background, with the page's annotations' appearances. The renderer is hayro (Rust,
+	// built for WebAssembly: the raw file hayro; data_missing when it is not installed). A page of more
+	// pixels than the configuration's pixels limit (gear.yaml config limits) is too_large.
+	//
+	// POST /render
+	Render(ctx context.Context, req *RenderRequest) (*RenderOK, error)
 	// Repair implements repair operation.
 	//
 	// Finds what is wrong with each file and writes it again from what can be read: xref (the

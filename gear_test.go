@@ -93,6 +93,7 @@ var batch = map[string]struct {
 	"repair":          {"files", []string{"input"}},
 	"optimize":        {"files", []string{"input"}},
 	"extractTables":   {"files", []string{"input"}},
+	"render":          {"files", []string{"input"}},
 }
 
 // described replaces every file a result holds (file, documents) by what the Gear's readers find in it (https://github.com/ZhijieGears/pdf/blob/main/README.md): the
@@ -117,6 +118,19 @@ func described(r map[string]any, passwords []string) error {
 			}
 		}
 	}
+	if ps, ok := r["pages"].([]any); ok {
+		for _, pg := range ps {
+			m, _ := pg.(map[string]any)
+			if img, ok := m["image"].(string); ok {
+				ink, err := inkBox(img)
+				if err != nil {
+					return err
+				}
+				delete(m, "image")
+				m["ink"] = ink
+			}
+		}
+	}
 	if fs, ok := r["documents"].([]any); ok {
 		for i, f := range fs {
 			s, ok := f.(string)
@@ -131,6 +145,34 @@ func described(r map[string]any, passwords []string) error {
 		}
 	}
 	return nil
+}
+
+// inkBox is where a rendered page has ink (https://github.com/ZhijieGears/pdf/blob/main/README.md): the box of
+// the pixels whose mean of red, green and blue is below 128, as left, top, right and bottom with right and bottom
+// past the last such pixel; anti-aliased edges fall on either side of that line the same way in every renderer.
+func inkBox(file string) ([]any, error) {
+	data, err := base64.StdEncoding.DecodeString(file)
+	if err != nil {
+		return nil, err
+	}
+	img, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	b := img.Bounds()
+	x0, y0, x1, y1 := b.Max.X, b.Max.Y, b.Min.X, b.Min.Y
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			r, g, bl, _ := img.At(x, y).RGBA()
+			if (r+g+bl)/3>>8 < 128 {
+				x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x+1), max(y1, y+1)
+			}
+		}
+	}
+	if x1 <= x0 {
+		return []any{}, nil
+	}
+	return []any{json.Number(strconv.Itoa(x0)), json.Number(strconv.Itoa(y0)), json.Number(strconv.Itoa(x1)), json.Number(strconv.Itoa(y1))}, nil
 }
 
 // pngPixels gives a PNG's pixels (https://github.com/ZhijieGears/pdf/blob/main/README.md), since its bytes depend on the encoder: png_gray for gray images, else png_rgba.
@@ -397,6 +439,7 @@ func TestCasesOverHTTP(t *testing.T) {
 // unitCase names, for every load unit New registers, one case that uses it: the file in tests/cases and the case's
 // note (launchpad docs/platform/performance.md section 2: one case per unit).
 var unitCase = map[string]struct{ file, note string }{
+	"hayro":        {"render.json", "both pages at 72 dpi"},
 	"noto-sans-sc": {"stamp.json", "a Chinese watermark in two lines on pages 1 and 2"},
 	"adobe-cmaps":  {"extractText.json", "the predefined CMap GBK-EUC-H, no ToUnicode"},
 }

@@ -12,9 +12,9 @@ info:
 
     Every file is opened under limits against hostile files, set by the Gear's configuration (gear.yaml config
     limits, gearkit's serve --config FILE): file_bytes (default 52428800, the size of the file), decoded_bytes
-    (default 268435456, the most one stream may decode to, so a compression bomb stops there) and pages (default
-    10000). Nothing is ever fetched from outside the file: links, remote go-to actions and external streams are
-    reported or removed, never followed.
+    (default 268435456, the most one stream may decode to, so a compression bomb stops there), pages (default
+    10000) and pixels (default 100000000, the most pixels a rendered page may have). Nothing is ever fetched from
+    outside the file: links, remote go-to actions and external streams are reported or removed, never followed.
 
     Coordinates: boxes are on the page as displayed, in PDF points (1/72 inch), with the origin at the top left
     corner of the page's crop box and y growing downwards, after the page's rotation; the same convention as the
@@ -540,6 +540,33 @@ paths:
                   results:
                     type: array
                     items: {$ref: '#/components/schemas/TablesResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /render:
+    post:
+      operationId: render
+      summary: Render pages to images (previews, thumbnails)
+      description: |
+        Renders each page asked for at dpi (pixels per inch of the page as displayed, after its rotation) to a PNG
+        on a white background, with the page's annotations' appearances. The renderer is hayro (Rust, built for
+        WebAssembly: the raw file hayro; data_missing when it is not installed). A page of more pixels than the
+        configuration's pixels limit (gear.yaml config limits) is too_large.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RenderRequest'}
+      responses:
+        '200':
+          description: One result per file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/RenderResult'}
         default: {$ref: '#/components/responses/Problem'}
 components:
   responses:
@@ -1085,6 +1112,37 @@ components:
           type: array
           items: {$ref: '#/components/schemas/FileProblem'}
         document: {$ref: 'docstruct.yaml#/components/schemas/Document'}
+    RenderRequest:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: {$ref: '#/components/schemas/Input'}
+        pages:
+          type: string
+          maxLength: 1000
+          description: Pages to render, as 1-3,7 (all when not given); pages past the end are left out
+        dpi: {type: number, minimum: 1, maximum: 2400, default: 150}
+    RenderedPage:
+      type: object
+      required: [page, width, height, image]
+      properties:
+        page: {type: integer, minimum: 1}
+        width: {type: integer, description: Pixels}
+        height: {type: integer, description: Pixels}
+        image: {$ref: '#/components/schemas/File'}
+    RenderResult:
+      type: object
+      properties:
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/FileProblem'}
+        pages:
+          type: array
+          items: {$ref: '#/components/schemas/RenderedPage'}
     StructureRequest:
       type: object
       required: [files]

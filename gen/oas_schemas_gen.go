@@ -3926,6 +3926,134 @@ func (s *RemovedCount) SetCount(val int) {
 
 type RemovedKind string
 
+type RenderOK struct {
+	Results []RenderResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *RenderOK) GetResults() []RenderResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *RenderOK) SetResults(val []RenderResult) {
+	s.Results = val
+}
+
+// Ref: #/components/schemas/RenderRequest
+type RenderRequest struct {
+	Files []Input `json:"files"`
+	// Pages to render, as 1-3,7 (all when not given); pages past the end are left out.
+	Pages OptString  `json:"pages"`
+	Dpi   OptFloat64 `json:"dpi"`
+}
+
+// GetFiles returns the value of Files.
+func (s *RenderRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// GetPages returns the value of Pages.
+func (s *RenderRequest) GetPages() OptString {
+	return s.Pages
+}
+
+// GetDpi returns the value of Dpi.
+func (s *RenderRequest) GetDpi() OptFloat64 {
+	return s.Dpi
+}
+
+// SetFiles sets the value of Files.
+func (s *RenderRequest) SetFiles(val []Input) {
+	s.Files = val
+}
+
+// SetPages sets the value of Pages.
+func (s *RenderRequest) SetPages(val OptString) {
+	s.Pages = val
+}
+
+// SetDpi sets the value of Dpi.
+func (s *RenderRequest) SetDpi(val OptFloat64) {
+	s.Dpi = val
+}
+
+// Ref: #/components/schemas/RenderResult
+type RenderResult struct {
+	Problems []FileProblem  `json:"problems"`
+	Pages    []RenderedPage `json:"pages"`
+}
+
+// GetProblems returns the value of Problems.
+func (s *RenderResult) GetProblems() []FileProblem {
+	return s.Problems
+}
+
+// GetPages returns the value of Pages.
+func (s *RenderResult) GetPages() []RenderedPage {
+	return s.Pages
+}
+
+// SetProblems sets the value of Problems.
+func (s *RenderResult) SetProblems(val []FileProblem) {
+	s.Problems = val
+}
+
+// SetPages sets the value of Pages.
+func (s *RenderResult) SetPages(val []RenderedPage) {
+	s.Pages = val
+}
+
+// Ref: #/components/schemas/RenderedPage
+type RenderedPage struct {
+	Page int `json:"page"`
+	// Pixels.
+	Width int `json:"width"`
+	// Pixels.
+	Height int  `json:"height"`
+	Image  File `json:"image"`
+}
+
+// GetPage returns the value of Page.
+func (s *RenderedPage) GetPage() int {
+	return s.Page
+}
+
+// GetWidth returns the value of Width.
+func (s *RenderedPage) GetWidth() int {
+	return s.Width
+}
+
+// GetHeight returns the value of Height.
+func (s *RenderedPage) GetHeight() int {
+	return s.Height
+}
+
+// GetImage returns the value of Image.
+func (s *RenderedPage) GetImage() File {
+	return s.Image
+}
+
+// SetPage sets the value of Page.
+func (s *RenderedPage) SetPage(val int) {
+	s.Page = val
+}
+
+// SetWidth sets the value of Width.
+func (s *RenderedPage) SetWidth(val int) {
+	s.Width = val
+}
+
+// SetHeight sets the value of Height.
+func (s *RenderedPage) SetHeight(val int) {
+	s.Height = val
+}
+
+// SetImage sets the value of Image.
+func (s *RenderedPage) SetImage(val File) {
+	s.Image = val
+}
+
 type RepairOK struct {
 	Results []RepairResult `json:"results"`
 }

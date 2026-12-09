@@ -95,6 +95,14 @@ func (s *PageSource) setDefaults() {
 }
 
 // setDefaults set default value of fields.
+func (s *RenderRequest) setDefaults() {
+	{
+		val := float64(150)
+		s.Dpi.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
 func (s *Seal) setDefaults() {
 	{
 		val := SealSide("right")

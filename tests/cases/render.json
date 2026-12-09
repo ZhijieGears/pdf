@@ -1,0 +1,128 @@
+{
+ "operation": "render",
+ "cases": [
+  {
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFIgNCAwIFJdIC9Db3VudCAyID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAgPj4gL0NvbnRlbnRzIDUgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDU5NSA4NDJdIC9SZXNvdXJjZXMgPDwgID4+IC9Db250ZW50cyA2IDAgUiAvUm90YXRlIDkwID4+CmVuZG9iago1IDAgb2JqCjw8ICAvTGVuZ3RoIDIyID4+CnN0cmVhbQowIGcgNzIgNjAwIDE0NCA3MiByZSBmCmVuZHN0cmVhbQplbmRvYmoKNiAwIG9iago8PCAgL0xlbmd0aCAyMyA+PgpzdHJlYW0KMCBnIDEwMCAxMDAgNzIgMTQ0IHJlIGYKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTI4IDAwMDAwIG4NCjAwMDAwMDAyMzQgMDAwMDAgbg0KMDAwMDAwMDM1MCAwMDAwMCBuDQowMDAwMDAwNDIzIDAwMDAwIG4NCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNDk3CiUlRU9GCg=="
+   },
+   "note": "both pages at 72 dpi",
+   "pages": [
+    {
+     "height": 792,
+     "ink": [
+      72,
+      120,
+      216,
+      192
+     ],
+     "page": 1,
+     "width": 612
+    },
+    {
+     "height": 595,
+     "ink": [
+      100,
+      100,
+      244,
+      172
+     ],
+     "page": 2,
+     "width": 842
+    }
+   ],
+   "params": {
+    "dpi": 72
+   },
+   "source": "reference"
+  },
+  {
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFIgNCAwIFJdIC9Db3VudCAyID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAgPj4gL0NvbnRlbnRzIDUgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDU5NSA4NDJdIC9SZXNvdXJjZXMgPDwgID4+IC9Db250ZW50cyA2IDAgUiAvUm90YXRlIDkwID4+CmVuZG9iago1IDAgb2JqCjw8ICAvTGVuZ3RoIDIyID4+CnN0cmVhbQowIGcgNzIgNjAwIDE0NCA3MiByZSBmCmVuZHN0cmVhbQplbmRvYmoKNiAwIG9iago8PCAgL0xlbmd0aCAyMyA+PgpzdHJlYW0KMCBnIDEwMCAxMDAgNzIgMTQ0IHJlIGYKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTI4IDAwMDAwIG4NCjAwMDAwMDAyMzQgMDAwMDAgbg0KMDAwMDAwMDM1MCAwMDAwMCBuDQowMDAwMDAwNDIzIDAwMDAwIG4NCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNDk3CiUlRU9GCg=="
+   },
+   "note": "page 1 at 144 dpi: twice the pixels",
+   "pages": [
+    {
+     "height": 1584,
+     "ink": [
+      144,
+      240,
+      432,
+      384
+     ],
+     "page": 1,
+     "width": 1224
+    }
+   ],
+   "params": {
+    "dpi": 144,
+    "pages": "1"
+   },
+   "source": "reference"
+  },
+  {
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAgPj4gL0NvbnRlbnRzIDQgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAgL0xlbmd0aCAyMiA+PgpzdHJlYW0KgTFwFbvbsjoD84XNaepCs/3nO9lSQgplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1RpdGxlIDxiOWM3OTE1NDg0NWI+ID4+CmVuZG9iago2IDAgb2JqCjw8IC9GaWx0ZXIgL1N0YW5kYXJkIC9WIDIgL1IgMyAvTGVuZ3RoIDEyOCAvTyA8MmEyZjBhMTk5MDE5MmM2MDExNDczMGJkY2QzOWYzNzgyOGE1M2M4OWEzNDBkZDQ3M2M4NTI5OWRjNTI1OGUxYz4gL1UgPGVhMTNjMzBiYjZmZjJjOWI5YzczMTE0MDI2MWVkZDhmMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA+IC9QIC0zMTMyID4+CmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTIyIDAwMDAwIG4NCjAwMDAwMDAyMjggMDAwMDAgbg0KMDAwMDAwMDMwMSAwMDAwMCBuDQowMDAwMDAwMzQ0IDAwMDAwIG4NCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCAxIDAgUiAvSW5mbyA1IDAgUiAvRW5jcnlwdCA2IDAgUiAvSUQgWzwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj4gPDMwMzEzMjMzMzQzNTM2MzczODM5NjE2MjYzNjQ2NTY2Pl0gPj4Kc3RhcnR4cmVmCjU1NAolJUVPRgo=",
+    "password": "u"
+   },
+   "note": "an encrypted file opened with its user password",
+   "pages": [
+    {
+     "height": 792,
+     "ink": [
+      72,
+      120,
+      216,
+      192
+     ],
+     "page": 1,
+     "width": 612
+    }
+   ],
+   "params": {
+    "dpi": 72
+   },
+   "source": "reference"
+  },
+  {
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAgPj4gL0NvbnRlbnRzIDQgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAgL0xlbmd0aCAyMiA+PgpzdHJlYW0KgTFwFbvbsjoD84XNaepCs/3nO9lSQgplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1RpdGxlIDxiOWM3OTE1NDg0NWI+ID4+CmVuZG9iago2IDAgb2JqCjw8IC9GaWx0ZXIgL1N0YW5kYXJkIC9WIDIgL1IgMyAvTGVuZ3RoIDEyOCAvTyA8MmEyZjBhMTk5MDE5MmM2MDExNDczMGJkY2QzOWYzNzgyOGE1M2M4OWEzNDBkZDQ3M2M4NTI5OWRjNTI1OGUxYz4gL1UgPGVhMTNjMzBiYjZmZjJjOWI5YzczMTE0MDI2MWVkZDhmMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA+IC9QIC0zMTMyID4+CmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTIyIDAwMDAwIG4NCjAwMDAwMDAyMjggMDAwMDAgbg0KMDAwMDAwMDMwMSAwMDAwMCBuDQowMDAwMDAwMzQ0IDAwMDAwIG4NCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCAxIDAgUiAvSW5mbyA1IDAgUiAvRW5jcnlwdCA2IDAgUiAvSUQgWzwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj4gPDMwMzEzMjMzMzQzNTM2MzczODM5NjE2MjYzNjQ2NTY2Pl0gPj4Kc3RhcnR4cmVmCjU1NAolJUVPRgo=",
+    "password": "x"
+   },
+   "note": "an encrypted file and a wrong password",
+   "params": {
+    "dpi": 72
+   },
+   "problems": [
+    "password"
+   ],
+   "source": "reference"
+  },
+  {
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFIgNCAwIFJdIC9Db3VudCAyID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAgPj4gL0NvbnRlbnRzIDUgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDU5NSA4NDJdIC9SZXNvdXJjZXMgPDwgID4+IC9Db250ZW50cyA2IDAgUiAvUm90YXRlIDkwID4+CmVuZG9iago1IDAgb2JqCjw8ICAvTGVuZ3RoIDIyID4+CnN0cmVhbQowIGcgNzIgNjAwIDE0NCA3MiByZSBmCmVuZHN0cmVhbQplbmRvYmoKNiAwIG9iago8PCAgL0xlbmd0aCAyMyA+PgpzdHJlYW0KMCBnIDEwMCAxMDAgNzIgMTQ0IHJlIGYKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTI4IDAwMDAwIG4NCjAwMDAwMDAyMzQgMDAwMDAgbg0KMDAwMDAwMDM1MCAwMDAwMCBuDQowMDAwMDAwNDIzIDAwMDAwIG4NCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNDk3CiUlRU9GCg=="
+   },
+   "note": "more pixels than the limit",
+   "params": {
+    "dpi": 2400,
+    "pages": "1"
+   },
+   "problems": [
+    "too_large"
+   ],
+   "source": "reference"
+  },
+  {
+   "input": {
+    "file": "eA=="
+   },
+   "note": "not a PDF",
+   "params": {
+    "dpi": 72
+   },
+   "problems": [
+    "not_pdf"
+   ],
+   "source": "reference"
+  }
+ ]
+}

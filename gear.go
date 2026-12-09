@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -25,6 +26,8 @@ type Gear struct {
 	limits ops.Limits
 	cmaps  func() (*ops.CMaps, error)
 	fonts  ops.Fonts
+	// renderer is hayro built for WebAssembly (the raw file hayro).
+	renderer func() (*ops.Renderer, error)
 	// data keeps the installed data open: gearkit v0.6.0 unmaps a set's files once the set is unreachable
 	// (datapack, runtime.AddCleanup), and ops.CMaps reads the mapped bytes of adobe-cmaps in place.
 	data *datapack.Set
@@ -92,6 +95,24 @@ func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 		}
 		return u.f, err
 	}}
+	hayro := gearkit.Unit(units, "hayro", func() (loadedRenderer, error) {
+		b, err := data.File("hayro")
+		if errors.Is(err, datapack.ErrMissing) {
+			return loadedRenderer{missing: err}, nil
+		}
+		if err != nil {
+			return loadedRenderer{}, err
+		}
+		r, err := ops.NewRenderer(b, runtime.GOMAXPROCS(0))
+		return loadedRenderer{r: r}, err
+	})
+	g.renderer = func() (*ops.Renderer, error) {
+		u, err := hayro()
+		if err == nil {
+			err = u.missing
+		}
+		return u.r, err
+	}
 	if err := units.Start(); err != nil {
 		return nil, nil, err
 	}
@@ -100,6 +121,11 @@ func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 
 // CMaps gives the raw file adobe-cmaps as ops reads it, loading it on first use in the lazy mode.
 func (g *Gear) CMaps() (*ops.CMaps, error) { return g.cmaps() }
+
+type loadedRenderer struct {
+	r       *ops.Renderer
+	missing error
+}
 
 type loadedFont struct {
 	f       *ops.TTF
@@ -125,6 +151,8 @@ func limitsOf(c gearkit.Config) (ops.Limits, error) {
 		return l, errors.New("config: limits.decoded_bytes must be 1 to 4294967296")
 	case l.Pages < 1 || l.Pages > 100000:
 		return l, errors.New("config: limits.pages must be 1 to 100000")
+	case l.Pixels < 1 || l.Pixels > 1_000_000_000:
+		return l, errors.New("config: limits.pixels must be 1 to 1000000000")
 	}
 	return l, nil
 }
@@ -567,4 +595,20 @@ func (g *Gear) ExtractTables(_ context.Context, req *gen.TablesRequest) (*gen.Ex
 		out[i] = r
 	}
 	return &gen.ExtractTablesOK{Results: out}, nil
+}
+
+func (g *Gear) Render(ctx context.Context, req *gen.RenderRequest) (*gen.RenderOK, error) {
+	if req.Pages.Set && !ops.ValidPages(req.Pages.Value) {
+		return nil, &ops.RequestError{Detail: "pages: not a page selection such as 1-3,7"}
+	}
+	o := ops.RenderOptions{Pages: req.Pages.Or(""), DPI: req.Dpi.Or(150)}
+	out := make([]gen.RenderResult, len(req.Files))
+	for i, f := range req.Files {
+		r, err := ops.Render(ctx, f.File, f.Password.Or(""), g.limits, o, g.renderer)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = r
+	}
+	return &gen.RenderOK{Results: out}, nil
 }
