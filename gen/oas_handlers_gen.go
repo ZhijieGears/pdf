@@ -3042,9 +3042,10 @@ func (s *Server) handleRemoveHiddenRequest(args [0]string, argsEscaped bool, w h
 // handleRenderRequest handles render operation.
 //
 // Renders each page asked for at dpi (pixels per inch of the page as displayed, after its rotation) to
-// a PNG on a white background, with the page's annotations' appearances. The renderer is hayro (Rust,
-// built for WebAssembly: the raw file hayro; data_missing when it is not installed). A page of more
-// pixels than the configuration's pixels limit (gear.yaml config limits) is too_large.
+// a PNG on a white background, with the page's annotations' appearances: a page of w by h points is
+// floor(w × dpi / 72) by floor(h × dpi / 72) pixels. The renderer is hayro (Rust, built for
+// WebAssembly: the raw file hayro; data_missing when it is not installed). A page of more pixels than
+// the configuration's pixels limit (gear.yaml config limits) is too_large.
 //
 // POST /render
 func (s *Server) handleRenderRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {

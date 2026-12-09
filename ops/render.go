@@ -38,8 +38,9 @@ var (
 	errRenderPage     = errors.New("hayro: cannot render the page")
 )
 
-// pages renders the pages given (from 1) at scale pixels per point, each as an RGB image (contract/openapi.yaml render).
-func (r *Renderer) pages(ctx context.Context, file []byte, password string, pages []int, scale float64) ([]*image.RGBA, error) {
+// pages renders the pages given (from 1), each at its scale in pixels per point (renderScale), each as an RGB image
+// (contract/openapi.yaml render).
+func (r *Renderer) pages(ctx context.Context, file []byte, password string, pages []int, scales []float32) ([]*image.RGBA, error) {
 	var out []*image.RGBA
 	err := r.pool.With(ctx, func(error) bool { return true }, func(in *wasmpool.Instance) error {
 		data, err := in.Put(ctx, file, 0)
@@ -64,8 +65,8 @@ func (r *Renderer) pages(ctx context.Context, file []byte, password string, page
 			return errRenderOpen
 		}
 		defer func() { _, _ = in.Func("doc_close").Call(ctx, uint64(uint32(handle))) }() //nolint:gosec // the handle as the module gave it
-		for _, n := range pages {
-			res, err := in.Func("render_page").Call(ctx, uint64(uint32(handle)), uint64(n-1), uint64(math.Float32bits(float32(scale)))) //nolint:gosec // the handle as the module gave it
+		for i, n := range pages {
+			res, err := in.Func("render_page").Call(ctx, uint64(uint32(handle)), uint64(n-1), uint64(math.Float32bits(scales[i]))) //nolint:gosec // the handle as the module gave it
 			if err != nil {
 				return err
 			}
@@ -109,6 +110,7 @@ func renderPages(ctx context.Context, b []byte, password string, l Limits, o Ren
 	}
 	sel := SelectPages(o.Pages, d.Pages)
 	var pages []int
+	var scales []float32
 	scale := o.DPI / 72
 	for n := 1; n <= d.Pages; n++ {
 		if !sel[n] {
@@ -123,12 +125,13 @@ func renderPages(ctx context.Context, b []byte, password string, l Limits, o Ren
 			return nil, nil, ProblemTooLarge, nil
 		}
 		pages = append(pages, n)
+		scales = append(scales, renderScale(w, h, scale))
 	}
 	rend, err := rr()
 	if err != nil {
 		return nil, nil, "", err
 	}
-	imgs, err := rend.pages(ctx, b, password, pages, scale)
+	imgs, err := rend.pages(ctx, b, password, pages, scales)
 	switch {
 	case errors.Is(err, errRenderPassword):
 		return nil, nil, ProblemPassword, nil
@@ -138,6 +141,22 @@ func renderPages(ctx context.Context, b []byte, password string, l Limits, o Ren
 		return nil, nil, "", err
 	}
 	return pages, imgs, "", nil
+}
+
+// renderScale is the scale hayro 0.10.0 renders a page of w by h points at, for scale pixels per point: hayro
+// truncates the page's size times the scale in single precision (hayro src/lib.rs, render), so 792 points at
+// 150/72 give 1649.9999 and 1649 pixels; the scale rises by the least steps of a float32 until each side has the
+// whole pixels of its exact size (contract/openapi.yaml render: floor of points times dpi/72).
+func renderScale(w, h, scale float64) float32 {
+	s := float32(scale)
+	tw, th := float32(math.Floor(w*scale+1e-6)), float32(math.Floor(h*scale+1e-6))
+	for range 64 {
+		if float32(w)*s >= tw && float32(h)*s >= th {
+			break
+		}
+		s = math.Nextafter32(s, math.MaxFloat32)
+	}
+	return s
 }
 
 // Render is render (contract/openapi.yaml). The error is that of the renderer's raw file when it is missing.
