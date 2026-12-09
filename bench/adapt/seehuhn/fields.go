@@ -232,7 +232,7 @@ func newField(nf gen.NewField, view *ops.Page, pageRef sp.Reference) (acroform.F
 	case gen.FieldTypeSignature:
 		f = acroform.NewSignatureField(nf.Name)
 	case gen.FieldTypeButton:
-		return nil, nil, errNoOption // push buttons are not added (gear.go AddFields)
+		return nil, nil, errNoOption // push buttons are not added (contract/openapi.yaml addFields)
 	}
 	f.GetCommon().Flags |= flags
 	var ws []annotation.Annotation

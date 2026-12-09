@@ -145,8 +145,8 @@ functions:
         - {name: "folio", project: "https://github.com/carlos7ags/folio", version: "v0.11.0", lang: "go", license: "Apache-2.0", fit: {extras: "生成与排版（HTML 转 PDF、CJK 与双向文字）、表单、签名、涂黑、PDF/A 输出、优化", released: "2026-10-23", commits: 791, license_use: "project", deploy: "进程内，纯 Go 模块（x/image、x/net、x/text）", vulns: "none"}, why: "生成一侧能在新页上排版，往已有页上叠加要先导入页再整页重画，没有印记与骑缝章的接口；缺核心功能"}
   "压缩与优化：图片降采样、字体去重、线性化":
     - part: "压缩与优化"
-      status: 进行中
-      note: "按放置的分辨率把图片降到 max_dpi（JPEG 仍为 JPEG，其余无损），再用 pdfcpu 合并重复的字体与图片、删掉没用的对象，写成对象流。线性化（ISO 32000-1 附录 F）没有做，记在 issue。比较时各候选处理同一批文件，比读回的页、文字、图片位置与降采样后的像素数"
+      status: 已选定
+      note: "按放置的分辨率把图片降到 max_dpi（JPEG 仍为 JPEG，其余无损），再用 pdfcpu 合并重复的字体与图片、删掉没用的对象，写成对象流；要求时按 ISO 32000-1 附录 F 线性化（照 qpdf 12.4.3 的分区、编号与提示表自己写，加密的文件不线性化），线性化的输出由 qpdf --check 与 --check-linearization 核对（tests/sources/qpdf-linearization.json）。比较时各候选处理同一批文件，比读回的页、文字、图片位置与降采样后的像素数"
       refs:
         - {title: "ISO 32000-1:2008 Document management — Portable document format — Part 1: PDF 1.7", url: "https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf"}
         - {title: "qpdf manual: linearization", url: "https://qpdf.readthedocs.io/en/stable/linearization.html"}
@@ -157,20 +157,20 @@ functions:
         best: {go: ["pdfcpu"], rust: ["oxidize-pdf"], c_cpp: ["qpdf", "Ghostscript pdfwrite"], python: ["pikepdf", "PyMuPDF"], java: ["Apache PDFBox"], javascript: "none"}
         new: ["oxidize-pdf"]
         sources: ["pkg.go.dev", "crates.io", "PyPI", "Maven Central", "npm", "GitHub", "OSV", "kb知识库"]
-      rewrite: {condition: "flawed", why: "pdfcpu 合并重复与删除未用对象，但不降采样；qpdf 与 pikepdf 也不降采样、要另起运行时；Ghostscript 与 MuPDF 是 AGPL。降采样建在已有的内容流解释器（图片的放置）与 x/image 的重采样上"}
+      rewrite: {condition: "flawed", why: "pdfcpu 合并重复与删除未用对象，但不降采样、不写线性化；qpdf 与 pikepdf 不降采样、要另起运行时；Ghostscript 与 MuPDF 是 AGPL。降采样建在已有的内容流解释器（图片的放置）与 x/image 的重采样上；线性化照 qpdf（Apache-2.0）的分区与提示表重写，输出由 qpdf 自己核对"}
       candidates:
         - {name: "Apache PDFBox", project: "https://github.com/apache/pdfbox", version: "3.0.8", lang: "java", license: "Apache-2.0", fit: {extras: "表单、签名、渲染、文字抽取的版式排序；Preflight（PDF/A-1b）", released: "2026-07-15", commits: 1043, license_use: "project", deploy: "单独的 JVM 服务，要 Java 运行时与约 10 MB 的 jar", vulns: "none"}, why: "要另起 JVM 服务；Go 里已有用例全过的实现"}
-        - {own: true, lang: "go", uses: ["pdfcpu v0.16.4（Optimize：合并重复、删除未用对象）", "golang.org/x/image/draw（Catmull-Rom 重采样）"], cases: "3/3", why: "用例全过、进程内；没有线性化（issue）"}
-        - {name: "pdfcpu", project: "https://github.com/pdfcpu/pdfcpu", version: "v0.16.4", lang: "go", license: "Apache-2.0", why: "自己的实现用它合并重复与删除未用对象；它不降采样（用例 1 的图片不变）"}
-        - {name: "qpdf", project: "https://github.com/qpdf/qpdf", version: "v12.4.3", lang: "c_cpp", license: "Apache-2.0", why: "线性化与对象流的参照实现；不降采样；要 cgo 或子进程。线性化若要做，照它的代码作蓝本"}
-        - {name: "Ghostscript pdfwrite", project: "https://github.com/ArtifexSoftware/ghostpdl-downloads", version: "10.08.1", lang: "c_cpp", license: "AGPL-3.0", why: "许可 AGPL-3.0"}
-        - {name: "oxidize-pdf", project: "https://github.com/bzsanti/oxidizePdf", version: "5.7.0", lang: "rust", license: "MIT", why: "Rust，要 WASM 或单独服务；压缩只有流的再压缩"}
-        - {name: "pikepdf", project: "https://github.com/pikepdf/pikepdf", version: "v10.18.4", lang: "python", license: "MPL-2.0", why: "qpdf 的 Python 绑定，同源；要另起 Python 服务"}
+        - {own: true, lang: "go", uses: ["pdfcpu v0.16.4（Optimize：合并重复、删除未用对象）", "golang.org/x/image/draw（Catmull-Rom 重采样）", "线性化：自己写，照 qpdf 12.4.3"], cases: "6/6", chosen: true, why: "用例全过、进程内，线性化的输出 qpdf 检查无误。适配已定，不测：别的候选都没有通过适配"}
+        - {name: "pdfcpu", project: "https://github.com/pdfcpu/pdfcpu", version: "v0.16.4", lang: "go", license: "Apache-2.0", fit: {extras: "签名验证、N-up 与小册子、页面框、视图偏好、从 JSON 生成页面与表单", released: "2026-10-27", commits: 320, license_use: "project", deploy: "进程内，纯 Go 模块；初始化时分配约 400 KiB（核心字体度量、SASLprep 表，init-allocations.txt）", vulns: "none"}, why: "自己的实现用它合并重复与删除未用对象；它不降采样（用例 1 的图片不变）"}
+        - {name: "qpdf", project: "https://github.com/qpdf/qpdf", version: "v12.4.3", lang: "c_cpp", license: "Apache-2.0", fit: {extras: "线性化、对象流、修复损坏的交叉引用、JSON 形式的完整对象模型", released: "2026-12-05", commits: 171, license_use: "project", deploy: "C++ 库：进 Go 要 cgo（或 WASM），或 qpdf 子进程", vulns: "none"}, roles: ["reference", "blueprint"], why: "线性化的蓝本与参照：照它的分区、编号与提示表重写，输出交给 qpdf --check 与 --check-linearization（tests/sources/qpdf-linearization.json，ops/linearize_test.go）；不降采样，要 cgo 或子进程"}
+        - {name: "Ghostscript pdfwrite", project: "https://github.com/ArtifexSoftware/ghostpdl-downloads", version: "10.08.1", lang: "c_cpp", license: "AGPL-3.0", fit: {extras: "重写整个文件，可去掉脚本与表单", released: "2026-12-09", commits: 585, license_use: "none", deploy: "C 程序，子进程", vulns: "none"}, why: "许可 AGPL-3.0"}
+        - {name: "oxidize-pdf", project: "https://github.com/bzsanti/oxidizePdf", version: "5.7.0", lang: "rust", license: "MIT", fit: {extras: "生成、页面操作、加密、表单、OCR 接口", released: "2026-12-03", commits: 1573, license_use: "project", deploy: "Rust 库，要编成 WASM 或单独服务", vulns: "none"}, why: "Rust，要 WASM 或单独服务；压缩只有流的再压缩"}
+        - {name: "pikepdf", project: "https://github.com/pikepdf/pikepdf", version: "v10.18.4", lang: "python", license: "MPL-2.0", fit: {extras: "qpdf 的全部能力、XMP 编辑", released: "2026-12-05", commits: 473, license_use: "none", deploy: "子进程或单独的 Python 服务，要 CPython 与 qpdf 的二进制轮子", vulns: "none"}, why: "qpdf 的 Python 绑定，同源；要另起 Python 服务"}
         - {name: "PyMuPDF", project: "https://github.com/pymupdf/PyMuPDF", version: "2.2", lang: "python", license: "AGPL-3.0", fit: {extras: "MuPDF 的全部功能", released: "2026-11-25", commits: 558, license_use: "none", deploy: "子进程或单独的 Python 服务，要 CPython 运行时与 MuPDF", vulns: "none"}, why: "许可 AGPL-3.0，不能放进项目，也不能当重写的蓝本"}
         - {name: "go-pdfium", project: "https://github.com/klippa-app/go-pdfium", version: "v1.21.6", lang: "go", license: "MIT", fit: {extras: "PDFium 的全部功能", released: "2026-12-03", commits: 167, license_use: "project", deploy: "go-pdfium 在 wazero 里跑约 6 MB 的 pdfium.wasm：纯 Go 构建、进程内；这个 wasm 不是从钉住的源码可复现地构建的，不能作为交付形态（launchpad docs/platform/gears.md 3.3）", vulns: "none"}, roles: ["reference"], why: "差分参照：读回每个写出的文件，比页、大小与文字（bench/compare/pdfium_test.go）"}
   "表单填写与扁平化":
     - part: "表单填写与扁平化"
-      status: 进行中
+      status: 已选定
       note: "按完整的域名填写文本、复选、单选与选择域并生成外观流（Helvetica，或别的文字用 noto_sans_sc），扁平化把外观画进页面、去掉表单。比较时各候选填同一批文件，比读回的域值与扁平化后的页面文字"
       refs:
         - {title: "ISO 32000-1:2008 Document management — Portable document format — Part 1: PDF 1.7", url: "https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf"}
@@ -178,17 +178,18 @@ functions:
         standard: ["go-pdfium"]
         complete: ["Apache PDFBox", "PyMuPDF"]
         used: ["pypdf", "pdf-lib"]
-        best: {go: ["pdfcpu", "seehuhn go-pdf"], rust: "none", c_cpp: ["go-pdfium"], python: ["pypdf", "PyMuPDF"], java: ["Apache PDFBox"], javascript: ["pdf-lib"]}
-        new: ["seehuhn go-pdf"]
+        best: {go: ["pdfcpu", "seehuhn go-pdf", "folio"], rust: "none", c_cpp: ["go-pdfium"], python: ["pypdf", "PyMuPDF"], java: ["Apache PDFBox"], javascript: ["pdf-lib"]}
+        new: ["seehuhn go-pdf", "folio"]
         sources: ["pkg.go.dev", "crates.io", "PyPI", "Maven Central", "npm", "GitHub", "OSV", "kb知识库"]
-      rewrite: {condition: "flawed", why: "pdfcpu 的 FillForm 只给拉丁字体、不能扁平化；别的要另起运行时或是 AGPL。seehuhn go-pdf 还没有适配（进行中）"}
+      rewrite: {condition: "flawed", why: "pdfcpu 不能扁平化、只有标准 14 字体；seehuhn go-pdf 的扁平化是打印准备（printprep），整份重写时丢掉书签、元数据与不打印的控件；folio 填写不重画外观；别的要另起运行时或是 AGPL"}
       candidates:
-        - {own: true, lang: "go", uses: ["pdfcpu v0.16.4（读写与对象模型）", "noto-sans-sc 原始文件（中文值）"], cases: "7/7", why: "用例全过、进程内"}
-        - {name: "seehuhn go-pdf", project: "https://github.com/seehuhn/go-pdf", lang: "go", why: "acroform 包能填写并生成外观；还没写适配器，下一轮补上再判断要不要计时"}
-        - {name: "pdfcpu", project: "https://github.com/pdfcpu/pdfcpu", version: "v0.16.4", lang: "go", license: "Apache-2.0", why: "FillForm 只有标准 14 字体，中文值不能填；没有扁平化（LockFormFields 只设只读）"}
+        - {own: true, lang: "go", uses: ["pdfcpu v0.16.4（读写与对象模型）", "noto-sans-sc 原始文件（中文值）"], cases: "8/8", chosen: true, why: "用例全过、进程内。适配已定，不测：别的候选都没有通过适配"}
+        - {name: "seehuhn go-pdf", project: "https://github.com/seehuhn/go-pdf", version: "v0.8.0", lang: "go", license: "BSD-3-Clause", fit: {extras: "ActualText 标记内容、Type 3 字体的字形、自带 Adobe 的 CMap 与 14 种标准字体的度量；写 PDF（字体子集化含 CFF）、表单、注释", released: "2026-11-10", commits: 531, license_use: "project", deploy: "进程内，纯 Go 模块（seehuhn.de/go 的 sfnt、postscript 等）；嵌入约 2.7 MB 压缩的 CMap 数据", vulns: "none"}, cases: "6/8", why: "用例 6/8（bench/adapt/seehuhn/forms.go）：读表单、用 acroform 的 setter 检查并填值、fallback 画外观（中文用 noto_sans_sc）、增量更新都过；扁平化只有 printprep，它为打印整份重写，丢掉书签与元数据，也不画没有打印标志的控件，两个扁平化的用例过不了"}
+        - {name: "folio", project: "https://github.com/carlos7ags/folio", version: "v0.11.0", lang: "go", license: "Apache-2.0", fit: {extras: "生成与排版（HTML 转 PDF、CJK 与双向文字）、表单、签名、涂黑、PDF/A 输出、优化", released: "2026-10-23", commits: 791, license_use: "project", deploy: "进程内，纯 Go 模块（x/image、x/net、x/text）", vulns: "none"}, why: "forms.FormFiller.SetValue 只写 V：不检查 MaxLen 与选项、不重画外观，reader.Modifier.FlattenForms 画的是原来的外观（扁平化后看不到填的值）；文字外观只用 Helv，中文值写不出"}
+        - {name: "pdfcpu", project: "https://github.com/pdfcpu/pdfcpu", version: "v0.16.4", lang: "go", license: "Apache-2.0", fit: {extras: "签名验证、N-up 与小册子、页面框、视图偏好、从 JSON 生成页面与表单", released: "2026-10-27", commits: 320, license_use: "project", deploy: "进程内，纯 Go 模块；初始化时分配约 400 KiB（核心字体度量、SASLprep 表，init-allocations.txt）", vulns: "none"}, why: "FillForm 只有标准 14 字体，中文值不能填；没有扁平化（LockFormFields 只设只读），扁平化的用例过不了"}
         - {name: "go-pdfium", project: "https://github.com/klippa-app/go-pdfium", version: "v1.21.6", lang: "go", license: "MIT", fit: {extras: "PDFium 的全部功能", released: "2026-12-03", commits: 167, license_use: "project", deploy: "go-pdfium 在 wazero 里跑约 6 MB 的 pdfium.wasm：纯 Go 构建、进程内；这个 wasm 不是从钉住的源码可复现地构建的，不能作为交付形态（launchpad docs/platform/gears.md 3.3）", vulns: "none"}, roles: ["reference"], why: "差分参照：读回填好与扁平化后的文件（bench/compare/pdfium_test.go）"}
-        - {name: "pypdf", project: "https://github.com/py-pdf/pypdf", version: "7.3.1", lang: "python", license: "BSD-3-Clause", why: "要另起 Python 服务"}
-        - {name: "pdf-lib", project: "https://github.com/Hopding/pdf-lib", version: "1.17.1", lang: "javascript", license: "MIT", why: "2021 年起不再发布；要另起 Node.js 服务"}
+        - {name: "pypdf", project: "https://github.com/py-pdf/pypdf", version: "7.3.1", lang: "python", license: "BSD-3-Clause", fit: {extras: "表单填写、注释写入、页面合并与变换", released: "2026-12-08", commits: 769, license_use: "project", deploy: "子进程或单独的 Python 服务，要 CPython 运行时", vulns: "none"}, why: "要另起 Python 服务"}
+        - {name: "pdf-lib", project: "https://github.com/Hopding/pdf-lib", version: "1.17.1", lang: "javascript", license: "MIT", fit: {extras: "嵌入字体后写任意文字、表单生成", released: "2021-11-06", commits: 0, license_use: "project", deploy: "单独的 Node.js 服务，要 Node 运行时", vulns: "none"}, why: "2021 年起不再发布；要另起 Node.js 服务"}
         - {name: "Apache PDFBox", project: "https://github.com/apache/pdfbox", version: "3.0.8", lang: "java", license: "Apache-2.0", fit: {extras: "表单、签名、渲染、文字抽取的版式排序；Preflight（PDF/A-1b）", released: "2026-07-15", commits: 1043, license_use: "project", deploy: "单独的 JVM 服务，要 Java 运行时与约 10 MB 的 jar", vulns: "none"}, why: "要另起 JVM 服务；Go 里已有用例全过的实现"}
         - {name: "PyMuPDF", project: "https://github.com/pymupdf/PyMuPDF", version: "2.2", lang: "python", license: "AGPL-3.0", fit: {extras: "MuPDF 的全部功能", released: "2026-11-25", commits: 558, license_use: "none", deploy: "子进程或单独的 Python 服务，要 CPython 运行时与 MuPDF", vulns: "none"}, why: "许可 AGPL-3.0，不能放进项目，也不能当重写的蓝本"}
   "注释读取与写入":
@@ -201,17 +202,18 @@ functions:
         standard: ["go-pdfium"]
         complete: ["PyMuPDF", "Apache PDFBox"]
         used: ["pdf.js", "pypdf"]
-        best: {go: ["seehuhn go-pdf", "pdfcpu"], rust: "none", c_cpp: ["go-pdfium"], python: ["pypdf", "PyMuPDF"], java: ["Apache PDFBox"], javascript: ["pdf.js"]}
-        new: ["seehuhn go-pdf"]
+        best: {go: ["seehuhn go-pdf", "pdfcpu", "folio"], rust: "none", c_cpp: ["go-pdfium"], python: ["pypdf", "PyMuPDF"], java: ["Apache PDFBox"], javascript: ["pdf.js"]}
+        new: ["seehuhn go-pdf", "folio"]
         sources: ["pkg.go.dev", "crates.io", "PyPI", "Maven Central", "npm", "GitHub", "OSV", "kb知识库"]
-      rewrite: {condition: "flawed", why: "pdfcpu 的注释接口不读回复与四边形、写入不生成外观；别的要另起运行时或是 AGPL。seehuhn go-pdf 还没有适配（进行中）"}
+      rewrite: {condition: "flawed", why: "pdfcpu 的注释接口不读作者、颜色、回复与四边形，写入不生成外观；别的要另起运行时或是 AGPL。seehuhn go-pdf 用例全过，与自己写的一起计时，选哪个由读数定"}
       candidates:
-        - {name: "pypdf", project: "https://github.com/py-pdf/pypdf", version: "7.3.1", lang: "python", license: "BSD-3-Clause", why: "要另起 Python 服务；写入注释不生成外观"}
-        - {own: true, lang: "go", uses: ["pdfcpu v0.16.4（读写与对象模型）", "noto-sans-sc 原始文件（中文自由文字）"], cases: "9/9", why: "用例全过、进程内"}
-        - {name: "seehuhn go-pdf", project: "https://github.com/seehuhn/go-pdf", lang: "go", why: "annotation 包类型齐全、带外观；还没写适配器，下一轮补上再判断要不要计时"}
-        - {name: "pdfcpu", project: "https://github.com/pdfcpu/pdfcpu", version: "v0.16.4", lang: "go", license: "Apache-2.0", why: "AddAnnotations 支持的类型少，不生成外观；列表不给回复与四边形"}
+        - {name: "pypdf", project: "https://github.com/py-pdf/pypdf", version: "7.3.1", lang: "python", license: "BSD-3-Clause", fit: {extras: "表单填写、注释写入、页面合并与变换", released: "2026-12-08", commits: 769, license_use: "project", deploy: "子进程或单独的 Python 服务，要 CPython 运行时", vulns: "none"}, why: "要另起 Python 服务；写入注释不生成外观"}
+        - {own: true, lang: "go", uses: ["pdfcpu v0.16.4（读写与对象模型）", "noto-sans-sc 原始文件（中文自由文字）"], cases: "9/9", why: "用例全过、进程内；与 seehuhn go-pdf 一起计时"}
+        - {name: "seehuhn go-pdf", project: "https://github.com/seehuhn/go-pdf", version: "v0.8.0", lang: "go", license: "BSD-3-Clause", fit: {extras: "ActualText 标记内容、Type 3 字体的字形、自带 Adobe 的 CMap 与 14 种标准字体的度量；写 PDF（字体子集化含 CFF）、表单、注释", released: "2026-11-10", commits: 531, license_use: "project", deploy: "进程内，纯 Go 模块（seehuhn.de/go 的 sfnt、postscript 等）；嵌入约 2.7 MB 压缩的 CMap 数据", vulns: "none"}, roles: ["measured"], cases: "9/9", why: "用例全过、进程内（bench/adapt/seehuhn/annots.go）：读用 annotation/decode，写用它的注释类型、fallback 外观（中文用 noto_sans_sc）与增量更新；适配器只换算显示与用户空间的框，并保留请求的框（它把便笺放大到 24 pt 的图标）。与自己写的一起计时"}
+        - {name: "pdfcpu", project: "https://github.com/pdfcpu/pdfcpu", version: "v0.16.4", lang: "go", license: "Apache-2.0", fit: {extras: "签名验证、N-up 与小册子、页面框、视图偏好、从 JSON 生成页面与表单", released: "2026-10-27", commits: 320, license_use: "project", deploy: "进程内，纯 Go 模块；初始化时分配约 400 KiB（核心字体度量、SASLprep 表，init-allocations.txt）", vulns: "none"}, why: "读取只给类型、框、内容与 NM（pkg/pdfcpu/annotation.go 的 Annotation），不读作者、颜色、回复与四边形；写入要调用方给外观流的对象号：读取的用例过不了"}
+        - {name: "folio", project: "https://github.com/carlos7ags/folio", version: "v0.11.0", lang: "go", license: "Apache-2.0", fit: {extras: "生成与排版（HTML 转 PDF、CJK 与双向文字）、表单、签名、涂黑、PDF/A 输出、优化", released: "2026-10-23", commits: 791, license_use: "project", deploy: "进程内，纯 Go 模块（x/image、x/net、x/text）", vulns: "none"}, why: "没有读写已有文件注释的接口：reader.Modifier 只有页面操作与表单扁平化"}
         - {name: "go-pdfium", project: "https://github.com/klippa-app/go-pdfium", version: "v1.21.6", lang: "go", license: "MIT", fit: {extras: "PDFium 的全部功能", released: "2026-12-03", commits: 167, license_use: "project", deploy: "go-pdfium 在 wazero 里跑约 6 MB 的 pdfium.wasm：纯 Go 构建、进程内；这个 wasm 不是从钉住的源码可复现地构建的，不能作为交付形态（launchpad docs/platform/gears.md 3.3）", vulns: "none"}, roles: ["reference"], why: "差分参照：读回写出的文件（bench/compare/pdfium_test.go）"}
-        - {name: "pdf.js", project: "https://github.com/mozilla/pdf.js", version: "v6.5.438", lang: "javascript", license: "Apache-2.0", why: "要另起 Node.js 服务；只读注释"}
+        - {name: "pdf.js", project: "https://github.com/mozilla/pdf.js", version: "v6.5.438", lang: "javascript", license: "Apache-2.0", fit: {extras: "渲染、表单与注释的显示", released: "2026-11-01", commits: 3246, license_use: "project", deploy: "单独的 Node.js 服务，要 Node 运行时", vulns: "none"}, why: "要另起 Node.js 服务；只读注释"}
         - {name: "Apache PDFBox", project: "https://github.com/apache/pdfbox", version: "3.0.8", lang: "java", license: "Apache-2.0", fit: {extras: "表单、签名、渲染、文字抽取的版式排序；Preflight（PDF/A-1b）", released: "2026-07-15", commits: 1043, license_use: "project", deploy: "单独的 JVM 服务，要 Java 运行时与约 10 MB 的 jar", vulns: "none"}, why: "要另起 JVM 服务；Go 里已有用例全过的实现"}
         - {name: "PyMuPDF", project: "https://github.com/pymupdf/PyMuPDF", version: "2.2", lang: "python", license: "AGPL-3.0", fit: {extras: "MuPDF 的全部功能", released: "2026-11-25", commits: 558, license_use: "none", deploy: "子进程或单独的 Python 服务，要 CPython 运行时与 MuPDF", vulns: "none"}, why: "许可 AGPL-3.0，不能放进项目，也不能当重写的蓝本"}
   "有文字层的表格提取（按坐标重建）":
@@ -268,7 +270,7 @@ functions:
   "页面渲染成图片：预览、缩略":
     - part: "页面渲染"
       status: 进行中
-      note: "按 dpi 把页面渲染成白底 PNG（含注释外观）。现在的交付形态是 hayro 0.10.0 编成 WASM（原始文件 hayro，data/hayro 从 Cargo.lock 与 Rust 1.99.1 可复现地构建）在 wazero 里跑。PDFium 编成 WASM 的可复现构建还没有做（报告），所以还不能计时比较。比较时各候选渲染同一批文件，比尺寸与墨迹框"
+      note: "按 dpi 把页面渲染成白底 PNG（含注释外观），一边 floor(点 × dpi / 72) 像素。交付形态是 hayro 0.10.0 编成 WASM（原始文件 hayro，data/hayro 从 Cargo.lock 与 Rust 1.99.1 可复现地构建）在 wazero 里跑。原生粗测（bench/render-native，原始输出 bench/results/2026-12-09-render-native）：在用例与 40 个 qpdf 测试文件的 129 页上，hayro 与 PDFium（pypdfium2 5.15.2）的像素平均差中位数 0.15/255、最大 6.6/255，hayro 的用时是 PDFium 的 0.79 倍（72 dpi）与 0.64 倍（150 dpi，几何平均），PDFium 不领先，不写它的 WASM 构建。比较时各候选渲染同一批文件，比尺寸与墨迹框"
       refs:
         - {title: "ISO 32000-1:2008 Document management — Portable document format — Part 1: PDF 1.7", url: "https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf"}
       search:
@@ -279,16 +281,18 @@ functions:
         new: ["hayro"]
         sources: ["pkg.go.dev", "crates.io", "PyPI", "Maven Central", "npm", "GitHub", "OSV", "kb知识库"]
       rewrite: {condition: "none", why: "不重写：交付的是 hayro 编成的 WASM，自己只写了调用的胶水（data/hayro/src/lib.rs）"}
+      delivery: {candidate: "hayro", form: "wasm", why: "PDFium 原生粗测不领先（bench/results/2026-12-09-render-native），hayro 是纯 Rust、能从钉住的源码与工具链可复现地编成 WASM，构建仍是纯 Go、各平台一个二进制；cgo 会让主程序要 C 工具链"}
       data: ["hayro"]
       candidates:
         - {name: "Apache PDFBox", project: "https://github.com/apache/pdfbox", version: "3.0.8", lang: "java", license: "Apache-2.0", fit: {extras: "表单、签名、渲染、文字抽取的版式排序；Preflight（PDF/A-1b）", released: "2026-07-15", commits: 1043, license_use: "project", deploy: "单独的 JVM 服务，要 Java 运行时与约 10 MB 的 jar", vulns: "none"}, why: "要另起 JVM 服务；Go 里已有用例全过的实现"}
-        - {name: "hayro", project: "https://github.com/LaurenzV/hayro", version: "0.10.0", lang: "rust", license: "Apache-2.0 OR MIT", fit: {extras: "纯 Rust、无 unsafe；自带 JBIG2、JPEG 2000、CCITT 解码与 Foxit 字体", released: "2026-12-07", commits: 989, license_use: "project", deploy: "编成 WASM（约 4.7 MB）在 wazero 里跑，纯 Go 构建、进程内", vulns: "none"}, cases: "6/6", why: "用例全过；与 PDFium 的尺寸与墨迹框一致"}
+        - {name: "hayro", project: "https://github.com/LaurenzV/hayro", version: "0.10.0", lang: "rust", license: "Apache-2.0 OR MIT", fit: {extras: "纯 Rust、无 unsafe；自带 JBIG2、JPEG 2000、CCITT 解码与 Foxit 字体", released: "2026-12-07", commits: 989, license_use: "project", deploy: "编成 WASM（约 4.7 MB）在 wazero 里跑，纯 Go 构建、进程内", vulns: "none"}, cases: "6/6", why: "交付形态是 WASM（下一行）；原生粗测比 PDFium 快、像素与 PDFium 一致（note）"}
+        - {name: "hayro", form: "wasm", cases: "7/7", chosen: true, why: "用例全过、进程内（wazero）。适配已定，不测：别的候选都没有通过适配（PDFium 没有可交付的 WASM，go-pdfium 的 wasm 不能交付）"}
         - {name: "go-pdfium", project: "https://github.com/klippa-app/go-pdfium", version: "v1.21.6", lang: "go", license: "MIT", fit: {extras: "PDFium 的全部功能", released: "2026-12-03", commits: 167, license_use: "project", deploy: "go-pdfium 在 wazero 里跑约 6 MB 的 pdfium.wasm：纯 Go 构建、进程内；这个 wasm 不是从钉住的源码可复现地构建的，不能作为交付形态（launchpad docs/platform/gears.md 3.3）", vulns: "none"}, roles: ["reference"], why: "差分参照：渲染同一批用例，尺寸与墨迹框一致（bench/compare/pdfium_test.go）；PDFium 本身是交付候选，但这个 wasm 不能交付"}
-        - {name: "PDFium", project: "https://pdfium.googlesource.com/pdfium", lang: "c_cpp", why: "交付候选：要从钉住的源码用 wasi-sdk 编成 WASM（依赖 freetype、libjpeg-turbo、openjpeg、lcms、zlib、abseil、icu 等，gn 构建）；可复现的构建脚本还没写，没有它就不能适配与计时"}
-        - {name: "pdf.js", project: "https://github.com/mozilla/pdf.js", version: "v6.5.438", lang: "javascript", license: "Apache-2.0", why: "要另起 Node.js 服务（还要 canvas 的原生库）"}
-        - {name: "MuPDF", project: "https://github.com/ArtifexSoftware/mupdf", version: "1.28.7", lang: "c_cpp", license: "AGPL-3.0", why: "许可 AGPL-3.0"}
-        - {name: "Poppler", project: "https://gitlab.freedesktop.org/poppler/poppler", version: "26.12.0", lang: "c_cpp", license: "GPL-2.0-or-later", why: "许可 GPL"}
-        - {name: "pypdfium2", project: "https://github.com/pypdfium2-team/pypdfium2", version: "5.15.2", lang: "python", license: "Apache-2.0 OR BSD-3-Clause", why: "PDFium 的 Python 绑定，与 PDFium 同源；要另起 Python 服务"}
+        - {name: "PDFium", project: "https://pdfium.googlesource.com/pdfium", version: "chromium/8149", lang: "c_cpp", license: "BSD-3-Clause", fit: {extras: "表单与注释的显示、文字与页面对象的编辑", released: "2026-11-30", commits: 1531, license_use: "project", deploy: "C++ 库：原生要 cgo；进 Go 进程要从钉住的源码用 wasi-sdk 编成 WASM（gn 构建，freetype、libjpeg-turbo、openjpeg、lcms、zlib、abseil 等），这个构建还没有", vulns: "none"}, out: "deploy", why: "原生粗测不领先（note）；可交付的形态要从钉住的源码可复现地编成 WASM，这个构建没有写：PDFium 不领先就不值得写（go-pdfium 内嵌的 wasm 不是从钉住的源码构建的，只当差分参照）"}
+        - {name: "pdf.js", project: "https://github.com/mozilla/pdf.js", version: "v6.5.438", lang: "javascript", license: "Apache-2.0", fit: {extras: "渲染、表单与注释的显示", released: "2026-11-01", commits: 3246, license_use: "project", deploy: "单独的 Node.js 服务，要 Node 运行时", vulns: "none"}, why: "要另起 Node.js 服务（还要 canvas 的原生库）"}
+        - {name: "MuPDF", project: "https://github.com/ArtifexSoftware/mupdf", version: "1.28.7", lang: "c_cpp", license: "AGPL-3.0", fit: {extras: "渲染、清理与修复（mutool clean）、PyMuPDF 的全部功能", released: "2026-11-25", commits: 934, license_use: "none", deploy: "C 库或 mutool 子进程", vulns: "none"}, why: "许可 AGPL-3.0"}
+        - {name: "Poppler", project: "https://gitlab.freedesktop.org/poppler/poppler", version: "26.12.0", lang: "c_cpp", license: "GPL-2.0-or-later", fit: {extras: "渲染、pdftotext 的版式模式", released: "2026-12-03", commits: "none", license_use: "none", deploy: "C++ 库或 pdftotext/pdfimages 子进程", vulns: "none"}, why: "许可 GPL"}
+        - {name: "pypdfium2", project: "https://github.com/pypdfium2-team/pypdfium2", version: "5.15.2", lang: "python", license: "Apache-2.0 OR BSD-3-Clause", fit: {extras: "PDFium 的全部功能（渲染、表单、注释）", released: "2026-11-09", commits: 891, license_use: "project", deploy: "子进程或单独的 Python 服务，要 CPython 运行时与 PDFium 的原生库", vulns: "none"}, why: "PDFium 的 Python 绑定，与 PDFium 同源；要另起 Python 服务"}
   "写入不可见文字层（扫描件转可检索 PDF 的最后一步）":
     - part: "写入不可见文字层"
       status: 已选定
@@ -364,8 +368,8 @@ functions:
         - {name: "MuPDF", project: "https://github.com/ArtifexSoftware/mupdf", version: "1.28.7", lang: "c_cpp", license: "AGPL-3.0", why: "许可 AGPL-3.0", fit: {extras: "渲染、清理与修复（mutool clean）、PyMuPDF 的全部功能", released: "2026-11-25", commits: 934, license_use: "none", deploy: "C 库或 mutool 子进程", vulns: "none"}}
   "PDF/A 合规检查":
     - part: "PDF/A 合规检查"
-      status: 进行中
-      note: "按 ISO 19005-1、-2、-3 的 B 级检查程序能判定的一部分要求（头、trailer、过滤器、颜色、字体嵌入、透明、注释、动作、元数据、表单、内嵌文件），规则编号用 veraPDF 的 PDFA-1B、2B、3B 规则集。比较时各候选检查同一批文件，比失败的规则"
+      status: 已选定
+      note: "按 ISO 19005-1、-2、-3 的 B 级检查程序能判定的一部分要求（头、trailer、过滤器、输出意图的 ICC 配置文件、设备颜色、字体嵌入、TrueType 编码、透明、注释、动作、元数据与 PDF/A 标识、表单、内嵌文件），规则编号用 veraPDF 的 PDFA-1B、2B、3B 规则集；用例的输入与 convertPdfA 写出的文件都由 veraPDF 1.30.4 核对（tests/sources/verapdf-pdfa.json）。比较时各候选检查同一批文件，比失败的规则"
       refs:
         - {title: "ISO 19005-2:2011 Document management — Electronic document file format for long-term preservation — Part 2"}
         - {title: "veraPDF validation profiles", url: "https://github.com/veraPDF/veraPDF-validation-profiles"}
@@ -376,11 +380,11 @@ functions:
         best: {go: "none", rust: "none", c_cpp: "none", python: "none", java: ["veraPDF", "Apache PDFBox"], javascript: "none"}
         new: "none"
         sources: ["pkg.go.dev", "crates.io", "PyPI", "Maven Central", "npm", "GitHub", "OSV", "kb知识库"]
-      rewrite: {condition: "flawed", why: "唯一开放的参照校验器 veraPDF 是 GPL-3.0 或 MPL-2.0 的 Java，只能当参照；Go 没有实现"}
+      rewrite: {condition: "flawed", why: "唯一开放的完整校验器 veraPDF 是 GPL-3.0 或 MPL-2.0 的 Java，只能当参照；Go 没有实现。自己写的规则逐条对照 veraPDF 的规则集与它的输出"}
       candidates:
-        - {own: true, lang: "go", uses: ["自己的规则（ops/pdfa.go）"], cases: "6/6", why: "用例全过、进程内；只查一部分规则，compliant 不等于通过 veraPDF"}
-        - {name: "veraPDF", project: "https://github.com/veraPDF/veraPDF-library", version: "v1.30.4", lang: "java", license: "GPL-3.0-or-later OR MPL-2.0", why: "差分参照的人选：要在本机装好 veraPDF 跑一遍用例、把结果存进 tests/sources；安装它的命令被权限检查拒绝，等维护者决定（报告）"}
-        - {name: "Apache PDFBox", project: "https://github.com/apache/pdfbox", lang: "java", why: "Preflight 只查 PDF/A-1b，且已不再维护这部分；要 JVM"}
+        - {own: true, lang: "go", uses: ["自己的规则（ops/pdfa.go）"], cases: "10/10", chosen: true, why: "用例全过、进程内；查的规则与 veraPDF 在用例上一致（ops/pdfa_test.go），compliant 仍不等于通过 veraPDF。适配已定，不测：别的候选都没有通过适配"}
+        - {name: "veraPDF", project: "https://github.com/veraPDF/veraPDF-library", version: "v1.30.4", lang: "java", license: "GPL-3.0-or-later OR MPL-2.0", fit: {extras: "全部规则（A、U 级、PDF/UA、ISO 19005-4）、元数据修正、报告格式", released: "2026-11-10", commits: 76, license_use: "none", deploy: "Java 程序，要 JVM（约 100 MB 安装）", vulns: "none"}, roles: ["reference"], why: "差分参照：用例的输入与 convertPdfA 写出的文件都用它检查，失败的规则与本 Gear 一致（tests/sources/verapdf-pdfa.json 由 tests/sources/verapdf 生成，ops/pdfa_test.go 比）；要 JVM，部署成本不相称，只当参照"}
+        - {name: "Apache PDFBox", project: "https://github.com/apache/pdfbox", version: "3.0.8", lang: "java", license: "Apache-2.0", fit: {extras: "表单、签名、渲染、文字抽取的版式排序", released: "2026-07-15", commits: 1043, license_use: "project", deploy: "单独的 JVM 服务，要 Java 运行时与约 10 MB 的 jar", vulns: "none"}, why: "Preflight 只查 PDF/A-1b，且已不再维护这部分；要 JVM"}
   "两版 PDF 的版式比对：渲染后按区域比":
     - part: "版式比对"
       status: 已选定
@@ -416,21 +420,21 @@ functions:
         best: {go: ["pdfcpu", "seehuhn go-pdf", "folio"], rust: "none", c_cpp: "none", python: ["ReportLab"], java: ["Apache PDFBox"], javascript: ["pdf-lib", "jsPDF"]}
         new: ["folio", "seehuhn go-pdf"]
         sources: ["pkg.go.dev", "crates.io", "PyPI", "Maven Central", "npm", "GitHub", "OSV", "kb知识库"]
-      rewrite: {condition: "flawed", why: "pdfcpu 的 create 从 JSON 生成新文档上的表单，往已有页加域与中文值要它没有的字体；seehuhn go-pdf 与 folio 还没有适配（进行中）"}
+      rewrite: {condition: "flawed", why: "pdfcpu 的 form create 中文要装进它配置目录的字体；folio 只在自己生成的文档上加域；别的要另起运行时。seehuhn go-pdf 用例全过，与自己写的一起计时，选哪个由读数定"}
       candidates:
         - {name: "Apache PDFBox", project: "https://github.com/apache/pdfbox", version: "3.0.8", lang: "java", license: "Apache-2.0", fit: {extras: "表单、签名、渲染、文字抽取的版式排序；Preflight（PDF/A-1b）", released: "2026-07-15", commits: 1043, license_use: "project", deploy: "单独的 JVM 服务，要 Java 运行时与约 10 MB 的 jar", vulns: "none"}, why: "要另起 JVM 服务；Go 里已有用例全过的实现"}
-        - {name: "jsPDF", project: "https://github.com/parallax/jsPDF", lang: "javascript", why: "在自己生成的新文档上加域；要 Node.js"}
-        - {own: true, lang: "go", uses: ["pdfcpu v0.16.4（读写）", "noto-sans-sc 原始文件（中文值）"], cases: "4/4", why: "用例全过、进程内"}
-        - {name: "pdfcpu", project: "https://github.com/pdfcpu/pdfcpu", lang: "go", why: "form create 面向新生成的文档；还没写适配器"}
-        - {name: "seehuhn go-pdf", project: "https://github.com/seehuhn/go-pdf", lang: "go", why: "acroform 包能生成域与外观；还没写适配器"}
-        - {name: "folio", project: "https://github.com/carlos7ags/folio", lang: "go", why: "forms 包能在生成的文档上加域；往已有页加域要先导入页，还没写适配器"}
+        - {name: "jsPDF", project: "https://github.com/parallax/jsPDF", version: "v4.2.1", lang: "javascript", license: "MIT", fit: {extras: "在自己生成的文档上画图、加文字与表单", released: "2026-03-17", commits: 29, license_use: "project", deploy: "单独的 Node.js 服务", vulns: "none"}, why: "在自己生成的新文档上加域；要 Node.js"}
+        - {own: true, lang: "go", uses: ["pdfcpu v0.16.4（读写）", "noto-sans-sc 原始文件（中文值）"], cases: "4/4", why: "用例全过、进程内；与 seehuhn go-pdf 一起计时"}
+        - {name: "pdfcpu", project: "https://github.com/pdfcpu/pdfcpu", version: "v0.16.4", lang: "go", license: "Apache-2.0", fit: {extras: "签名验证、N-up 与小册子、页面框、视图偏好、从 JSON 生成页面与表单", released: "2026-10-27", commits: 320, license_use: "project", deploy: "进程内，纯 Go 模块；初始化时分配约 400 KiB（核心字体度量、SASLprep 表，init-allocations.txt）", vulns: "none"}, why: "form create 按 JSON 生成表单域，非拉丁文字要先把 TTF 装进它的配置目录（user fonts），而 Gear 不用配置目录（ops.Config）：中文选项的用例过不了"}
+        - {name: "seehuhn go-pdf", project: "https://github.com/seehuhn/go-pdf", version: "v0.8.0", lang: "go", license: "BSD-3-Clause", fit: {extras: "ActualText 标记内容、Type 3 字体的字形、自带 Adobe 的 CMap 与 14 种标准字体的度量；写 PDF（字体子集化含 CFF）、表单、注释", released: "2026-11-10", commits: 531, license_use: "project", deploy: "进程内，纯 Go 模块（seehuhn.de/go 的 sfnt、postscript 等）；嵌入约 2.7 MB 压缩的 CMap 数据", vulns: "none"}, roles: ["measured"], cases: "4/4", why: "用例全过、进程内（bench/adapt/seehuhn/fields.go）：acroform 建域、annotation.AddWidget 建控件、setter 设值、fallback 画外观（中文用 noto_sans_sc），控件写进页面、域经它的表单写进 AcroForm（增量更新）。与自己写的一起计时"}
+        - {name: "folio", project: "https://github.com/carlos7ags/folio", version: "v0.11.0", lang: "go", license: "Apache-2.0", fit: {extras: "生成与排版（HTML 转 PDF、CJK 与双向文字）、表单、签名、涂黑、PDF/A 输出、优化", released: "2026-10-23", commits: 791, license_use: "project", deploy: "进程内，纯 Go 模块（x/image、x/net、x/text）", vulns: "none"}, why: "forms.Field.ToDict 为 folio 自己生成的文档建域；读写已有文件的 reader.Modifier 没有加域与控件的接口；文字外观只用 Helv"}
         - {name: "go-pdfium", project: "https://github.com/klippa-app/go-pdfium", version: "v1.21.6", lang: "go", license: "MIT", fit: {extras: "PDFium 的全部功能", released: "2026-12-03", commits: 167, license_use: "project", deploy: "go-pdfium 在 wazero 里跑约 6 MB 的 pdfium.wasm：纯 Go 构建、进程内；这个 wasm 不是从钉住的源码可复现地构建的，不能作为交付形态（launchpad docs/platform/gears.md 3.3）", vulns: "none"}, roles: ["reference"], why: "差分参照：读回加了域的文件（bench/compare/pdfium_test.go）"}
-        - {name: "ReportLab", project: "https://github.com/MrBitBucket/reportlab-mirror", lang: "python", why: "只在自己生成的新文档上加域；要 Python"}
-        - {name: "pdf-lib", project: "https://github.com/Hopding/pdf-lib", lang: "javascript", why: "2021 年起不再发布；要 Node.js"}
+        - {name: "ReportLab", project: "https://github.com/MrBitBucket/reportlab-mirror", version: "5.1.3", lang: "python", license: "BSD-3-Clause", fit: {extras: "排版生成新文档（Platypus）、图表", released: "2026-12-01", commits: 51, license_use: "project", deploy: "子进程或单独的 Python 服务，要 CPython 运行时", vulns: "none"}, why: "只在自己生成的新文档上加域；要 Python"}
+        - {name: "pdf-lib", project: "https://github.com/Hopding/pdf-lib", version: "1.17.1", lang: "javascript", license: "MIT", fit: {extras: "嵌入字体后写任意文字、表单生成", released: "2021-11-06", commits: 0, license_use: "project", deploy: "单独的 Node.js 服务，要 Node 运行时", vulns: "none"}, why: "2021 年起不再发布；要 Node.js"}
   "PDF/A 输出、带标签的无障碍 PDF、大字版":
     - part: "PDF/A 输出与大字版"
-      status: 进行中
-      note: "convertPdfA 把文件改成 PDF/A 的 B 级（去动作与附加动作、内嵌文件按部分处理、注释标志、LZW 改 Flate、标准字体换成嵌入的 Liberation、sRGB 输出意图、XMP、ID），可选给每个文字对象加标签，再按 checkPdfA 检查、给出剩下的失败；largePrint 把文字按段落用 noto_sans_sc 以大字号重排、加标签。比较时各候选转同一批文件，比检查结果与读回的文字"
+      status: 已选定
+      note: "convertPdfA 把文件改成 PDF/A 的 B 级（去动作与附加动作、内嵌文件按部分处理、注释标志、LZW 改 Flate、标准字体换成嵌入的 Liberation、sRGB 输出意图、XMP、ID），可选给每个文字对象加标签，再按 checkPdfA 检查、给出剩下的失败，写出的文件由 veraPDF 1.30.4 核对（tests/sources/verapdf-pdfa.json）；largePrint 把文字按段落用 noto_sans_sc 以大字号重排、加标签。比较时各候选转同一批文件，比检查结果与读回的文字"
       refs:
         - {title: "ISO 19005-2:2011 Document management — Electronic document file format for long-term preservation — Part 2"}
         - {title: "ISO 32000-1:2008 Document management — Portable document format — Part 1: PDF 1.7", url: "https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf"}
@@ -441,16 +445,16 @@ functions:
         best: {go: ["folio"], rust: ["krilla"], c_cpp: ["Ghostscript pdfwrite"], python: ["OCRmyPDF"], java: ["Apache PDFBox"], javascript: "none"}
         new: ["folio", "krilla"]
         sources: ["pkg.go.dev", "crates.io", "PyPI", "Maven Central", "npm", "GitHub", "OSV", "kb知识库"]
-      rewrite: {condition: "flawed", why: "Ghostscript 是 AGPL，OCRmyPDF 靠它；krilla 与 folio 生成新文档而不是转换已有的文件；folio 的 PDF/A 与标签还没有适配（进行中）"}
+      rewrite: {condition: "flawed", why: "Ghostscript 是 AGPL，OCRmyPDF 靠它；krilla 与 folio 生成新文档而不是转换已有的文件。转换建在已有的对象模型、字体子集与 PDF/A 检查上"}
       data: ["liberation", "noto-sans-sc"]
       candidates:
         - {name: "Apache PDFBox", project: "https://github.com/apache/pdfbox", version: "3.0.8", lang: "java", license: "Apache-2.0", fit: {extras: "表单、签名、渲染、文字抽取的版式排序；Preflight（PDF/A-1b）", released: "2026-07-15", commits: 1043, license_use: "project", deploy: "单独的 JVM 服务，要 Java 运行时与约 10 MB 的 jar", vulns: "none"}, why: "要另起 JVM 服务；Go 里已有用例全过的实现"}
-        - {own: true, lang: "go", uses: ["pdfcpu v0.16.4（读写）", "liberation 与 noto-sans-sc 原始文件", "自己的 sRGB ICC 配置文件"], cases: "7/7", why: "用例全过、进程内；第 1 部分的透明、非标准字体的嵌入留在 remaining"}
-        - {name: "folio", project: "https://github.com/carlos7ags/folio", lang: "go", why: "PDF/A 输出与带标签的生成；它从排版生成新文档，对已有文件的转换还没试，下一轮写适配器"}
-        - {name: "krilla", project: "https://github.com/LaurenzV/krilla", lang: "rust", why: "生成 PDF/A 与 PDF/UA 的新文档，不转换已有文件"}
-        - {name: "Ghostscript pdfwrite", project: "https://github.com/ArtifexSoftware/ghostpdl-downloads", lang: "c_cpp", why: "许可 AGPL-3.0"}
-        - {name: "OCRmyPDF", project: "https://github.com/ocrmypdf/OCRmyPDF", lang: "python", why: "PDF/A 输出靠 Ghostscript（AGPL）"}
-        - {name: "k2pdfopt", project: "https://github.com/koreader/libk2pdfopt", lang: "c_cpp", why: "大字重排的参照：按图像重排、为电子阅读器而做；许可 GPL"}
+        - {own: true, lang: "go", uses: ["pdfcpu v0.16.4（读写）", "liberation 与 noto-sans-sc 原始文件", "自己的 sRGB ICC 配置文件"], cases: "7/7", chosen: true, why: "用例全过、进程内，写出的文件 veraPDF 检查无误（第 1 部分留下透明）。适配已定，不测：别的候选都没有通过适配"}
+        - {name: "folio", project: "https://github.com/carlos7ags/folio", version: "v0.11.0", lang: "go", license: "Apache-2.0", fit: {extras: "生成与排版（HTML 转 PDF、CJK 与双向文字）、表单、签名、涂黑、PDF/A 输出、优化", released: "2026-10-23", commits: 791, license_use: "project", deploy: "进程内，纯 Go 模块（x/image、x/net、x/text）", vulns: "none"}, why: "PDF/A 与标签只在 folio 自己排版生成的新文档上（document 包）；读写已有文件的 reader.Modifier 不做 PDF/A 转换"}
+        - {name: "krilla", project: "https://github.com/LaurenzV/krilla", version: "v0.8.0", lang: "rust", license: "Apache-2.0", fit: {extras: "生成 PDF/A 与 PDF/UA 的新文档、标签", released: "2026-05-28", commits: 147, license_use: "project", deploy: "Rust 库；进 Go 要 WASM 或 cgo", vulns: "none"}, why: "生成 PDF/A 与 PDF/UA 的新文档，不转换已有文件"}
+        - {name: "Ghostscript pdfwrite", project: "https://github.com/ArtifexSoftware/ghostpdl-downloads", version: "10.08.1", lang: "c_cpp", license: "AGPL-3.0", fit: {extras: "重写整个文件，可去掉脚本与表单", released: "2026-12-09", commits: 585, license_use: "none", deploy: "C 程序，子进程", vulns: "none"}, why: "许可 AGPL-3.0"}
+        - {name: "OCRmyPDF", project: "https://github.com/ocrmypdf/OCRmyPDF", version: "v17.15.1", lang: "python", license: "MPL-2.0", fit: {extras: "整套扫描件转 PDF/A 的流程", released: "2026-12-06", commits: 623, license_use: "project", deploy: "子进程或单独的 Python 服务，要 CPython 运行时与 Tesseract、Ghostscript", vulns: "none"}, why: "PDF/A 输出靠 Ghostscript（AGPL）"}
+        - {name: "k2pdfopt", project: "https://github.com/koreader/libk2pdfopt", version: "none", lang: "c_cpp", license: "GPL-3.0", fit: {extras: "按图像切分重排、为电子阅读器而做", released: "none", commits: 21, license_use: "none", deploy: "C 程序（MuPDF、Leptonica）", vulns: "none"}, why: "大字重排的参照：按图像重排、为电子阅读器而做；许可 GPL"}
         - {name: "go-pdfium", project: "https://github.com/klippa-app/go-pdfium", version: "v1.21.6", lang: "go", license: "MIT", fit: {extras: "PDFium 的全部功能", released: "2026-12-03", commits: 167, license_use: "project", deploy: "go-pdfium 在 wazero 里跑约 6 MB 的 pdfium.wasm：纯 Go 构建、进程内；这个 wasm 不是从钉住的源码可复现地构建的，不能作为交付形态（launchpad docs/platform/gears.md 3.3）", vulns: "none"}, roles: ["reference"], why: "差分参照：读回转换与重排后的文件（bench/compare/pdfium_test.go）"}
   "PDF 消毒：剥离脚本、外链、内嵌文件":
     - part: "PDF 消毒"

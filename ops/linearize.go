@@ -780,7 +780,7 @@ type bitWriter struct {
 
 func (b *bitWriter) bits(v, n int) {
 	for i := n - 1; i >= 0; i-- {
-		b.cur = b.cur<<1 | byte(v>>i&1) //nolint:gosec // one bit
+		b.cur = b.cur<<1 | byte(v>>i&1)
 		b.used++
 		if b.used == 8 {
 			b.out = append(b.out, b.cur)
