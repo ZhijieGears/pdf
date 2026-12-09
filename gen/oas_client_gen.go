@@ -151,6 +151,17 @@ type Invoker interface {
 	//
 	// POST /form/fill
 	FillForm(ctx context.Context, request *FillRequest) (*FillFormOK, error)
+	// Optimize invokes optimize operation.
+	//
+	// Downsamples each image whose lowest resolution as placed on any page (pixels over its placed size in
+	// inches) is above max_dpi to max_dpi, so no placement loses detail it shows: 8-bit gray and RGB
+	// images without masks or a Decode array; JPEG and JPEG 2000 images become JPEG at jpeg_quality, the
+	// others stay lossless (Flate). Then, with dedupe, duplicate fonts and images are merged and unused
+	// objects dropped (pdfcpu's optimization), and the file is written with object and cross-reference
+	// streams. The file is not linearized (ISO 32000-1 annex F).
+	//
+	// POST /optimize
+	Optimize(ctx context.Context, request *OptimizeRequest) (*OptimizeOK, error)
 	// ReadAnnotations invokes readAnnotations operation.
 	//
 	// Every annotation of the pages (ISO 32000-1 12.5) except widgets (the form fields readStructure
@@ -1079,6 +1090,94 @@ func (c *Client) sendFillForm(ctx context.Context, request *FillRequest) (res *F
 
 	stage = "DecodeResponse"
 	result, err := decodeFillFormResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// Optimize invokes optimize operation.
+//
+// Downsamples each image whose lowest resolution as placed on any page (pixels over its placed size in
+// inches) is above max_dpi to max_dpi, so no placement loses detail it shows: 8-bit gray and RGB
+// images without masks or a Decode array; JPEG and JPEG 2000 images become JPEG at jpeg_quality, the
+// others stay lossless (Flate). Then, with dedupe, duplicate fonts and images are merged and unused
+// objects dropped (pdfcpu's optimization), and the file is written with object and cross-reference
+// streams. The file is not linearized (ISO 32000-1 annex F).
+//
+// POST /optimize
+func (c *Client) Optimize(ctx context.Context, request *OptimizeRequest) (*OptimizeOK, error) {
+	res, err := c.sendOptimize(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendOptimize(ctx context.Context, request *OptimizeRequest) (res *OptimizeOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("optimize"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/optimize"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, OptimizeOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/optimize"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeOptimizeRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeOptimizeResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

@@ -480,6 +480,35 @@ paths:
                     type: array
                     items: {$ref: '#/components/schemas/RepairResult'}
         default: {$ref: '#/components/responses/Problem'}
+  /optimize:
+    post:
+      operationId: optimize
+      summary: 'Make PDF files smaller: downsample images, merge duplicate fonts and images, drop unused objects'
+      description: |
+        Downsamples each image whose lowest resolution as placed on any page (pixels over its placed size in
+        inches) is above max_dpi to max_dpi, so no placement loses detail it shows: 8-bit gray and RGB images
+        without masks or a Decode array; JPEG and JPEG 2000 images become JPEG at jpeg_quality, the others stay
+        lossless (Flate). Then, with dedupe, duplicate fonts and images are merged and unused objects dropped
+        (pdfcpu's optimization), and the file is written with object and cross-reference streams. The file is not
+        linearized (ISO 32000-1 annex F).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OptimizeRequest'}
+      responses:
+        '200':
+          description: One result per file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/OptimizeResult'}
+        default: {$ref: '#/components/responses/Problem'}
 components:
   responses:
     Problem:
@@ -977,6 +1006,28 @@ components:
         repaired:
           type: array
           items: {$ref: '#/components/schemas/Repaired'}
+    OptimizeRequest:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: {$ref: '#/components/schemas/Input'}
+        max_dpi: {type: number, minimum: 0, maximum: 2400, default: 150, description: The most resolution an image keeps; 0 downsamples nothing}
+        jpeg_quality: {type: integer, minimum: 1, maximum: 100, default: 75}
+        dedupe: {type: boolean, default: true, description: Merge duplicate fonts and images and drop unused objects}
+    OptimizeResult:
+      type: object
+      properties:
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/FileProblem'}
+        file: {$ref: '#/components/schemas/File'}
+        bytes_before: {type: integer}
+        bytes_after: {type: integer}
+        downsampled: {type: integer, description: Images downsampled}
     StructureRequest:
       type: object
       required: [files]

@@ -3178,6 +3178,130 @@ func (o OptString) Or(d string) string {
 	return d
 }
 
+type OptimizeOK struct {
+	Results []OptimizeResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *OptimizeOK) GetResults() []OptimizeResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *OptimizeOK) SetResults(val []OptimizeResult) {
+	s.Results = val
+}
+
+// Ref: #/components/schemas/OptimizeRequest
+type OptimizeRequest struct {
+	Files []Input `json:"files"`
+	// The most resolution an image keeps; 0 downsamples nothing.
+	MaxDpi      OptFloat64 `json:"max_dpi"`
+	JpegQuality OptInt     `json:"jpeg_quality"`
+	// Merge duplicate fonts and images and drop unused objects.
+	Dedupe OptBool `json:"dedupe"`
+}
+
+// GetFiles returns the value of Files.
+func (s *OptimizeRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// GetMaxDpi returns the value of MaxDpi.
+func (s *OptimizeRequest) GetMaxDpi() OptFloat64 {
+	return s.MaxDpi
+}
+
+// GetJpegQuality returns the value of JpegQuality.
+func (s *OptimizeRequest) GetJpegQuality() OptInt {
+	return s.JpegQuality
+}
+
+// GetDedupe returns the value of Dedupe.
+func (s *OptimizeRequest) GetDedupe() OptBool {
+	return s.Dedupe
+}
+
+// SetFiles sets the value of Files.
+func (s *OptimizeRequest) SetFiles(val []Input) {
+	s.Files = val
+}
+
+// SetMaxDpi sets the value of MaxDpi.
+func (s *OptimizeRequest) SetMaxDpi(val OptFloat64) {
+	s.MaxDpi = val
+}
+
+// SetJpegQuality sets the value of JpegQuality.
+func (s *OptimizeRequest) SetJpegQuality(val OptInt) {
+	s.JpegQuality = val
+}
+
+// SetDedupe sets the value of Dedupe.
+func (s *OptimizeRequest) SetDedupe(val OptBool) {
+	s.Dedupe = val
+}
+
+// Ref: #/components/schemas/OptimizeResult
+type OptimizeResult struct {
+	Problems    []FileProblem `json:"problems"`
+	File        File          `json:"file"`
+	BytesBefore OptInt        `json:"bytes_before"`
+	BytesAfter  OptInt        `json:"bytes_after"`
+	// Images downsampled.
+	Downsampled OptInt `json:"downsampled"`
+}
+
+// GetProblems returns the value of Problems.
+func (s *OptimizeResult) GetProblems() []FileProblem {
+	return s.Problems
+}
+
+// GetFile returns the value of File.
+func (s *OptimizeResult) GetFile() File {
+	return s.File
+}
+
+// GetBytesBefore returns the value of BytesBefore.
+func (s *OptimizeResult) GetBytesBefore() OptInt {
+	return s.BytesBefore
+}
+
+// GetBytesAfter returns the value of BytesAfter.
+func (s *OptimizeResult) GetBytesAfter() OptInt {
+	return s.BytesAfter
+}
+
+// GetDownsampled returns the value of Downsampled.
+func (s *OptimizeResult) GetDownsampled() OptInt {
+	return s.Downsampled
+}
+
+// SetProblems sets the value of Problems.
+func (s *OptimizeResult) SetProblems(val []FileProblem) {
+	s.Problems = val
+}
+
+// SetFile sets the value of File.
+func (s *OptimizeResult) SetFile(val File) {
+	s.File = val
+}
+
+// SetBytesBefore sets the value of BytesBefore.
+func (s *OptimizeResult) SetBytesBefore(val OptInt) {
+	s.BytesBefore = val
+}
+
+// SetBytesAfter sets the value of BytesAfter.
+func (s *OptimizeResult) SetBytesAfter(val OptInt) {
+	s.BytesAfter = val
+}
+
+// SetDownsampled sets the value of Downsampled.
+func (s *OptimizeResult) SetDownsampled(val OptInt) {
+	s.Downsampled = val
+}
+
 // Ref: #/components/schemas/PageInfo
 type PageInfo struct {
 	// Width as displayed (the crop box after rotation).

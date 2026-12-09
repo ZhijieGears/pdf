@@ -91,6 +91,7 @@ var batch = map[string]struct {
 	"addFields":       {"files", []string{"input"}},
 	"addTextLayer":    {"files", []string{"input"}},
 	"repair":          {"files", []string{"input"}},
+	"optimize":        {"files", []string{"input"}},
 }
 
 // described replaces every file a result holds (file, documents) by what the Gear's readers find in it (https://github.com/ZhijieGears/pdf/blob/main/README.md): the
@@ -729,5 +730,24 @@ func TestExtensibleEnums(t *testing.T) {
 		if want := doc.Components.Schemas[schema].Enum; !reflect.DeepEqual(values, want) {
 			t.Errorf("%s: ops has %v, the contract %v", schema, values, want)
 		}
+	}
+}
+
+// Downsampling keeps every placement at or above max_dpi and shrinks the file (contract/openapi.yaml optimize):
+// the case's 400 by 200 JPEG placed 100 by 50 pt is 288 dpi, so at 150 dpi it becomes 208 by 104 pixels.
+func TestOptimizeDownsamplesToMaxDPI(t *testing.T) {
+	f := readCases(t, filepath.Join("tests", "cases", "optimize.json"))
+	in, _ := f.Cases[0]["input"].(map[string]any)
+	src, err := base64.StdEncoding.DecodeString(in["file"].(string))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := ops.Optimize(src, "", ops.DefaultLimits(), ops.OptimizeOptions{MaxDPI: 150, JPEGQuality: 75, Dedupe: true})
+	if len(r.Problems) > 0 || len(r.File) >= len(src) {
+		t.Fatalf("problems %v, %d bytes from %d", r.Problems, len(r.File), len(src))
+	}
+	ims := ops.ExtractImages(r.File, "", ops.DefaultLimits(), ops.ImagesOptions{})
+	if len(ims.Images) != 2 || ims.Images[0].Width != 208 || ims.Images[0].Height != 104 || ims.Images[1].Width != 300 {
+		t.Errorf("images %+v", ims.Images)
 	}
 }

@@ -15,6 +15,7 @@ const (
 	ExtractImagesOperation   OperationName = "ExtractImages"
 	ExtractTextOperation     OperationName = "ExtractText"
 	FillFormOperation        OperationName = "FillForm"
+	OptimizeOperation        OperationName = "Optimize"
 	ReadAnnotationsOperation OperationName = "ReadAnnotations"
 	ReadStructureOperation   OperationName = "ReadStructure"
 	RemoveHiddenOperation    OperationName = "RemoveHidden"

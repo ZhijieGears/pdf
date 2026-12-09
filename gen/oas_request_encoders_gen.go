@@ -136,6 +136,20 @@ func encodeFillFormRequest(
 	return nil
 }
 
+func encodeOptimizeRequest(
+	req *OptimizeRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeReadAnnotationsRequest(
 	req *AnnotationsRequest,
 	r *http.Request,

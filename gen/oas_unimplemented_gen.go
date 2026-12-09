@@ -164,6 +164,20 @@ func (UnimplementedHandler) FillForm(ctx context.Context, req *FillRequest) (r *
 	return r, ht.ErrNotImplemented
 }
 
+// Optimize implements optimize operation.
+//
+// Downsamples each image whose lowest resolution as placed on any page (pixels over its placed size in
+// inches) is above max_dpi to max_dpi, so no placement loses detail it shows: 8-bit gray and RGB
+// images without masks or a Decode array; JPEG and JPEG 2000 images become JPEG at jpeg_quality, the
+// others stay lossless (Flate). Then, with dedupe, duplicate fonts and images are merged and unused
+// objects dropped (pdfcpu's optimization), and the file is written with object and cross-reference
+// streams. The file is not linearized (ISO 32000-1 annex F).
+//
+// POST /optimize
+func (UnimplementedHandler) Optimize(ctx context.Context, req *OptimizeRequest) (r *OptimizeOK, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ReadAnnotations implements readAnnotations operation.
 //
 // Every annotation of the pages (ISO 32000-1 12.5) except widgets (the form fields readStructure

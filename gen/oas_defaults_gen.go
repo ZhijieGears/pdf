@@ -71,6 +71,22 @@ func (s *NewField) setDefaults() {
 }
 
 // setDefaults set default value of fields.
+func (s *OptimizeRequest) setDefaults() {
+	{
+		val := float64(150)
+		s.MaxDpi.SetTo(val)
+	}
+	{
+		val := int(75)
+		s.JpegQuality.SetTo(val)
+	}
+	{
+		val := bool(true)
+		s.Dedupe.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
 func (s *PageSource) setDefaults() {
 	{
 		val := PageSourceRotate(0)

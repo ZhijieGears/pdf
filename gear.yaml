@@ -19,6 +19,7 @@ operations:
   addFields: {call: request}
   addTextLayer: {call: request}
   repair: {call: request}
+  optimize: {call: request}
 config:
   type: object
   additionalProperties: false
