@@ -8,6 +8,7 @@ require (
 	github.com/ZhijieGears/devkit/go v0.16.2
 	github.com/ZhijieGears/gearkit/go v0.6.0
 	github.com/ZhijieGears/pdf v0.0.0
+	github.com/klippa-app/go-pdfium v1.21.6
 )
 
 require (
@@ -22,6 +23,7 @@ require (
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/hhrutter/tiff v1.0.7 // indirect
+	github.com/jolestar/go-commons-pool/v2 v2.1.2 // indirect
 	github.com/mattn/go-colorable v0.1.14 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/mattn/go-runewidth v0.0.31 // indirect
@@ -29,6 +31,7 @@ require (
 	github.com/pdfcpu/pdfcpu v0.16.4 // indirect
 	github.com/segmentio/asm v1.2.1 // indirect
 	github.com/shopspring/decimal v1.6.0 // indirect
+	github.com/tetratelabs/wazero v1.12.0 // indirect
 	github.com/xdg-go/stringprep v1.0.4 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.1 // indirect
 	go.opentelemetry.io/otel v1.47.0 // indirect

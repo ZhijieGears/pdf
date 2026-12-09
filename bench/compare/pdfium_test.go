@@ -1,0 +1,240 @@
+package compare
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"io"
+	"maps"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+	"unicode"
+
+	gearkit "github.com/ZhijieGears/gearkit/go"
+	"github.com/klippa-app/go-pdfium"
+	"github.com/klippa-app/go-pdfium/requests"
+	"github.com/klippa-app/go-pdfium/webassembly"
+
+	"github.com/ZhijieGears/pdf"
+	"github.com/ZhijieGears/pdf/internal/casejson"
+)
+
+// PDFium (through go-pdfium v1.21.6 in wazero, the PDFium build that module embeds) is the differential reference
+// (launchpad docs/platform/gears.md section 2.3): it reads every input of the text cases and every file the
+// writing operations produce, and must find the pages, the sizes and the text the cases expect. PDFium's
+// text has no lines, words or signals, so the text is compared with white space removed.
+
+func pdfiumInstance(t *testing.T) pdfium.Pdfium {
+	t.Helper()
+	pool, err := webassembly.Init(webassembly.Config{MinIdle: 1, MaxIdle: 1, MaxTotal: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = pool.Close() })
+	inst, err := pool.GetInstance(time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return inst
+}
+
+type pdfiumPage struct {
+	width, height float64
+	text          string
+}
+
+// readWithPdfium gives the pages PDFium finds, or ok false when it cannot open the file.
+func readWithPdfium(t *testing.T, p pdfium.Pdfium, file []byte, password string) ([]pdfiumPage, bool) {
+	t.Helper()
+	req := &requests.OpenDocument{File: &file}
+	if password != "" {
+		req.Password = &password
+	}
+	doc, err := p.OpenDocument(req)
+	if err != nil {
+		return nil, false
+	}
+	defer func() { _, _ = p.FPDF_CloseDocument(&requests.FPDF_CloseDocument{Document: doc.Document}) }()
+	count, err := p.FPDF_GetPageCount(&requests.FPDF_GetPageCount{Document: doc.Document})
+	if err != nil {
+		return nil, false
+	}
+	var out []pdfiumPage
+	for i := range count.PageCount {
+		page := requests.Page{ByIndex: &requests.PageByIndex{Document: doc.Document, Index: i}}
+		size, err := p.GetPageSize(&requests.GetPageSize{Page: page})
+		if err != nil {
+			return nil, false
+		}
+		text, err := p.GetPageText(&requests.GetPageText{Page: page})
+		if err != nil {
+			return nil, false
+		}
+		out = append(out, pdfiumPage{size.Width, size.Height, text.Text})
+	}
+	return out, true
+}
+
+func squeeze(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) || r == 0xFFFE || r == 0xFFFD || r == 0 {
+			return -1
+		}
+		return r
+	}, s)
+}
+
+func caseFile(t *testing.T, op string) []map[string]any {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(root, "tests", "cases", op+".json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f struct{ Cases []map[string]any }
+	if err := casejson.Decode(b, &f); err != nil {
+		t.Fatal(err)
+	}
+	return f.Cases
+}
+
+func fileOf(t *testing.T, in any) ([]byte, string) {
+	t.Helper()
+	m, _ := in.(map[string]any)
+	s, _ := m["file"].(string)
+	b, err := base64.StdEncoding.DecodeString(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pw, _ := m["password"].(string)
+	return b, pw
+}
+
+// pdfiumDiffers are the cases where PDFium answers differently, and why.
+var pdfiumDiffers = map[string]string{
+	// Seen with go-pdfium v1.21.6: where nothing maps a glyph to Unicode PDFium guesses a character (one "!" for
+	// the two CIDs; the base encoding's C for the glyph name g123), where the contract gives U+FFFD and counts the
+	// glyph unmapped.
+	"CID font with Identity-H, no ToUnicode and a non-Unicode ordering: garbled": "PDFium guesses unmapped glyphs",
+	"Differences: AGL name, uniXXXX, unknown name; on a page rotated 90 degrees":  "PDFium guesses unmapped glyphs",
+}
+
+func TestPdfiumReadsTheTextCases(t *testing.T) {
+	p := pdfiumInstance(t)
+	compared := 0
+	for _, c := range caseFile(t, "extractText") {
+		note, _ := c["note"].(string)
+		if _, problem := c["problems"]; problem || pdfiumDiffers[note] != "" {
+			continue
+		}
+		file, pw := fileOf(t, c["input"])
+		pages, ok := readWithPdfium(t, p, file, pw)
+		if !ok {
+			t.Errorf("%s: PDFium cannot open it", note)
+			continue
+		}
+		tp, _ := c["pages"].([]any)
+		for _, pg := range tp {
+			pm, _ := pg.(map[string]any)
+			n, _ := pm["page"].(json.Number).Int64()
+			lines, _ := pm["lines"].([]any)
+			var text strings.Builder
+			for _, l := range lines {
+				lm, _ := l.(map[string]any)
+				s, _ := lm["text"].(string)
+				text.WriteString(s)
+			}
+			if got := squeeze(pages[n-1].text); got != squeeze(text.String()) {
+				t.Errorf("%s page %d: PDFium reads %q, the case expects %q", note, n, got, squeeze(text.String()))
+			}
+		}
+		compared++
+	}
+	t.Logf("PDFium agrees on %d text cases", compared)
+}
+
+// TestPdfiumReadsWhatTheGearWrites runs the writing operations' cases on the Gear and opens every file it writes
+// with PDFium: the page count, each page's size as displayed and its text must be what the case describes.
+func TestPdfiumReadsWhatTheGearWrites(t *testing.T) {
+	p := pdfiumInstance(t)
+	h, err := pdf.Open(t.TempDir(), gearkit.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := httptest.NewServer(h)
+	defer s.Close()
+	paths := map[string]string{"editPages": "/pages", "encrypt": "/encrypt", "decrypt": "/decrypt", "stamp": "/stamp", "sanitize": "/sanitize", "removeHidden": "/remove-hidden"}
+	checked := 0
+	for op, path := range paths {
+		for _, c := range caseFile(t, op) {
+			note, _ := c["note"].(string)
+			req, ok := c["request"].(map[string]any)
+			if !ok {
+				req = map[string]any{}
+				if params, ok := c["params"].(map[string]any); ok {
+					maps.Copy(req, params)
+				}
+				req["files"] = []any{c["input"]}
+			}
+			body, _ := json.Marshal(req)
+			resp, err := http.Post(s.URL+path, "application/json", bytes.NewReader(body))
+			if err != nil {
+				t.Fatal(err)
+			}
+			out, _ := io.ReadAll(resp.Body)
+			_ = resp.Body.Close()
+			var got map[string]any
+			if err := casejson.Decode(out, &got); err != nil {
+				t.Fatalf("%s %s: %v", op, note, err)
+			}
+			if res, ok := got["results"].([]any); ok {
+				got, _ = res[0].(map[string]any)
+			}
+			var files []any
+			var wants []any
+			if f, ok := got["file"]; ok {
+				files, wants = []any{f}, []any{c["file"]}
+			} else if d, ok := got["documents"].([]any); ok {
+				files = d
+				wants, _ = c["documents"].([]any)
+			}
+			pw, _ := req["owner_password"].(string)
+			for i, f := range files {
+				b, _ := base64.StdEncoding.DecodeString(f.(string)) //nolint:forcetypeassert // files in a result are base64 strings (contract/openapi.yaml File)
+				pages, ok := readWithPdfium(t, p, b, pw)
+				if !ok {
+					t.Errorf("%s %s: PDFium cannot open file %d", op, note, i)
+					continue
+				}
+				want, _ := wants[i].(map[string]any)
+				wp, _ := want["pages"].([]any)
+				if len(pages) != len(wp) {
+					t.Errorf("%s %s: PDFium finds %d pages, the case %d", op, note, len(pages), len(wp))
+					continue
+				}
+				for k, pg := range wp {
+					pm, _ := pg.(map[string]any)
+					w, _ := pm["width"].(json.Number).Float64()
+					hgt, _ := pm["height"].(json.Number).Float64()
+					text, _ := pm["text"].(string)
+					if abs(pages[k].width-w) > 0.01 || abs(pages[k].height-hgt) > 0.01 || squeeze(pages[k].text) != squeeze(text) {
+						t.Errorf("%s %s page %d: PDFium %.2f x %.2f %q, the case %.2f x %.2f %q", op, note, k+1, pages[k].width, pages[k].height, squeeze(pages[k].text), w, hgt, squeeze(text))
+					}
+				}
+				checked++
+			}
+		}
+	}
+	t.Logf("PDFium agrees on %d written files", checked)
+}
+
+func abs(f float64) float64 {
+	if f < 0 {
+		return -f
+	}
+	return f
+}
