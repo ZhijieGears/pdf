@@ -7052,6 +7052,8 @@ func (s *StampFont) Decode(d *jx.Decoder) error {
 		*s = StampFontCourier
 	case StampFontCourierBold:
 		*s = StampFontCourierBold
+	case StampFontNotoSansSc:
+		*s = StampFontNotoSansSc
 	default:
 		*s = StampFont(v)
 	}

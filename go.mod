@@ -47,4 +47,9 @@ require (
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/tools v0.53.0 // indirect
+	seehuhn.de/go/dag v1.0.1 // indirect
+	seehuhn.de/go/geom v0.8.0 // indirect
+	seehuhn.de/go/membudget v0.8.0 // indirect
+	seehuhn.de/go/postscript v0.8.0 // indirect
+	seehuhn.de/go/sfnt v0.8.0 // indirect
 )

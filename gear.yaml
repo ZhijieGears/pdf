@@ -49,6 +49,14 @@ data:
     sha256: 9c9afe7fab3224f973d6258dabb8c54bd40bef592fc415534b8dc299ccf6c665
     license: BSD-3-Clause
     attribution: "The CMaps of the Adobe-GB1, Adobe-CNS1, Adobe-Japan1 and Adobe-Korea1 character collections from Adobe's cmap-resources 20231115 (https://github.com/adobe-type-tools/cmap-resources, BSD-3-Clause; Copyright 1990-2023 Adobe), resolved and inverted by data/cmaps.go"
+  - name: noto-sans-sc
+    file: noto-sans-sc.tar
+    version: "2.004"
+    release: https://github.com/ZhijieGears/pdf/releases/download/data/noto-sans-sc/2.004/noto-sans-sc.tar
+    size: 10498048
+    sha256: ce768d89004ba79653c546ced8b1d8a892c4592ba8aa33846e3d820a84766b28
+    license: OFL-1.1
+    attribution: "Noto Sans SC 2.004, Regular: the weight 400 instance of NotoSansSC[wght].ttf (https://github.com/google/fonts/tree/2894aab31764f10f29c421bdfd2340d3b382d384/ofl/notosanssc, SIL Open Font License 1.1; Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'), made by data/fonts.go"
 provided: []
 services: []
 needs: []

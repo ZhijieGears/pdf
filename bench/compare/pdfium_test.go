@@ -17,6 +17,7 @@ import (
 	"unicode"
 
 	gearkit "github.com/ZhijieGears/gearkit/go"
+	"github.com/ZhijieGears/gearkit/go/datapack"
 	"github.com/klippa-app/go-pdfium"
 	"github.com/klippa-app/go-pdfium/enums"
 	"github.com/klippa-app/go-pdfium/requests"
@@ -162,7 +163,11 @@ func TestPdfiumReadsTheTextCases(t *testing.T) {
 // with PDFium: the page count, each page's size as displayed and its text must be what the case describes.
 func TestPdfiumReadsWhatTheGearWrites(t *testing.T) {
 	p := pdfiumInstance(t)
-	h, err := pdf.Open(t.TempDir(), gearkit.Config{})
+	dir := t.TempDir()
+	if err := datapack.Install(dir, pdf.Manifest); err != nil {
+		t.Fatal(err)
+	}
+	h, err := pdf.Open(dir, gearkit.Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,6 +193,10 @@ func TestPdfiumReadsWhatTheGearWrites(t *testing.T) {
 			}
 			out, _ := io.ReadAll(resp.Body)
 			_ = resp.Body.Close()
+			if resp.StatusCode != http.StatusOK {
+				t.Errorf("%s %s: status %d %s", op, note, resp.StatusCode, out)
+				continue
+			}
 			var got map[string]any
 			if err := casejson.Decode(out, &got); err != nil {
 				t.Fatalf("%s %s: %v", op, note, err)

@@ -23,6 +23,7 @@ var Manifest []byte
 type Gear struct {
 	limits ops.Limits
 	cmaps  func() (*ops.CMaps, error)
+	fonts  ops.Fonts
 	// data keeps the installed data open: gearkit v0.6.0 unmaps a set's files once the set is unreachable
 	// (datapack, runtime.AddCleanup), and ops.CMaps reads the mapped bytes of adobe-cmaps in place.
 	data *datapack.Set
@@ -65,6 +66,31 @@ func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 		}
 		return u.c, err
 	}}
+	notoSansSC := gearkit.Unit(units, "noto-sans-sc", func() (loadedFont, error) {
+		b, err := data.File("noto-sans-sc")
+		if errors.Is(err, datapack.ErrMissing) {
+			return loadedFont{missing: err}, nil
+		}
+		if err != nil {
+			return loadedFont{}, err
+		}
+		ttf, err := ops.TarEntry(b, "NotoSansSC-Regular.ttf")
+		if err != nil {
+			return loadedFont{}, err
+		}
+		f, err := ops.LoadTTF(ttf)
+		return loadedFont{f: f}, err
+	})
+	g.fonts = ops.Fonts{Get: func(name string) (*ops.TTF, error) {
+		if name != ops.FontNotoSansSC {
+			return nil, fmt.Errorf("no font %s", name)
+		}
+		u, err := notoSansSC()
+		if err == nil {
+			err = u.missing
+		}
+		return u.f, err
+	}}
 	if err := units.Start(); err != nil {
 		return nil, nil, err
 	}
@@ -73,6 +99,11 @@ func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 
 // CMaps gives the raw file adobe-cmaps as ops reads it, loading it on first use in the lazy mode.
 func (g *Gear) CMaps() (*ops.CMaps, error) { return g.cmaps() }
+
+type loadedFont struct {
+	f       *ops.TTF
+	missing error
+}
 
 func limitsOf(c gearkit.Config) (ops.Limits, error) {
 	l := ops.DefaultLimits()
@@ -230,14 +261,23 @@ func (g *Gear) Stamp(_ context.Context, req *gen.StampRequest) (*gen.StampOK, er
 		switch {
 		case (s.Text == "") == (st.Image == nil):
 			return nil, &ops.RequestError{Detail: at + ": exactly one of text and image is required"}
-		case s.Text != "" && !ops.WinAnsi(s.Text):
-			return nil, &ops.RequestError{Detail: at + ".text: a character outside WinAnsiEncoding, which the standard 14 fonts cannot show"}
-		case s.Text != "" && strings.Contains(strings.NewReplacer("{page}", "", "{pages}", "").Replace(s.Text), "%"):
+		case s.Text != "" && s.Font != ops.FontNotoSansSC && !ops.WinAnsi(s.Text):
+			return nil, &ops.RequestError{Detail: at + ".text: a character outside WinAnsiEncoding, which the standard 14 fonts cannot show; font noto_sans_sc shows Chinese"}
+		case s.Text != "" && s.Font != ops.FontNotoSansSC && strings.Contains(strings.NewReplacer("{page}", "", "{pages}", "").Replace(s.Text), "%"):
 			return nil, &ops.RequestError{Detail: at + ".text: % is not allowed"}
 		case !validColor(s.Color):
 			return nil, &ops.RequestError{Detail: at + ".color: not #RRGGBB"}
 		case st.Pages.Set && !ops.ValidPages(s.Pages):
 			return nil, &ops.RequestError{Detail: at + ".pages: not a page selection such as 1-3,7"}
+		}
+		if s.Text != "" && s.Font == ops.FontNotoSansSC {
+			f, err := g.fonts.Get(s.Font)
+			if err != nil {
+				return nil, err
+			}
+			if missing := ops.MissingRunes(f, s.Text); len(missing) > 0 {
+				return nil, &ops.RequestError{Detail: fmt.Sprintf("%s.text: the font %s has no glyph for %q", at, s.Font, string(missing))}
+			}
 		}
 		specs[i] = s
 	}
@@ -253,7 +293,11 @@ func (g *Gear) Stamp(_ context.Context, req *gen.StampRequest) (*gen.StampOK, er
 	}
 	out := make([]gen.FileResult, len(req.Files))
 	for i, f := range req.Files {
-		out[i] = ops.Stamp(f.File, f.Password.Or(""), g.limits, specs, seal)
+		r, err := ops.Stamp(f.File, f.Password.Or(""), g.limits, specs, seal, g.fonts)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = r
 	}
 	return &gen.StampOK{Results: out}, nil
 }

@@ -370,6 +370,7 @@ func TestCasesOverHTTP(t *testing.T) {
 // unitCase names, for every load unit New registers, one case that uses it: the file in tests/cases and the case's
 // note (launchpad docs/platform/performance.md section 2: one case per unit).
 var unitCase = map[string]struct{ file, note string }{
+	"noto-sans-sc": {"stamp.json", "a Chinese watermark in two lines on pages 1 and 2"},
 	"adobe-cmaps": {"extractText.json", "the predefined CMap GBK-EUC-H, no ToUnicode"},
 }
 
@@ -619,6 +620,7 @@ var rejected = []struct {
 	{"same passwords", "/encrypt", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "owner_password": "a", "user_password": "a"}},
 	{"no owner password", "/encrypt", map[string]any{"files": []any{map[string]any{"file": "UEs="}}}},
 	{"stamp text outside WinAnsiEncoding", "/stamp", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "stamps": []any{map[string]any{"text": "机密"}}}},
+	{"stamp text the font lacks", "/stamp", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "stamps": []any{map[string]any{"text": "\U0001F600", "font": "noto_sans_sc"}}}},
 	{"stamp with text and image", "/stamp", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "stamps": []any{map[string]any{"text": "a", "image": "UEs="}}}},
 	{"stamp colour not #RRGGBB", "/stamp", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "stamps": []any{map[string]any{"text": "a", "color": "red"}}}},
 	{"sanitize unknown kind", "/sanitize", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "remove": []string{"macros"}}},

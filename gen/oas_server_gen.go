@@ -116,12 +116,13 @@ type Handler interface {
 	// Stamp implements stamp operation.
 	//
 	// Paints each stamp on the pages it names, in order, on top of the page content or behind it. A text
-	// stamp is one or more lines ("\n") in one of the standard 14 Latin fonts, so its characters must be
-	// in WinAnsiEncoding (ISO 32000-1 annex D); {page} and {pages} become the page number and the page
-	// count, which makes headers and footers (position tc or bc). An image stamp paints a PNG or JPEG
-	// image width pt wide. position anchors the stamp to a corner, an edge's middle or the centre of the
-	// crop box; offset moves it (x to the right, y downwards), rotate turns it counterclockwise about its
-	// centre.
+	// stamp is one or more lines ("\n") in one of the standard 14 Latin fonts, whose characters must be in
+	// WinAnsiEncoding (ISO 32000-1 annex D), or in noto_sans_sc, embedded as a subset, for Chinese; a
+	// character the font lacks is an invalid request, and noto_sans_sc fails the request with data_missing
+	// when its raw file is not installed. {page} and {pages} become the page number and the page count,
+	// which makes headers and footers (position tc or bc). An image stamp paints a PNG or JPEG image width
+	// pt wide. position anchors the stamp to a corner, an edge's middle or the centre of the crop box;
+	// offset moves it (x to the right, y downwards), rotate turns it counterclockwise about its centre.
 	//
 	// seal cuts a seal image into as many vertical strips as there are pages it is put on and puts strip i
 	// on the i-th of those pages, flush with the page's right (or left) edge, so the strips make the whole

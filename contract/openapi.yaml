@@ -209,9 +209,11 @@ paths:
       summary: Visible watermarks, headers and footers, and a seal across the page edges
       description: |
         Paints each stamp on the pages it names, in order, on top of the page content or behind it. A text stamp
-        is one or more lines ("\n") in one of the standard 14 Latin fonts, so its characters must be in
-        WinAnsiEncoding (ISO 32000-1 annex D); {page} and {pages} become the page number and the page count, which
-        makes headers and footers (position tc or bc). An image stamp paints a PNG or JPEG image width pt wide.
+        is one or more lines ("\n") in one of the standard 14 Latin fonts, whose characters must be in
+        WinAnsiEncoding (ISO 32000-1 annex D), or in noto_sans_sc, embedded as a subset, for Chinese; a character
+        the font lacks is an invalid request, and noto_sans_sc fails the request with data_missing when its raw file
+        is not installed. {page} and {pages} become the page number and the page count, which makes headers and
+        footers (position tc or bc). An image stamp paints a PNG or JPEG image width pt wide.
         position anchors the stamp to a corner, an edge's middle or the centre of the crop box; offset moves it
         (x to the right, y downwards), rotate turns it counterclockwise about its centre.
 
@@ -515,8 +517,9 @@ components:
         text: {type: string, minLength: 1, maxLength: 1000}
         font:
           type: string
-          enum: [Helvetica, Helvetica-Bold, Helvetica-Oblique, Times-Roman, Times-Bold, Times-Italic, Courier, Courier-Bold]
+          enum: [Helvetica, Helvetica-Bold, Helvetica-Oblique, Times-Roman, Times-Bold, Times-Italic, Courier, Courier-Bold, noto_sans_sc]
           default: Helvetica
+          description: A standard 14 font (characters in WinAnsiEncoding), or noto_sans_sc (Noto Sans SC, the raw file noto-sans-sc; Chinese, Latin and the characters it has), embedded as a subset
         size: {type: number, minimum: 1, maximum: 500, default: 12, description: Font size in pt}
         color: {type: string, maxLength: 7, default: '#000000', description: '#RRGGBB'}
         image: {$ref: '#/components/schemas/File'}

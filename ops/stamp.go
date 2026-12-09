@@ -8,6 +8,8 @@ import (
 	"image/draw"
 	_ "image/jpeg" // stamp and seal images may be JPEG (contract/openapi.yaml stamp)
 	"image/png"
+	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
@@ -80,18 +82,21 @@ func (s StampSpec) description(scale float64) string {
 	return strings.Join(parts, ", ")
 }
 
-// Stamp is stamp (contract/openapi.yaml).
-func Stamp(b []byte, password string, l Limits, stamps []StampSpec, seal *SealSpec) (r gen.FileResult) {
+// FontNotoSansSC is the stamp font of the raw file noto-sans-sc (contract/openapi.yaml Stamp font).
+const FontNotoSansSC = "noto_sans_sc"
+
+// Stamp is stamp (contract/openapi.yaml). The error is that of fonts.Get when a stamp's font is not installed.
+func Stamp(b []byte, password string, l Limits, stamps []StampSpec, seal *SealSpec, fonts Fonts) (r gen.FileResult, err error) {
 	d, p := Open(b, password, l)
 	if p != "" {
-		return gen.FileResult{Problems: []gen.FileProblem{p}}
+		return gen.FileResult{Problems: []gen.FileProblem{p}}, nil
 	}
 	if !d.mayChange(b, password) {
-		return gen.FileResult{Problems: []gen.FileProblem{ProblemPermissions}}
+		return gen.FileResult{Problems: []gen.FileProblem{ProblemPermissions}}, nil
 	}
 	defer func() {
 		if rec := recover(); rec != nil {
-			r = gen.FileResult{Problems: []gen.FileProblem{ProblemMalformed}}
+			r, err = gen.FileResult{Problems: []gen.FileProblem{ProblemMalformed}}, nil
 		}
 	}()
 	c := context.Background()
@@ -99,13 +104,44 @@ func Stamp(b []byte, password string, l Limits, stamps []StampSpec, seal *SealSp
 	for _, s := range stamps {
 		var wm *model.Watermark
 		var err error
+		if s.Text != "" && s.Font == FontNotoSansSC {
+			// Fonts beyond the standard 14: the text is set on pages of its own (textPages) that pdfcpu places as
+			// a PDF stamp with the same position, offset, rotation and opacity, one page per stamped page for
+			// {page} and {pages}.
+			f, ferr := fonts.Get(s.Font)
+			if ferr != nil {
+				return gen.FileResult{}, ferr
+			}
+			pages := sortedPages(SelectPages(s.Pages, d.Pages))
+			texts := make([]string, len(pages))
+			for i, n := range pages {
+				texts[i] = strings.NewReplacer("{page}", strconv.Itoa(n), "{pages}", strconv.Itoa(d.Pages)).Replace(s.Text)
+			}
+			if len(pages) == 0 {
+				continue
+			}
+			src, terr := textPages(f, texts, s.Size, s.Color)
+			if terr != nil {
+				return gen.FileResult{Problems: []gen.FileProblem{ProblemMalformed}}, nil
+			}
+			placed := s
+			placed.Text = ""
+			for i, n := range pages {
+				wm, err := api.PDFWatermarkForReadSeeker(c, bytes.NewReader(src), i+1, placed.description(1), !s.Behind, false, types.POINTS)
+				if err != nil {
+					return gen.FileResult{Problems: []gen.FileProblem{ProblemMalformed}}, nil
+				}
+				m[n] = append(m[n], wm)
+			}
+			continue
+		}
 		if s.Text != "" {
 			text := strings.NewReplacer("{page}", "%p", "{pages}", "%P").Replace(s.Text)
 			wm, err = api.TextWatermark(c, text, s.description(1), !s.Behind, false, types.POINTS, d.Ctx.Configuration)
 		} else {
 			cfg, _, cerr := image.DecodeConfig(bytes.NewReader(s.Image))
 			if cerr != nil || cfg.Width == 0 {
-				return gen.FileResult{Problems: []gen.FileProblem{ProblemImage}}
+				return gen.FileResult{Problems: []gen.FileProblem{ProblemImage}}, nil
 			}
 			scale := 1.0
 			if s.Width > 0 {
@@ -114,7 +150,7 @@ func Stamp(b []byte, password string, l Limits, stamps []StampSpec, seal *SealSp
 			wm, err = api.ImageWatermarkForReader(c, bytes.NewReader(s.Image), s.description(scale), !s.Behind, false, types.POINTS)
 		}
 		if err != nil {
-			return gen.FileResult{Problems: []gen.FileProblem{ProblemImage}}
+			return gen.FileResult{Problems: []gen.FileProblem{ProblemImage}}, nil
 		}
 		for n := range SelectPages(s.Pages, d.Pages) {
 			m[n] = append(m[n], wm)
@@ -123,17 +159,17 @@ func Stamp(b []byte, password string, l Limits, stamps []StampSpec, seal *SealSp
 	if seal != nil {
 		pages, ok := pageList(seal.Pages, d.Pages)
 		if !ok || len(pages) < 2 {
-			return gen.FileResult{Problems: []gen.FileProblem{ProblemPageRange}}
+			return gen.FileResult{Problems: []gen.FileProblem{ProblemPageRange}}, nil
 		}
 		strips, err := sealStrips(seal.Image, len(pages))
 		if err != nil {
-			return gen.FileResult{Problems: []gen.FileProblem{ProblemImage}}
+			return gen.FileResult{Problems: []gen.FileProblem{ProblemImage}}, nil
 		}
 		stripW := seal.Width / float64(len(pages))
 		for i, n := range pages {
 			pg, err := d.Page(n, false)
 			if err != nil {
-				return gen.FileResult{Problems: []gen.FileProblem{ProblemMalformed}}
+				return gen.FileResult{Problems: []gen.FileProblem{ProblemMalformed}}, nil
 			}
 			bounds := strips[i].Bounds()
 			scale := stripW / float64(bounds.Dx())
@@ -148,23 +184,23 @@ func Stamp(b []byte, password string, l Limits, stamps []StampSpec, seal *SealSp
 			}
 			var png bytes.Buffer
 			if err := encodePNG(&png, strips[i]); err != nil {
-				return gen.FileResult{Problems: []gen.FileProblem{ProblemImage}}
+				return gen.FileResult{Problems: []gen.FileProblem{ProblemImage}}, nil
 			}
 			wm, err := api.ImageWatermarkForReader(c, &png, s.description(scale), true, false, types.POINTS)
 			if err != nil {
-				return gen.FileResult{Problems: []gen.FileProblem{ProblemImage}}
+				return gen.FileResult{Problems: []gen.FileProblem{ProblemImage}}, nil
 			}
 			m[n] = append(m[n], wm)
 		}
 	}
 	if err := pdfcpu.AddWatermarksSliceMap(c, d.Ctx, m); err != nil {
-		return gen.FileResult{Problems: []gen.FileProblem{problemOf(err)}}
+		return gen.FileResult{Problems: []gen.FileProblem{problemOf(err)}}, nil
 	}
 	out, p := d.Write()
 	if p != "" {
-		return gen.FileResult{Problems: []gen.FileProblem{p}}
+		return gen.FileResult{Problems: []gen.FileProblem{p}}, nil
 	}
-	return gen.FileResult{File: out}
+	return gen.FileResult{File: out}, nil
 }
 
 // sealStrips cuts an image into n vertical strips of equal width, the last taking the remainder (contract/openapi.yaml stamp).
@@ -190,6 +226,17 @@ func sealStrips(b []byte, n int) ([]image.Image, error) {
 		out[i] = strip
 	}
 	return out, nil
+}
+
+func sortedPages(set map[int]bool) []int {
+	var out []int
+	for n, ok := range set {
+		if ok {
+			out = append(out, n)
+		}
+	}
+	sort.Ints(out)
+	return out
 }
 
 func encodePNG(w *bytes.Buffer, img image.Image) error { return png.Encode(w, img) }

@@ -3011,7 +3011,9 @@ func (s *SealSide) UnmarshalText(data []byte) error {
 // A text (text) or an image (image) stamp.
 // Ref: #/components/schemas/Stamp
 type Stamp struct {
-	Text OptString    `json:"text"`
+	Text OptString `json:"text"`
+	// A standard 14 font (characters in WinAnsiEncoding), or noto_sans_sc (Noto Sans SC, the raw file
+	// noto-sans-sc; Chinese, Latin and the characters it has), embedded as a subset.
 	Font OptStampFont `json:"font"`
 	// Font size in pt.
 	Size OptFloat64 `json:"size"`
@@ -3152,6 +3154,8 @@ func (s *Stamp) SetBehind(val OptBool) {
 	s.Behind = val
 }
 
+// A standard 14 font (characters in WinAnsiEncoding), or noto_sans_sc (Noto Sans SC, the raw file
+// noto-sans-sc; Chinese, Latin and the characters it has), embedded as a subset.
 type StampFont string
 
 const (
@@ -3163,6 +3167,7 @@ const (
 	StampFontTimesItalic      StampFont = "Times-Italic"
 	StampFontCourier          StampFont = "Courier"
 	StampFontCourierBold      StampFont = "Courier-Bold"
+	StampFontNotoSansSc       StampFont = "noto_sans_sc"
 )
 
 // AllValues returns all StampFont values.
@@ -3176,6 +3181,7 @@ func (StampFont) AllValues() []StampFont {
 		StampFontTimesItalic,
 		StampFontCourier,
 		StampFontCourierBold,
+		StampFontNotoSansSc,
 	}
 }
 
@@ -3197,6 +3203,8 @@ func (s StampFont) MarshalText() ([]byte, error) {
 	case StampFontCourier:
 		return []byte(s), nil
 	case StampFontCourierBold:
+		return []byte(s), nil
+	case StampFontNotoSansSc:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -3229,6 +3237,9 @@ func (s *StampFont) UnmarshalText(data []byte) error {
 		return nil
 	case StampFontCourierBold:
 		*s = StampFontCourierBold
+		return nil
+	case StampFontNotoSansSc:
+		*s = StampFontNotoSansSc
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)
