@@ -18,6 +18,19 @@ type Handler interface {
 	//
 	// POST /form/fields
 	AddFields(ctx context.Context, req *AddFieldsRequest) (*AddFieldsOK, error)
+	// AddTextLayer implements addTextLayer operation.
+	//
+	// Writes each word given for a page as invisible text (rendering mode 3, ISO 32000-1 9.3.6) over its
+	// box, so the page can be searched and its text selected and copied while it shows as before. Boxes
+	// are given in the coordinates of the image the words were read from (width by height, origin at its
+	// top left, y down; the image fills the page as displayed): a box becomes the same part of the page.
+	// Each word is set at the box's height on its bottom edge and stretched to its width (horizontal
+	// scaling), in a font with no glyphs (GlyphLessFont, not embedded, as invisible text needs no font
+	// program) whose ToUnicode CMap gives the text, so any script can be written. Words read back by
+	// extractText as invisible lines.
+	//
+	// POST /text-layer
+	AddTextLayer(ctx context.Context, req *TextLayerRequest) (*AddTextLayerOK, error)
 	// Annotate implements annotate operation.
 	//
 	// Removes the annotations of the types in remove from every page (widgets and the pop-ups of removed

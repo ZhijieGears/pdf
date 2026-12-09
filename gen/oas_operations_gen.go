@@ -7,6 +7,7 @@ type OperationName = string
 
 const (
 	AddFieldsOperation       OperationName = "AddFields"
+	AddTextLayerOperation    OperationName = "AddTextLayer"
 	AnnotateOperation        OperationName = "Annotate"
 	DecryptOperation         OperationName = "Decrypt"
 	EditPagesOperation       OperationName = "EditPages"

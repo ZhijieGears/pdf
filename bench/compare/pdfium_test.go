@@ -173,7 +173,7 @@ func TestPdfiumReadsWhatTheGearWrites(t *testing.T) {
 	}
 	s := httptest.NewServer(h)
 	defer s.Close()
-	paths := map[string]string{"editPages": "/pages", "encrypt": "/encrypt", "decrypt": "/decrypt", "stamp": "/stamp", "sanitize": "/sanitize", "removeHidden": "/remove-hidden", "annotate": "/annotate", "fillForm": "/form/fill", "addFields": "/form/fields"}
+	paths := map[string]string{"editPages": "/pages", "encrypt": "/encrypt", "decrypt": "/decrypt", "stamp": "/stamp", "sanitize": "/sanitize", "removeHidden": "/remove-hidden", "annotate": "/annotate", "fillForm": "/form/fill", "addFields": "/form/fields", "addTextLayer": "/text-layer"}
 	checked := 0
 	for op, path := range paths {
 		for _, c := range caseFile(t, op) {

@@ -17,6 +17,7 @@ operations:
   annotate: {call: request}
   fillForm: {call: request}
   addFields: {call: request}
+  addTextLayer: {call: request}
 config:
   type: object
   additionalProperties: false

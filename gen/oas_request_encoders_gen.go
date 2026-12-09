@@ -24,6 +24,20 @@ func encodeAddFieldsRequest(
 	return nil
 }
 
+func encodeAddTextLayerRequest(
+	req *TextLayerRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeAnnotateRequest(
 	req *AnnotateRequest,
 	r *http.Request,

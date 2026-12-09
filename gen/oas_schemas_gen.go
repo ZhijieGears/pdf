@@ -53,6 +53,20 @@ func (s *AddFieldsRequest) SetFields(val []NewField) {
 	s.Fields = val
 }
 
+type AddTextLayerOK struct {
+	Results []FileResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *AddTextLayerOK) GetResults() []FileResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *AddTextLayerOK) SetResults(val []FileResult) {
+	s.Results = val
+}
+
 type AnnotateOK struct {
 	Results []FileResult `json:"results"`
 }
@@ -1600,6 +1614,82 @@ func (s *Layer) UnmarshalText(data []byte) error {
 	default:
 		return errors.Errorf("invalid value: %q", data)
 	}
+}
+
+// Ref: #/components/schemas/LayerPage
+type LayerPage struct {
+	Page int `json:"page"`
+	// Width of the image the boxes are in.
+	Width float64 `json:"width"`
+	// Height of the image the boxes are in.
+	Height float64     `json:"height"`
+	Words  []LayerWord `json:"words"`
+}
+
+// GetPage returns the value of Page.
+func (s *LayerPage) GetPage() int {
+	return s.Page
+}
+
+// GetWidth returns the value of Width.
+func (s *LayerPage) GetWidth() float64 {
+	return s.Width
+}
+
+// GetHeight returns the value of Height.
+func (s *LayerPage) GetHeight() float64 {
+	return s.Height
+}
+
+// GetWords returns the value of Words.
+func (s *LayerPage) GetWords() []LayerWord {
+	return s.Words
+}
+
+// SetPage sets the value of Page.
+func (s *LayerPage) SetPage(val int) {
+	s.Page = val
+}
+
+// SetWidth sets the value of Width.
+func (s *LayerPage) SetWidth(val float64) {
+	s.Width = val
+}
+
+// SetHeight sets the value of Height.
+func (s *LayerPage) SetHeight(val float64) {
+	s.Height = val
+}
+
+// SetWords sets the value of Words.
+func (s *LayerPage) SetWords(val []LayerWord) {
+	s.Words = val
+}
+
+// Ref: #/components/schemas/LayerWord
+type LayerWord struct {
+	Text string `json:"text"`
+	Box  Box    `json:"box"`
+}
+
+// GetText returns the value of Text.
+func (s *LayerWord) GetText() string {
+	return s.Text
+}
+
+// GetBox returns the value of Box.
+func (s *LayerWord) GetBox() Box {
+	return s.Box
+}
+
+// SetText sets the value of Text.
+func (s *LayerWord) SetText(val string) {
+	s.Text = val
+}
+
+// SetBox sets the value of Box.
+func (s *LayerWord) SetBox(val Box) {
+	s.Box = val
 }
 
 // Ref: #/components/schemas/Line
@@ -4422,6 +4512,58 @@ func (s *StructureResult) SetFields(val []Field) {
 // SetEncryption sets the value of Encryption.
 func (s *StructureResult) SetEncryption(val OptEncryption) {
 	s.Encryption = val
+}
+
+// Ref: #/components/schemas/TextLayerInput
+type TextLayerInput struct {
+	File     File        `json:"file"`
+	Password OptString   `json:"password"`
+	Pages    []LayerPage `json:"pages"`
+}
+
+// GetFile returns the value of File.
+func (s *TextLayerInput) GetFile() File {
+	return s.File
+}
+
+// GetPassword returns the value of Password.
+func (s *TextLayerInput) GetPassword() OptString {
+	return s.Password
+}
+
+// GetPages returns the value of Pages.
+func (s *TextLayerInput) GetPages() []LayerPage {
+	return s.Pages
+}
+
+// SetFile sets the value of File.
+func (s *TextLayerInput) SetFile(val File) {
+	s.File = val
+}
+
+// SetPassword sets the value of Password.
+func (s *TextLayerInput) SetPassword(val OptString) {
+	s.Password = val
+}
+
+// SetPages sets the value of Pages.
+func (s *TextLayerInput) SetPages(val []LayerPage) {
+	s.Pages = val
+}
+
+// Ref: #/components/schemas/TextLayerRequest
+type TextLayerRequest struct {
+	Files []TextLayerInput `json:"files"`
+}
+
+// GetFiles returns the value of Files.
+func (s *TextLayerRequest) GetFiles() []TextLayerInput {
+	return s.Files
+}
+
+// SetFiles sets the value of Files.
+func (s *TextLayerRequest) SetFiles(val []TextLayerInput) {
+	s.Files = val
 }
 
 // Ref: #/components/schemas/TextPage

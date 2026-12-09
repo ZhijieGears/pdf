@@ -89,6 +89,7 @@ var batch = map[string]struct {
 	"annotate":        {"files", []string{"input"}},
 	"fillForm":        {"files", []string{"input"}},
 	"addFields":       {"files", []string{"input"}},
+	"addTextLayer":    {"files", []string{"input"}},
 }
 
 // described replaces every file a result holds (file, documents) by what the Gear's readers find in it (https://github.com/ZhijieGears/pdf/blob/main/README.md): the

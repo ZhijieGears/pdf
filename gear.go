@@ -518,3 +518,20 @@ func (g *Gear) AddFields(_ context.Context, req *gen.AddFieldsRequest) (*gen.Add
 	}
 	return &gen.AddFieldsOK{Results: out}, nil
 }
+
+func (g *Gear) AddTextLayer(_ context.Context, req *gen.TextLayerRequest) (*gen.AddTextLayerOK, error) {
+	out := make([]gen.FileResult, len(req.Files))
+	for i, f := range req.Files {
+		pages := make([]ops.LayerPage, len(f.Pages))
+		for k, p := range f.Pages {
+			for j, w := range p.Words {
+				if !validBox(w.Box) {
+					return nil, &ops.RequestError{Detail: fmt.Sprintf("files[%d].pages[%d].words[%d].box: x1 must be past x0 and y1 past y0", i, k, j)}
+				}
+			}
+			pages[k] = ops.LayerPage{Page: p.Page, Width: p.Width, Height: p.Height, Words: p.Words}
+		}
+		out[i] = ops.AddTextLayer(f.File, f.Password.Or(""), g.limits, pages)
+	}
+	return &gen.AddTextLayerOK{Results: out}, nil
+}
