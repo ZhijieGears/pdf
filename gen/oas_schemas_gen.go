@@ -674,6 +674,117 @@ func (s *CompareResult) SetPages(val []PageDiff) {
 	s.Pages = val
 }
 
+type ConvertPdfAOK struct {
+	Results []ConvertPdfaResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *ConvertPdfAOK) GetResults() []ConvertPdfaResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *ConvertPdfAOK) SetResults(val []ConvertPdfaResult) {
+	s.Results = val
+}
+
+// Ref: #/components/schemas/ConvertPdfaRequest
+type ConvertPdfaRequest struct {
+	Files  []Input `json:"files"`
+	Part   OptInt  `json:"part"`
+	Tagged OptBool `json:"tagged"`
+	// The document's language, BCP 47 (Lang).
+	Lang OptString `json:"lang"`
+}
+
+// GetFiles returns the value of Files.
+func (s *ConvertPdfaRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// GetPart returns the value of Part.
+func (s *ConvertPdfaRequest) GetPart() OptInt {
+	return s.Part
+}
+
+// GetTagged returns the value of Tagged.
+func (s *ConvertPdfaRequest) GetTagged() OptBool {
+	return s.Tagged
+}
+
+// GetLang returns the value of Lang.
+func (s *ConvertPdfaRequest) GetLang() OptString {
+	return s.Lang
+}
+
+// SetFiles sets the value of Files.
+func (s *ConvertPdfaRequest) SetFiles(val []Input) {
+	s.Files = val
+}
+
+// SetPart sets the value of Part.
+func (s *ConvertPdfaRequest) SetPart(val OptInt) {
+	s.Part = val
+}
+
+// SetTagged sets the value of Tagged.
+func (s *ConvertPdfaRequest) SetTagged(val OptBool) {
+	s.Tagged = val
+}
+
+// SetLang sets the value of Lang.
+func (s *ConvertPdfaRequest) SetLang(val OptString) {
+	s.Lang = val
+}
+
+// Ref: #/components/schemas/ConvertPdfaResult
+type ConvertPdfaResult struct {
+	Problems  []FileProblem `json:"problems"`
+	File      File          `json:"file"`
+	Part      OptInt        `json:"part"`
+	Remaining []PdfaFailure `json:"remaining"`
+}
+
+// GetProblems returns the value of Problems.
+func (s *ConvertPdfaResult) GetProblems() []FileProblem {
+	return s.Problems
+}
+
+// GetFile returns the value of File.
+func (s *ConvertPdfaResult) GetFile() File {
+	return s.File
+}
+
+// GetPart returns the value of Part.
+func (s *ConvertPdfaResult) GetPart() OptInt {
+	return s.Part
+}
+
+// GetRemaining returns the value of Remaining.
+func (s *ConvertPdfaResult) GetRemaining() []PdfaFailure {
+	return s.Remaining
+}
+
+// SetProblems sets the value of Problems.
+func (s *ConvertPdfaResult) SetProblems(val []FileProblem) {
+	s.Problems = val
+}
+
+// SetFile sets the value of File.
+func (s *ConvertPdfaResult) SetFile(val File) {
+	s.File = val
+}
+
+// SetPart sets the value of Part.
+func (s *ConvertPdfaResult) SetPart(val OptInt) {
+	s.Part = val
+}
+
+// SetRemaining sets the value of Remaining.
+func (s *ConvertPdfaResult) SetRemaining(val []PdfaFailure) {
+	s.Remaining = val
+}
+
 type DecryptOK struct {
 	Results []FileResult `json:"results"`
 }
@@ -1694,6 +1805,105 @@ func (s *InputProblem) SetFile(val int) {
 // SetProblem sets the value of Problem.
 func (s *InputProblem) SetProblem(val FileProblem) {
 	s.Problem = val
+}
+
+type LargePrintOK struct {
+	Results []FileResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *LargePrintOK) GetResults() []FileResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *LargePrintOK) SetResults(val []FileResult) {
+	s.Results = val
+}
+
+// Ref: #/components/schemas/LargePrintRequest
+type LargePrintRequest struct {
+	Files []Input    `json:"files"`
+	Size  OptFloat64 `json:"size"`
+	// Pt; A4 by default.
+	Width  OptFloat64 `json:"width"`
+	Height OptFloat64 `json:"height"`
+	Margin OptFloat64 `json:"margin"`
+	// The document's language, BCP 47 (Lang).
+	Lang OptString `json:"lang"`
+	// Extract even when the file forbids it (extraction_denied); the caller answers for having the right
+	// to.
+	IgnorePermissions OptBool `json:"ignore_permissions"`
+}
+
+// GetFiles returns the value of Files.
+func (s *LargePrintRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// GetSize returns the value of Size.
+func (s *LargePrintRequest) GetSize() OptFloat64 {
+	return s.Size
+}
+
+// GetWidth returns the value of Width.
+func (s *LargePrintRequest) GetWidth() OptFloat64 {
+	return s.Width
+}
+
+// GetHeight returns the value of Height.
+func (s *LargePrintRequest) GetHeight() OptFloat64 {
+	return s.Height
+}
+
+// GetMargin returns the value of Margin.
+func (s *LargePrintRequest) GetMargin() OptFloat64 {
+	return s.Margin
+}
+
+// GetLang returns the value of Lang.
+func (s *LargePrintRequest) GetLang() OptString {
+	return s.Lang
+}
+
+// GetIgnorePermissions returns the value of IgnorePermissions.
+func (s *LargePrintRequest) GetIgnorePermissions() OptBool {
+	return s.IgnorePermissions
+}
+
+// SetFiles sets the value of Files.
+func (s *LargePrintRequest) SetFiles(val []Input) {
+	s.Files = val
+}
+
+// SetSize sets the value of Size.
+func (s *LargePrintRequest) SetSize(val OptFloat64) {
+	s.Size = val
+}
+
+// SetWidth sets the value of Width.
+func (s *LargePrintRequest) SetWidth(val OptFloat64) {
+	s.Width = val
+}
+
+// SetHeight sets the value of Height.
+func (s *LargePrintRequest) SetHeight(val OptFloat64) {
+	s.Height = val
+}
+
+// SetMargin sets the value of Margin.
+func (s *LargePrintRequest) SetMargin(val OptFloat64) {
+	s.Margin = val
+}
+
+// SetLang sets the value of Lang.
+func (s *LargePrintRequest) SetLang(val OptString) {
+	s.Lang = val
+}
+
+// SetIgnorePermissions sets the value of IgnorePermissions.
+func (s *LargePrintRequest) SetIgnorePermissions(val OptBool) {
+	s.IgnorePermissions = val
 }
 
 // Ref: #/components/schemas/Layer

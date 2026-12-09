@@ -19,6 +19,18 @@ func (s *CompareRequest) setDefaults() {
 }
 
 // setDefaults set default value of fields.
+func (s *ConvertPdfaRequest) setDefaults() {
+	{
+		val := int(2)
+		s.Part.SetTo(val)
+	}
+	{
+		val := bool(true)
+		s.Tagged.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
 func (s *EncryptRequest) setDefaults() {
 	{
 		val := string("")
@@ -43,6 +55,30 @@ func (s *ImagesRequest) setDefaults() {
 	{
 		val := bool(true)
 		s.Content.SetTo(val)
+	}
+	{
+		val := bool(false)
+		s.IgnorePermissions.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
+func (s *LargePrintRequest) setDefaults() {
+	{
+		val := float64(18)
+		s.Size.SetTo(val)
+	}
+	{
+		val := float64(595.276)
+		s.Width.SetTo(val)
+	}
+	{
+		val := float64(841.89)
+		s.Height.SetTo(val)
+	}
+	{
+		val := float64(56.693)
+		s.Margin.SetTo(val)
 	}
 	{
 		val := bool(false)

@@ -33,6 +33,16 @@ func Recipes() map[string]build.Recipe {
 			Build:  buildNotoSansSC,
 			SHA256: "ce768d89004ba79653c546ced8b1d8a892c4592ba8aa33846e3d820a84766b28",
 		}},
+		"liberation": {File: &build.File{
+			Name: "liberation.tar", Version: "2.1.5", License: "OFL-1.1",
+			Attribution: "Liberation Sans, Serif and Mono 2.1.5 (https://github.com/liberationfonts/liberation-fonts, SIL Open Font License 1.1; Digitized data copyright (c) 2010 Google Corporation with Reserved Font Arimo, Tinos and Cousine; Copyright (c) 2012 Red Hat, Inc. with Reserved Font Name Liberation)",
+			Inputs: []build.Input{{
+				Name: "fonts", URL: "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz",
+				SHA256: "7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0",
+			}},
+			Build:  buildLiberation,
+			SHA256: "3c6d7ca85d408008be1646eee1065657ca5c2a7296abcce613b12b9a03789f99",
+		}},
 		"hayro": {File: &build.File{
 			Name: "hayro.wasm", Version: "0.10.0", License: "Apache-2.0 AND MIT AND BSD-3-Clause AND Zlib AND Unicode-3.0",
 			Attribution: "hayro 0.10.0 (https://github.com/LaurenzV/hayro, Apache-2.0 OR MIT) behind data/hayro/src/lib.rs, with the crates of data/hayro/Cargo.lock (moxcms, pic-scale, pxfm, brotli and alloc-no-stdlib BSD-3-Clause, foldhash and zlib-rs Zlib, yoke and zerofrom Unicode-3.0, the rest MIT or Apache-2.0) and the Foxit fonts hayro-font 0.6.0 embeds (BSD-3-Clause, from PDFium), built for WebAssembly with Rust 1.99.1 by data/hayro/build.sh",

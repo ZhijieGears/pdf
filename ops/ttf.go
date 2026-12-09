@@ -313,6 +313,88 @@ func (f *TTF) Subset(glyphs []uint16) ([]byte, map[uint16]uint16) {
 	return out, index
 }
 
+// SubsetSimple writes a subset for a simple TrueType font with a non-symbolic encoding (ISO 32000-1 9.6.6.4): the
+// glyphs of the characters given, with a cmap table (platform 3, encoding 1, format 4) mapping each character to
+// its glyph, as ISO 19005-2 6.2.11.6 requires of non-symbolic TrueType fonts. It returns each character's glyph's
+// advance width in units of 1/1000 em.
+func (f *TTF) SubsetSimple(runes []rune) ([]byte, map[rune]float64) {
+	be := binary.BigEndian
+	runes = slices.Clone(runes)
+	slices.Sort(runes)
+	runes = slices.Compact(runes)
+	var glyphs []uint16
+	var keep []rune
+	for _, r := range runes {
+		if g := f.GlyphOf(r); g != 0 && r <= 0xFFFF {
+			glyphs = append(glyphs, g)
+			keep = append(keep, r)
+		}
+	}
+	program, index := f.Subset(glyphs)
+	widths := map[rune]float64{}
+	// cmap format 4: one segment per character and the closing 0xFFFF segment (the OpenType specification, cmap).
+	segs := len(keep) + 1
+	var sub []byte
+	sub = be.AppendUint16(sub, 4)
+	sub = be.AppendUint16(sub, uint16(16+segs*8)) //nolint:gosec // at most 256 characters of a simple font
+	sub = be.AppendUint16(sub, 0)
+	sub = be.AppendUint16(sub, uint16(segs*2)) //nolint:gosec // small
+	es := 0
+	for 1<<(es+1) <= segs {
+		es++
+	}
+	sub = be.AppendUint16(sub, uint16(2<<es))        //nolint:gosec // small
+	sub = be.AppendUint16(sub, uint16(es))           //nolint:gosec // small
+	sub = be.AppendUint16(sub, uint16(2*segs-2<<es)) //nolint:gosec // small
+	for _, r := range keep {
+		sub = be.AppendUint16(sub, uint16(r)) //nolint:gosec // BMP characters
+	}
+	sub = be.AppendUint16(sub, 0xFFFF)
+	sub = be.AppendUint16(sub, 0)
+	for _, r := range keep {
+		sub = be.AppendUint16(sub, uint16(r)) //nolint:gosec // BMP characters
+	}
+	sub = be.AppendUint16(sub, 0xFFFF)
+	for i, r := range keep {
+		g := index[glyphs[i]]
+		sub = be.AppendUint16(sub, g-uint16(r)) //nolint:gosec // idDelta, modulo 65536
+		widths[r] = f.Advance(glyphs[i])
+	}
+	sub = be.AppendUint16(sub, 1)
+	for range segs {
+		sub = be.AppendUint16(sub, 0)
+	}
+	cmap := be.AppendUint16(nil, 0)
+	cmap = be.AppendUint16(cmap, 1)
+	cmap = be.AppendUint16(cmap, 3)
+	cmap = be.AppendUint16(cmap, 1)
+	cmap = be.AppendUint32(cmap, 12)
+	cmap = append(cmap, sub...)
+	return addTable(program, "cmap", cmap), widths
+}
+
+// addTable writes a font again with one more table.
+func addTable(font []byte, tag string, data []byte) []byte {
+	be := binary.BigEndian
+	tables := map[string][]byte{tag: data}
+	n := int(be.Uint16(font[4:]))
+	for i := range n {
+		p := 12 + 16*i
+		off, length := int(be.Uint32(font[p+8:])), int(be.Uint32(font[p+12:]))
+		tables[string(font[p:p+4])] = font[off : off+length]
+	}
+	head := slices.Clone(tables["head"])
+	be.PutUint32(head[8:], 0)
+	tables["head"] = head
+	out, at := writeSFNT(tables)
+	sum := uint32(0)
+	for i := 0; i+4 <= len(out); i += 4 {
+		sum += be.Uint32(out[i:])
+	}
+	be.PutUint32(out[at["head"]+8:], 0xB1B0AFBA-sum)
+	return out
+}
+
 // writeSFNT writes the tables with their directory, each on a four-byte boundary with its checksum (OpenType
 // specification, font file organization).
 func writeSFNT(tables map[string][]byte) ([]byte, map[string]int) {

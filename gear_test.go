@@ -96,6 +96,8 @@ var batch = map[string]struct {
 	"render":          {"files", []string{"input"}},
 	"compareLayout":   {"", nil},
 	"checkPdfA":       {"files", []string{"input"}},
+	"convertPdfA":     {"files", []string{"input"}},
+	"largePrint":      {"files", []string{"input"}},
 }
 
 // described replaces every file a result holds (file, documents) by what the Gear's readers find in it (https://github.com/ZhijieGears/pdf/blob/main/README.md): the
@@ -441,6 +443,7 @@ func TestCasesOverHTTP(t *testing.T) {
 // unitCase names, for every load unit New registers, one case that uses it: the file in tests/cases and the case's
 // note (launchpad docs/platform/performance.md section 2: one case per unit).
 var unitCase = map[string]struct{ file, note string }{
+	"liberation": {"convertPdfA.json", "the bad file to PDF/A-2b: nothing left"},
 	"hayro":        {"render.json", "both pages at 72 dpi"},
 	"noto-sans-sc": {"stamp.json", "a Chinese watermark in two lines on pages 1 and 2"},
 	"adobe-cmaps":  {"extractText.json", "the predefined CMap GBK-EUC-H, no ToUnicode"},
@@ -858,6 +861,37 @@ func TestTablesAgreeWithPdfplumber(t *testing.T) {
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("%s:\n got  %v\n want %v", e.Note, got, want)
+		}
+	}
+}
+
+// convertPdfA tags each text object (ISO 32000-1 14.7): a structure tree with a P element per text object, the
+// file marked; part 1 is written as PDF 1.4 (ISO 19005-1 5).
+func TestConvertPdfATagsAndVersions(t *testing.T) {
+	f := readCases(t, filepath.Join("tests", "cases", "convertPdfA.json"))
+	in, _ := f.Cases[0]["input"].(map[string]any)
+	src, _ := base64.StdEncoding.DecodeString(in["file"].(string))
+	g, _, err := New(dataDir(t), gearkit.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, part := range []int{1, 2} {
+		r, err := ops.ConvertPDFA(src, "", ops.DefaultLimits(), ops.PDFAConvertOptions{Part: part, Tagged: true, Lang: "en"}, g.liberation)
+		if err != nil || len(r.Problems) > 0 {
+			t.Fatalf("part %d: %v %v", part, err, r.Problems)
+		}
+		d, p := ops.Open(r.File, "", ops.DefaultLimits())
+		if p != "" {
+			t.Fatal(p)
+		}
+		if lang, _ := d.Text(d.Catalog()["Lang"]); lang != "en" {
+			t.Errorf("part %d: Lang %q", part, lang)
+		}
+		if root := d.Dict(d.Catalog()["StructTreeRoot"]); root == nil || d.Dict(d.Catalog()["MarkInfo"]) == nil {
+			t.Errorf("part %d: not tagged", part)
+		}
+		if part == 1 && !bytes.HasPrefix(r.File, []byte("%PDF-1.4")) {
+			t.Errorf("part 1 written as %q", r.File[:8])
 		}
 	}
 }

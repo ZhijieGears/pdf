@@ -24,6 +24,8 @@ operations:
   render: {call: request}
   compareLayout: {call: request}
   checkPdfA: {call: request}
+  convertPdfA: {call: request}
+  largePrint: {call: request}
 config:
   type: object
   additionalProperties: false
@@ -77,6 +79,14 @@ data:
     sha256: cb190ea863bb86f96aeafef5255d46516d5d578171a44d3676529f780636b78f
     license: Apache-2.0 AND MIT AND BSD-3-Clause AND Zlib AND Unicode-3.0
     attribution: "hayro 0.10.0 (https://github.com/LaurenzV/hayro, Apache-2.0 OR MIT) behind data/hayro/src/lib.rs, with the crates of data/hayro/Cargo.lock (moxcms, pic-scale, pxfm, brotli and alloc-no-stdlib BSD-3-Clause, foldhash and zlib-rs Zlib, yoke and zerofrom Unicode-3.0, the rest MIT or Apache-2.0) and the Foxit fonts hayro-font 0.6.0 embeds (BSD-3-Clause, from PDFium), built for WebAssembly with Rust 1.99.1 by data/hayro/build.sh"
+  - name: liberation
+    file: liberation.tar
+    version: "2.1.5"
+    release: https://github.com/ZhijieGears/pdf/releases/download/data/liberation/2.1.5/liberation.tar
+    size: 4374016
+    sha256: 3c6d7ca85d408008be1646eee1065657ca5c2a7296abcce613b12b9a03789f99
+    license: OFL-1.1
+    attribution: "Liberation Sans, Serif and Mono 2.1.5 (https://github.com/liberationfonts/liberation-fonts, SIL Open Font License 1.1; Digitized data copyright (c) 2010 Google Corporation with Reserved Font Arimo, Tinos and Cousine; Copyright (c) 2012 Red Hat, Inc. with Reserved Font Name Liberation)"
 provided: []
 services: []
 needs: []

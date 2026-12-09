@@ -23,6 +23,18 @@ func helvetica(r rune) float64 {
 	panic(fmt.Sprintf("no Helvetica width for %q", r))
 }
 
+// cjkFile shows 中文 in a CID font with Identity-H and a ToUnicode CMap (the text case of that name).
+func cjkFile() []byte {
+	p := newPDF()
+	fd := p.add("<< /Type /FontDescriptor /FontName /SimSun /Flags 4 /FontBBox [0 -120 1000 880] /ItalicAngle 0 /Ascent 880 /Descent -120 /CapHeight 700 /StemV 80 >>")
+	cid := p.add(fmt.Sprintf("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /SimSun /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 2 >> /FontDescriptor %s /DW 1000 >>", ref(fd)))
+	cmap := "/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Adobe-Identity-UCS def /CMapType 2 def\n" +
+		"1 begincodespacerange <0000> <FFFF> endcodespacerange\n2 beginbfchar <0001> <4E2D> <0002> <6587> endbfchar\nendcmap CMapName currentdict /CMap defineresource pop end end"
+	font := fmt.Sprintf("<< /Type /Font /Subtype /Type0 /BaseFont /SimSun /Encoding /Identity-H /DescendantFonts [%s] /ToUnicode %s >>", ref(cid), ref(p.stream("", []byte(cmap))))
+	root, _ := p.doc("", page{res: "/Font << /F1 " + font + " >>", content: "BT /F1 20 Tf 50 700 Td <00010002> Tj ET"})
+	return p.bytes("/Root " + ref(root))
+}
+
 // helvAscent and helvDescent are Helvetica's Ascender 718 and Descender -207 in Adobe's Helvetica.afm (Core 14 AFM
 // files (1997)): a standard font without a font descriptor spans these (contract/openapi.yaml extractText).
 const helvAscent, helvDescent = 0.718, -0.207

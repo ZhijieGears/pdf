@@ -94,6 +94,30 @@ func (UnimplementedHandler) CompareLayout(ctx context.Context, req *CompareReque
 	return r, ht.ErrNotImplemented
 }
 
+// ConvertPdfA implements convertPdfA operation.
+//
+// Changes each file to meet PDF/A level B of part (default 2) as far as the Gear can, then checks the
+// result as checkPdfA does and gives the failures left (remaining) with the file. Changes: decrypts
+// (with the owner password or the permission to change the file); removes forbidden actions,
+// additional actions, the document's JavaScript and, from part 2, widget actions; removes XFA and
+// NeedAppearances; sets every annotation to print and show, and drops annotation types the part
+// forbids; embedded files: none in parts 1 and 2 (part 2 allows only PDF/A files, which the Gear
+// cannot vouch for), in part 3 each gets AFRelationship (Unspecified when it has none) and is listed
+// in the catalog's AF; part 1 drops optional content; re-encodes LZW streams with Flate; embeds, in
+// place of each standard 14 font (or a name for one, such as Arial) that is not embedded, the
+// metric-compatible Liberation font (the raw file liberation; data_missing when it is not installed)
+// as a TrueType subset; adds an sRGB output intent when there is none; writes the XMP metadata (pdfaid
+// part and conformance B, and the document information as XMP); gives the file an ID; writes part 1 as
+// PDF 1.4 without object streams. With tagged (default true), each text object becomes marked content
+// and a P element of a structure tree, the file is marked (MarkInfo) and lang, when given, is its
+// language: tagged, not checked against PDF/UA. Left as they are, and so remaining: transparency in
+// part 1, fonts other than the standard 14 that are not embedded, and what the check finds besides.
+//
+// POST /pdfa/convert
+func (UnimplementedHandler) ConvertPdfA(ctx context.Context, req *ConvertPdfaRequest) (r *ConvertPdfAOK, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // Decrypt implements decrypt operation.
 //
 // Writes each file without encryption, opened with its password. The owner password is needed, or the
@@ -214,6 +238,21 @@ func (UnimplementedHandler) ExtractText(ctx context.Context, req *TextRequest) (
 //
 // POST /form/fill
 func (UnimplementedHandler) FillForm(ctx context.Context, req *FillRequest) (r *FillFormOK, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// LargePrint implements largePrint operation.
+//
+// Sets the text of each file again for reading at a large size: paragraph by paragraph in reading
+// order (extractText's blocks), at size pt in noto_sans_sc (Latin and Chinese; characters it lacks are
+// left out; the raw file noto-sans-sc, data_missing when it is not installed), wrapped to pages width
+// by height pt with the margin, lines 1.4 times the size apart and half a line more between
+// paragraphs. The result is tagged: each paragraph a P element. Images and drawings are not carried
+// over. A file that forbids extraction gives extraction_denied unless ignore_permissions is true or
+// the password is the owner password.
+//
+// POST /large-print
+func (UnimplementedHandler) LargePrint(ctx context.Context, req *LargePrintRequest) (r *LargePrintOK, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

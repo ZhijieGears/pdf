@@ -80,6 +80,20 @@ func encodeCompareLayoutRequest(
 	return nil
 }
 
+func encodeConvertPdfARequest(
+	req *ConvertPdfaRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeDecryptRequest(
 	req *FilesRequest,
 	r *http.Request,
@@ -166,6 +180,20 @@ func encodeExtractTextRequest(
 
 func encodeFillFormRequest(
 	req *FillRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeLargePrintRequest(
+	req *LargePrintRequest,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

@@ -627,6 +627,73 @@ paths:
                     type: array
                     items: {$ref: '#/components/schemas/PdfaResult'}
         default: {$ref: '#/components/responses/Problem'}
+  /pdfa/convert:
+    post:
+      operationId: convertPdfA
+      summary: Make PDF files PDF/A (level B, part 1, 2 or 3), tagged when asked
+      description: |
+        Changes each file to meet PDF/A level B of part (default 2) as far as the Gear can, then checks the result
+        as checkPdfA does and gives the failures left (remaining) with the file. Changes: decrypts (with the owner
+        password or the permission to change the file); removes forbidden actions, additional actions, the
+        document's JavaScript and, from part 2, widget actions; removes XFA and NeedAppearances; sets every
+        annotation to print and show, and drops annotation types the part forbids; embedded files: none in parts 1
+        and 2 (part 2 allows only PDF/A files, which the Gear cannot vouch for), in part 3 each gets AFRelationship
+        (Unspecified when it has none) and is listed in the catalog's AF; part 1 drops optional content; re-encodes
+        LZW streams with Flate; embeds, in place of each standard 14 font (or a name for one, such as Arial) that
+        is not embedded, the metric-compatible Liberation font (the raw file liberation; data_missing when it is not
+        installed) as a TrueType subset; adds an sRGB output intent when there is none; writes the XMP metadata
+        (pdfaid part and conformance B, and the document information as XMP); gives the file an ID; writes part 1
+        as PDF 1.4 without object streams. With tagged (default true), each text object becomes marked content and a
+        P element of a structure tree, the file is marked (MarkInfo) and lang, when given, is its language: tagged,
+        not checked against PDF/UA. Left as they are, and so remaining: transparency in part 1, fonts other than the
+        standard 14 that are not embedded, and what the check finds besides.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConvertPdfaRequest'}
+      responses:
+        '200':
+          description: One result per file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/ConvertPdfaResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /large-print:
+    post:
+      operationId: largePrint
+      summary: A large print edition of PDF files' text
+      description: |
+        Sets the text of each file again for reading at a large size: paragraph by paragraph in reading order
+        (extractText's blocks), at size pt in noto_sans_sc (Latin and Chinese; characters it lacks are left out;
+        the raw file noto-sans-sc, data_missing when it is not installed), wrapped to pages width by height pt with
+        the margin, lines 1.4 times the size apart and half a line more between paragraphs. The result is tagged:
+        each paragraph a P element. Images and drawings are not carried over. A file that forbids extraction
+        gives extraction_denied unless ignore_permissions is true or the password is the owner password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LargePrintRequest'}
+      responses:
+        '200':
+          description: One result per file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/FileResult'}
+        default: {$ref: '#/components/responses/Problem'}
 components:
   responses:
     Problem:
@@ -1267,6 +1334,48 @@ components:
         failures:
           type: array
           items: {$ref: '#/components/schemas/PdfaFailure'}
+    ConvertPdfaRequest:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: {$ref: '#/components/schemas/Input'}
+        part: {type: integer, minimum: 1, maximum: 3, default: 2}
+        tagged: {type: boolean, default: true}
+        lang: {type: string, maxLength: 35, description: 'The document''s language, BCP 47 (Lang)'}
+    ConvertPdfaResult:
+      type: object
+      properties:
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/FileProblem'}
+        file: {$ref: '#/components/schemas/File'}
+        part: {type: integer}
+        remaining:
+          type: array
+          items: {$ref: '#/components/schemas/PdfaFailure'}
+    LargePrintRequest:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: {$ref: '#/components/schemas/Input'}
+        size: {type: number, minimum: 8, maximum: 72, default: 18}
+        width: {type: number, minimum: 72, maximum: 14400, default: 595.276, description: 'pt; A4 by default'}
+        height: {type: number, minimum: 72, maximum: 14400, default: 841.89}
+        margin: {type: number, minimum: 0, maximum: 1000, default: 56.693}
+        lang: {type: string, maxLength: 35, description: 'The document''s language, BCP 47 (Lang)'}
+        ignore_permissions:
+          type: boolean
+          default: false
+          description: |
+            Extract even when the file forbids it (extraction_denied); the caller answers for having the right to.
     StructureRequest:
       type: object
       required: [files]

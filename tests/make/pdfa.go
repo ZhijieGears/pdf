@@ -44,3 +44,32 @@ func pdfaCases() caseFile {
 		{"note": "not a PDF", "input": input([]byte("x")), "problems": []string{"not_pdf"}},
 	}}
 }
+
+func convertPdfaCases() caseFile {
+	bad := pdfaBad()
+	// What convertPdfA leaves of pdfaBad: its text (Helvetica now embedded as Liberation Sans), the link (now
+	// printed), the XMP metadata it writes; the JavaScript and the embedded file are gone (contract/openapi.yaml
+	// convertPdfA).
+	file := obj{"pages": []obj{shown(612, 792, 0, "Bad")}, "links": []obj{{"page": 1, "box": box(72, 272, 172, 292), "uri": "https://example.org/"}},
+		"metadata": obj{"xmp": true}}
+	return caseFile{Operation: "convertPdfA", Cases: []obj{
+		{"note": "the bad file to PDF/A-2b: nothing left", "input": input(bad), "part": 2, "remaining": []obj{}, "file": file},
+		// Part 1 forbids transparency, which the Gear does not take out: the ExtGState's CA 0.5 stays.
+		{"note": "the bad file to PDF/A-1b: its transparency is left", "input": input(bad), "params": obj{"part": 1}, "part": 1,
+			"remaining": []obj{{"rule": "6.4-5", "count": 1}}, "file": file},
+		{"note": "an encrypted file opened with its owner password", "input": inputPW(rc4File("", "o"), "o"), "part": 2, "remaining": []obj{},
+			"file": obj{"pages": []obj{shown(612, 792, 0, "")}, "metadata": obj{"title": "Secret", "xmp": true}}},
+		{"note": "not a PDF", "input": input([]byte("x")), "problems": []string{"not_pdf"}},
+	}, Echo: []string{"remaining.text"}}
+}
+
+func largePrintCases() caseFile {
+	a := sourceA()
+	cjk := cjkFile()
+	a4 := func(text string) obj { return shown(595.276, 841.89, 0, text) }
+	return caseFile{Operation: "largePrint", Cases: []obj{
+		{"note": "three pages of one line each become one page of three paragraphs", "input": input(a), "file": described(a4("Page A1\nPage A2\nPage A3"))},
+		{"note": "Chinese text", "input": input(cjk), "params": obj{"size": 24}, "file": described(a4("中文"))},
+		{"note": "not a PDF", "input": input([]byte("x")), "problems": []string{"not_pdf"}},
+	}}
+}

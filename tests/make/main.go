@@ -94,4 +94,6 @@ func main() {
 	write(dir, renderCases())
 	write(dir, compareCases())
 	write(dir, pdfaCases())
+	write(dir, convertPdfaCases())
+	write(dir, largePrintCases())
 }

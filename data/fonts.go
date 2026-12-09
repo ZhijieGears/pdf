@@ -3,7 +3,13 @@ package data
 import (
 	"archive/tar"
 	"bytes"
+	"compress/gzip"
+	"errors"
+	"io"
+	"maps"
 	"os"
+	"path"
+	"slices"
 	"time"
 
 	"seehuhn.de/go/membudget"
@@ -48,6 +54,52 @@ func buildNotoSansSC(in map[string]string, out string) error {
 			return err
 		}
 		if _, err := w.Write(e.data); err != nil {
+			return err
+		}
+	}
+	if err := w.Close(); err != nil {
+		return err
+	}
+	return os.WriteFile(out, t.Bytes(), 0o600)
+}
+
+// buildLiberation writes liberation.tar: the TrueType fonts of Liberation 2.1.5 and their licence, under their base
+// names, in name order with no times or owners (the archive chart's raw file liberation is, github.com/ZhijieGears/
+// chart data/recipes.go). The Gear embeds them in place of the standard 14 fonts they are metric-compatible with.
+func buildLiberation(in map[string]string, out string) error {
+	raw, err := os.ReadFile(in["fonts"]) //nolint:gosec // the input gearkit fetched by sha256
+	if err != nil {
+		return err
+	}
+	zr, err := gzip.NewReader(bytes.NewReader(raw))
+	if err != nil {
+		return err
+	}
+	files := map[string][]byte{}
+	tr := tar.NewReader(zr)
+	for {
+		h, err := tr.Next()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		base := path.Base(h.Name)
+		if h.Typeflag != tar.TypeReg || (path.Ext(base) != ".ttf" && base != "LICENSE") {
+			continue
+		}
+		if files[base], err = io.ReadAll(tr); err != nil {
+			return err
+		}
+	}
+	var t bytes.Buffer
+	w := tar.NewWriter(&t)
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		if err := w.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: int64(len(files[name])), ModTime: time.Unix(0, 0), Format: tar.FormatUSTAR, Typeflag: tar.TypeReg}); err != nil {
+			return err
+		}
+		if _, err := w.Write(files[name]); err != nil {
 			return err
 		}
 	}

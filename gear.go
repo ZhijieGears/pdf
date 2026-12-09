@@ -10,6 +10,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 
 	gearkit "github.com/ZhijieGears/gearkit/go"
 	"github.com/ZhijieGears/gearkit/go/datapack"
@@ -26,6 +27,9 @@ type Gear struct {
 	limits ops.Limits
 	cmaps  func() (*ops.CMaps, error)
 	fonts  ops.Fonts
+	// liberation gives a Liberation font by its file's base name (LiberationSans-Regular), from the raw file
+	// liberation.
+	liberation func(name string) (*ops.TTF, error)
 	// renderer is hayro built for WebAssembly (the raw file hayro).
 	renderer func() (*ops.Renderer, error)
 	// data keeps the installed data open: gearkit v0.6.0 unmaps a set's files once the set is unreachable
@@ -95,6 +99,43 @@ func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 		}
 		return u.f, err
 	}}
+	type loadedTar struct {
+		b       []byte
+		missing error
+	}
+	libTar := gearkit.Unit(units, "liberation", func() (loadedTar, error) {
+		b, err := data.File("liberation")
+		if errors.Is(err, datapack.ErrMissing) {
+			return loadedTar{missing: err}, nil
+		}
+		return loadedTar{b: b}, err
+	})
+	var libMu sync.Mutex
+	libFonts := map[string]*ops.TTF{}
+	g.liberation = func(name string) (*ops.TTF, error) {
+		u, err := libTar()
+		if err == nil {
+			err = u.missing
+		}
+		if err != nil {
+			return nil, err
+		}
+		libMu.Lock()
+		defer libMu.Unlock()
+		if f, ok := libFonts[name]; ok {
+			return f, nil
+		}
+		b, err := ops.TarEntry(u.b, name+".ttf")
+		if err != nil {
+			return nil, err
+		}
+		f, err := ops.LoadTTF(b)
+		if err != nil {
+			return nil, err
+		}
+		libFonts[name] = f
+		return f, nil
+	}
 	hayro := gearkit.Unit(units, "hayro", func() (loadedRenderer, error) {
 		b, err := data.File("hayro")
 		if errors.Is(err, datapack.ErrMissing) {
@@ -629,4 +670,38 @@ func (g *Gear) CheckPdfA(_ context.Context, req *gen.PdfaRequest) (*gen.CheckPdf
 		out[i] = ops.CheckPDFA(f.File, f.Password.Or(""), g.limits, o)
 	}
 	return &gen.CheckPdfAOK{Results: out}, nil
+}
+
+func (g *Gear) ConvertPdfA(_ context.Context, req *gen.ConvertPdfaRequest) (*gen.ConvertPdfAOK, error) {
+	o := ops.PDFAConvertOptions{Part: req.Part.Or(2), Tagged: req.Tagged.Or(true), Lang: req.Lang.Or("")}
+	out := make([]gen.ConvertPdfaResult, len(req.Files))
+	for i, f := range req.Files {
+		r, err := ops.ConvertPDFA(f.File, f.Password.Or(""), g.limits, o, g.liberation)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = r
+	}
+	return &gen.ConvertPdfAOK{Results: out}, nil
+}
+
+func (g *Gear) LargePrint(_ context.Context, req *gen.LargePrintRequest) (*gen.LargePrintOK, error) {
+	o := ops.LargePrintOptions{Size: req.Size.Or(18), Width: req.Width.Or(595.276), Height: req.Height.Or(841.89), Margin: req.Margin.Or(56.693),
+		Lang: req.Lang.Or(""), IgnorePermissions: req.IgnorePermissions.Or(false)}
+	if 2*o.Margin >= o.Width-o.Size || 2*o.Margin >= o.Height-2*o.Size {
+		return nil, &ops.RequestError{Detail: "margin: no room left for a line"}
+	}
+	font, err := g.fonts.Get(ops.FontNotoSansSC)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]gen.FileResult, len(req.Files))
+	for i, f := range req.Files {
+		r, err := ops.LargePrint(f.File, f.Password.Or(""), g.limits, o, g.cmaps, font)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = r
+	}
+	return &gen.LargePrintOK{Results: out}, nil
 }

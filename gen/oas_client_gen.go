@@ -93,6 +93,27 @@ type Invoker interface {
 	//
 	// POST /compare
 	CompareLayout(ctx context.Context, request *CompareRequest) (*CompareResult, error)
+	// ConvertPdfA invokes convertPdfA operation.
+	//
+	// Changes each file to meet PDF/A level B of part (default 2) as far as the Gear can, then checks the
+	// result as checkPdfA does and gives the failures left (remaining) with the file. Changes: decrypts
+	// (with the owner password or the permission to change the file); removes forbidden actions,
+	// additional actions, the document's JavaScript and, from part 2, widget actions; removes XFA and
+	// NeedAppearances; sets every annotation to print and show, and drops annotation types the part
+	// forbids; embedded files: none in parts 1 and 2 (part 2 allows only PDF/A files, which the Gear
+	// cannot vouch for), in part 3 each gets AFRelationship (Unspecified when it has none) and is listed
+	// in the catalog's AF; part 1 drops optional content; re-encodes LZW streams with Flate; embeds, in
+	// place of each standard 14 font (or a name for one, such as Arial) that is not embedded, the
+	// metric-compatible Liberation font (the raw file liberation; data_missing when it is not installed)
+	// as a TrueType subset; adds an sRGB output intent when there is none; writes the XMP metadata (pdfaid
+	// part and conformance B, and the document information as XMP); gives the file an ID; writes part 1 as
+	// PDF 1.4 without object streams. With tagged (default true), each text object becomes marked content
+	// and a P element of a structure tree, the file is marked (MarkInfo) and lang, when given, is its
+	// language: tagged, not checked against PDF/UA. Left as they are, and so remaining: transparency in
+	// part 1, fonts other than the standard 14 that are not embedded, and what the check finds besides.
+	//
+	// POST /pdfa/convert
+	ConvertPdfA(ctx context.Context, request *ConvertPdfaRequest) (*ConvertPdfAOK, error)
 	// Decrypt invokes decrypt operation.
 	//
 	// Writes each file without encryption, opened with its password. The owner password is needed, or the
@@ -195,6 +216,18 @@ type Invoker interface {
 	//
 	// POST /form/fill
 	FillForm(ctx context.Context, request *FillRequest) (*FillFormOK, error)
+	// LargePrint invokes largePrint operation.
+	//
+	// Sets the text of each file again for reading at a large size: paragraph by paragraph in reading
+	// order (extractText's blocks), at size pt in noto_sans_sc (Latin and Chinese; characters it lacks are
+	// left out; the raw file noto-sans-sc, data_missing when it is not installed), wrapped to pages width
+	// by height pt with the margin, lines 1.4 times the size apart and half a line more between
+	// paragraphs. The result is tagged: each paragraph a P element. Images and drawings are not carried
+	// over. A file that forbids extraction gives extraction_denied unless ignore_permissions is true or
+	// the password is the owner password.
+	//
+	// POST /large-print
+	LargePrint(ctx context.Context, request *LargePrintRequest) (*LargePrintOK, error)
 	// Optimize invokes optimize operation.
 	//
 	// Downsamples each image whose lowest resolution as placed on any page (pixels over its placed size in
@@ -777,6 +810,104 @@ func (c *Client) sendCompareLayout(ctx context.Context, request *CompareRequest)
 
 	stage = "DecodeResponse"
 	result, err := decodeCompareLayoutResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// ConvertPdfA invokes convertPdfA operation.
+//
+// Changes each file to meet PDF/A level B of part (default 2) as far as the Gear can, then checks the
+// result as checkPdfA does and gives the failures left (remaining) with the file. Changes: decrypts
+// (with the owner password or the permission to change the file); removes forbidden actions,
+// additional actions, the document's JavaScript and, from part 2, widget actions; removes XFA and
+// NeedAppearances; sets every annotation to print and show, and drops annotation types the part
+// forbids; embedded files: none in parts 1 and 2 (part 2 allows only PDF/A files, which the Gear
+// cannot vouch for), in part 3 each gets AFRelationship (Unspecified when it has none) and is listed
+// in the catalog's AF; part 1 drops optional content; re-encodes LZW streams with Flate; embeds, in
+// place of each standard 14 font (or a name for one, such as Arial) that is not embedded, the
+// metric-compatible Liberation font (the raw file liberation; data_missing when it is not installed)
+// as a TrueType subset; adds an sRGB output intent when there is none; writes the XMP metadata (pdfaid
+// part and conformance B, and the document information as XMP); gives the file an ID; writes part 1 as
+// PDF 1.4 without object streams. With tagged (default true), each text object becomes marked content
+// and a P element of a structure tree, the file is marked (MarkInfo) and lang, when given, is its
+// language: tagged, not checked against PDF/UA. Left as they are, and so remaining: transparency in
+// part 1, fonts other than the standard 14 that are not embedded, and what the check finds besides.
+//
+// POST /pdfa/convert
+func (c *Client) ConvertPdfA(ctx context.Context, request *ConvertPdfaRequest) (*ConvertPdfAOK, error) {
+	res, err := c.sendConvertPdfA(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendConvertPdfA(ctx context.Context, request *ConvertPdfaRequest) (res *ConvertPdfAOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("convertPdfA"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/pdfa/convert"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ConvertPdfAOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/pdfa/convert"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeConvertPdfARequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeConvertPdfAResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -1418,6 +1549,95 @@ func (c *Client) sendFillForm(ctx context.Context, request *FillRequest) (res *F
 
 	stage = "DecodeResponse"
 	result, err := decodeFillFormResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// LargePrint invokes largePrint operation.
+//
+// Sets the text of each file again for reading at a large size: paragraph by paragraph in reading
+// order (extractText's blocks), at size pt in noto_sans_sc (Latin and Chinese; characters it lacks are
+// left out; the raw file noto-sans-sc, data_missing when it is not installed), wrapped to pages width
+// by height pt with the margin, lines 1.4 times the size apart and half a line more between
+// paragraphs. The result is tagged: each paragraph a P element. Images and drawings are not carried
+// over. A file that forbids extraction gives extraction_denied unless ignore_permissions is true or
+// the password is the owner password.
+//
+// POST /large-print
+func (c *Client) LargePrint(ctx context.Context, request *LargePrintRequest) (*LargePrintOK, error) {
+	res, err := c.sendLargePrint(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendLargePrint(ctx context.Context, request *LargePrintRequest) (res *LargePrintOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("largePrint"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/large-print"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, LargePrintOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/large-print"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeLargePrintRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeLargePrintResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
