@@ -19,7 +19,7 @@ type Renderer struct {
 	pool *wasmpool.Pool
 }
 
-// NewRenderer compiles hayro.wasm and runs it on up to instances instances at once.
+// NewRenderer compiles hayro.wasm and runs it on up to instances instances at once (contract/openapi.yaml render).
 func NewRenderer(wasm []byte, instances int) (*Renderer, error) {
 	p, err := wasmpool.New(wasm, wasmpool.Config{
 		Name: "hayro", Alloc: "alloc", Free: "dealloc", FreeSized: true, Instances: instances,
@@ -31,14 +31,14 @@ func NewRenderer(wasm []byte, instances int) (*Renderer, error) {
 	return &Renderer{pool: p}, nil
 }
 
-// errRenderPassword is the password not opening the file in hayro; errRenderOpen hayro not reading it.
+// errRenderPassword is the password not opening the file in hayro; errRenderOpen hayro not reading it (contract/openapi.yaml render).
 var (
 	errRenderPassword = errors.New("hayro: the password does not open the file")
 	errRenderOpen     = errors.New("hayro: cannot read the file")
 	errRenderPage     = errors.New("hayro: cannot render the page")
 )
 
-// pages renders the pages given (from 1) at scale pixels per point, each as an RGB image.
+// pages renders the pages given (from 1) at scale pixels per point, each as an RGB image (contract/openapi.yaml render).
 func (r *Renderer) pages(ctx context.Context, file []byte, password string, pages []int, scale float64) ([]*image.RGBA, error) {
 	var out []*image.RGBA
 	err := r.pool.With(ctx, func(error) bool { return true }, func(in *wasmpool.Instance) error {
@@ -57,10 +57,10 @@ func (r *Renderer) pages(ctx context.Context, file []byte, password string, page
 			return err
 		}
 		handle := int32(res[0]) //nolint:gosec // an isize of wasm32
-		switch {
-		case handle == -1:
+		switch handle {
+		case -1:
 			return errRenderPassword
-		case handle == 0:
+		case 0:
 			return errRenderOpen
 		}
 		defer func() { _, _ = in.Func("doc_close").Call(ctx, uint64(uint32(handle))) }() //nolint:gosec // the handle as the module gave it
@@ -101,7 +101,7 @@ type RenderOptions struct {
 	DPI   float64
 }
 
-// renderPages renders the selected pages of a file: their numbers and images, or a problem of the file.
+// renderPages renders the selected pages of a file: their numbers and images, or a problem of the file (contract/openapi.yaml render).
 func renderPages(ctx context.Context, b []byte, password string, l Limits, o RenderOptions, rr func() (*Renderer, error)) ([]int, []*image.RGBA, gen.FileProblem, error) {
 	d, p := Open(b, password, l)
 	if p != "" {

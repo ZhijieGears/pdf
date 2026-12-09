@@ -14,12 +14,12 @@ import (
 type TTF struct {
 	b               []byte
 	tables          map[string][]byte
-	cmap            []byte // format 4 or 12 subtable
+	cmap            []byte // format 4 or 12 subtable (OpenType 1.9)
 	cmap12          bool
 	numGlyphs       int
 	numHMetrics     int
 	UnitsPerEm      float64
-	Ascent, Descent float64 // hhea, in units of 1/1000 em (PDF glyph space)
+	Ascent, Descent float64 // hhea, in units of 1/1000 em (PDF glyph space) (OpenType 1.9)
 	CapHeight       float64
 	BBox            [4]float64
 	PostScriptName  string
@@ -76,7 +76,7 @@ func LoadTTF(b []byte) (*TTF, error) {
 	return f, nil
 }
 
-// name is a name record of the name table, platform 3 (Windows, UTF-16BE) or 1 (Macintosh, Roman).
+// name is a name record of the name table, platform 3 (Windows, UTF-16BE) or 1 (Macintosh, Roman) (OpenType 1.9).
 func (f *TTF) name(id uint16) string {
 	be := binary.BigEndian
 	t := f.tables["name"]
@@ -109,7 +109,7 @@ func (f *TTF) name(id uint16) string {
 	return ""
 }
 
-// pickCmap takes the Unicode subtable: format 12 (full repertoire) before format 4 (BMP), platform 3 or 0.
+// pickCmap takes the Unicode subtable: format 12 (full repertoire) before format 4 (BMP), platform 3 or 0 (OpenType 1.9).
 func (f *TTF) pickCmap() error {
 	be := binary.BigEndian
 	t := f.tables["cmap"]
@@ -123,7 +123,7 @@ func (f *TTF) pickCmap() error {
 			break
 		}
 		plat, enc, off := be.Uint16(t[p:]), be.Uint16(t[p+2:]), int(be.Uint32(t[p+4:]))
-		if off+4 > len(t) || !(plat == 0 || (plat == 3 && (enc == 1 || enc == 10))) {
+		if off+4 > len(t) || (plat != 0 && (plat != 3 || (enc != 1 && enc != 10))) {
 			continue
 		}
 		sub := t[off:]
@@ -142,7 +142,7 @@ func (f *TTF) pickCmap() error {
 	return nil
 }
 
-// GlyphOf maps a character to its glyph (cmap formats 4 and 12); 0 is .notdef, a character the font lacks.
+// GlyphOf maps a character to its glyph (cmap formats 4 and 12); 0 is .notdef, a character the font lacks (OpenType 1.9).
 func (f *TTF) GlyphOf(r rune) uint16 {
 	be := binary.BigEndian
 	c := f.cmap
@@ -187,7 +187,7 @@ func (f *TTF) GlyphOf(r rune) uint16 {
 	return g + delta
 }
 
-// Advance is a glyph's advance width in units of 1/1000 em.
+// Advance is a glyph's advance width in units of 1/1000 em (OpenType 1.9).
 func (f *TTF) Advance(g uint16) float64 {
 	h := f.tables["hmtx"]
 	i := min(int(g), f.numHMetrics-1)
@@ -219,7 +219,7 @@ func (f *TTF) glyph(g uint16) []byte {
 }
 
 // components walks a composite glyph's component records (the glyf table, composite glyph description) and
-// calls f with the offset of each component's glyph index.
+// calls f with the offset of each component's glyph index (OpenType 1.9).
 func components(g []byte, f func(at int)) {
 	be := binary.BigEndian
 	if len(g) < 10 || int16(be.Uint16(g)) >= 0 { //nolint:gosec // numberOfContours is signed
@@ -229,20 +229,20 @@ func components(g []byte, f func(at int)) {
 		flags := be.Uint16(g[p:])
 		f(p + 2)
 		p += 4
-		if flags&0x0001 != 0 { // ARG_1_AND_2_ARE_WORDS
+		if flags&0x0001 != 0 { // ARG_1_AND_2_ARE_WORDS (OpenType 1.9)
 			p += 4
 		} else {
 			p += 2
 		}
 		switch {
-		case flags&0x0008 != 0: // WE_HAVE_A_SCALE
+		case flags&0x0008 != 0: // WE_HAVE_A_SCALE (OpenType 1.9)
 			p += 2
-		case flags&0x0040 != 0: // WE_HAVE_AN_X_AND_Y_SCALE
+		case flags&0x0040 != 0: // WE_HAVE_AN_X_AND_Y_SCALE (OpenType 1.9)
 			p += 4
-		case flags&0x0080 != 0: // WE_HAVE_A_TWO_BY_TWO
+		case flags&0x0080 != 0: // WE_HAVE_A_TWO_BY_TWO (OpenType 1.9)
 			p += 8
 		}
-		if flags&0x0020 == 0 { // MORE_COMPONENTS
+		if flags&0x0020 == 0 { // MORE_COMPONENTS (OpenType 1.9)
 			return
 		}
 	}
@@ -292,7 +292,7 @@ func (f *TTF) Subset(glyphs []uint16) ([]byte, map[uint16]uint16) {
 	}
 	loca.Write(be.AppendUint32(nil, uint32(glyf.Len()))) //nolint:gosec // the subset is small
 	head := slices.Clone(f.tables["head"])
-	be.PutUint32(head[8:], 0) // checkSumAdjustment, set below
+	be.PutUint32(head[8:], 0) // checkSumAdjustment, set below (OpenType 1.9)
 	be.PutUint16(head[50:], 1)
 	hhea := slices.Clone(f.tables["hhea"])
 	be.PutUint16(hhea[34:], uint16(len(order))) //nolint:gosec // at most 65536 glyphs
@@ -332,7 +332,7 @@ func (f *TTF) SubsetSimple(runes []rune) ([]byte, map[rune]float64) {
 	}
 	program, index := f.Subset(glyphs)
 	widths := map[rune]float64{}
-	// cmap format 4: one segment per character and the closing 0xFFFF segment (the OpenType specification, cmap).
+	// cmap format 4: one segment per character and the closing 0xFFFF segment (the OpenType specification, cmap) (OpenType 1.9).
 	segs := len(keep) + 1
 	var sub []byte
 	sub = be.AppendUint16(sub, 4)
@@ -343,8 +343,8 @@ func (f *TTF) SubsetSimple(runes []rune) ([]byte, map[rune]float64) {
 	for 1<<(es+1) <= segs {
 		es++
 	}
-	sub = be.AppendUint16(sub, uint16(2<<es))        //nolint:gosec // small
-	sub = be.AppendUint16(sub, uint16(es))           //nolint:gosec // small
+	sub = be.AppendUint16(sub, uint16(2<<es))
+	sub = be.AppendUint16(sub, uint16(es))
 	sub = be.AppendUint16(sub, uint16(2*segs-2<<es)) //nolint:gosec // small
 	for _, r := range keep {
 		sub = be.AppendUint16(sub, uint16(r)) //nolint:gosec // BMP characters
@@ -373,7 +373,7 @@ func (f *TTF) SubsetSimple(runes []rune) ([]byte, map[rune]float64) {
 	return addTable(program, "cmap", cmap), widths
 }
 
-// addTable writes a font again with one more table.
+// addTable writes a font again with one more table (OpenType 1.9).
 func addTable(font []byte, tag string, data []byte) []byte {
 	be := binary.BigEndian
 	tables := map[string][]byte{tag: data}
@@ -396,7 +396,7 @@ func addTable(font []byte, tag string, data []byte) []byte {
 }
 
 // writeSFNT writes the tables with their directory, each on a four-byte boundary with its checksum (OpenType
-// specification, font file organization).
+// specification, font file organization) (OpenType 1.9).
 func writeSFNT(tables map[string][]byte) ([]byte, map[string]int) {
 	be := binary.BigEndian
 	tags := make([]string, 0, len(tables))
@@ -410,9 +410,9 @@ func writeSFNT(tables map[string][]byte) ([]byte, map[string]int) {
 		es++
 	}
 	out := be.AppendUint32(nil, 0x00010000)
-	out = be.AppendUint16(out, uint16(n))           //nolint:gosec // ten tables
-	out = be.AppendUint16(out, uint16(16<<es))      //nolint:gosec // small
-	out = be.AppendUint16(out, uint16(es))          //nolint:gosec // small
+	out = be.AppendUint16(out, uint16(n)) //nolint:gosec // ten tables
+	out = be.AppendUint16(out, uint16(16<<es))
+	out = be.AppendUint16(out, uint16(es))
 	out = be.AppendUint16(out, uint16(16*n-16<<es)) //nolint:gosec // small
 	off := 12 + 16*n
 	at := map[string]int{}

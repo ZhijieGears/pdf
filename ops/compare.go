@@ -12,8 +12,8 @@ import (
 // CompareOptions are compareLayout's parameters (contract/openapi.yaml CompareRequest).
 type CompareOptions struct {
 	DPI       float64
-	Threshold int     // a pixel differs when a channel differs by more than this (0 to 255)
-	Merge     float64 // differing pixels closer than this, in pt, are one region
+	Threshold int     // a pixel differs when a channel differs by more than this (0 to 255) (contract/openapi.yaml compareLayout)
+	Merge     float64 // differing pixels closer than this, in pt, are one region (contract/openapi.yaml compareLayout)
 }
 
 // CompareLayout is compareLayout (contract/openapi.yaml): both files rendered at the same dpi, page against page;
@@ -91,9 +91,9 @@ func abs(v int) int {
 
 // regions groups set cells into the bounding boxes of the groups whose members are within gap cells of each other
 // (in x and in y), in reading order: top to bottom, then left to right. Boxes that then overlap or come within gap
-// are joined too.
+// are joined too (contract/openapi.yaml compareLayout).
 func regions(set []bool, w, h, gap int) []image.Rectangle {
-	// Runs of set cells per row, joined across gaps of up to gap cells; then runs of nearby rows into boxes.
+	// Runs of set cells per row, joined across gaps of up to gap cells; then runs of nearby rows into boxes (contract/openapi.yaml compareLayout).
 	var boxes []image.Rectangle
 	for y := range h {
 		x := 0

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sort"
 	"strconv"
+	"sync"
 
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/types"
 
@@ -17,7 +18,7 @@ import (
 // (which share their numbering), as veraPDF's validation profiles name them.
 
 // pdfaRule is one requirement: the clause of part 1 and of parts 2 and 3 ("" where the part has no such rule), what
-// it asks, and the objects that break it.
+// it asks, and the objects that break it (contract/openapi.yaml checkPdfA).
 type pdfaRule struct {
 	clause1, clause23 string
 	text              string
@@ -32,7 +33,7 @@ type pdfaCheck struct {
 	dicts []types.Dict
 }
 
-// each calls f on every dictionary of the file (a stream's dictionary too), each indirect object once.
+// each calls f on every dictionary of the file (a stream's dictionary too), each indirect object once (contract/openapi.yaml checkPdfA).
 func (c *pdfaCheck) each(f func(types.Dict) bool) int {
 	n := 0
 	for _, d := range c.dicts {
@@ -43,8 +44,24 @@ func (c *pdfaCheck) each(f func(types.Dict) bool) int {
 	return n
 }
 
-var pdfaIdentification = regexp.MustCompile(`pdfaid:part\s*(?:=\s*["']|>)\s*(\d)`)
-var pdfaConformance = regexp.MustCompile(`pdfaid:conformance\s*(?:=\s*["']|>)\s*([ABUabu])`)
+// pdfaRx are the patterns the check reads metadata and content with, compiled on first use (nothing is built at
+// package initialization: launchpad docs/platform/performance.md section 2).
+var pdfaRx = sync.OnceValue(func() *pdfaPatterns {
+	op := func(ops, space string) *regexp.Regexp {
+		return regexp.MustCompile(`(?:^|[\s\]>)])(?:` + ops + `)\s|/Device` + space + `\b`)
+	}
+	return &pdfaPatterns{
+		identification: regexp.MustCompile(`pdfaid:part\s*(?:=\s*["']|>)\s*(\d)`),
+		conformance:    regexp.MustCompile(`pdfaid:conformance\s*(?:=\s*["']|>)\s*([ABUabu])`),
+		colour:         map[string]*regexp.Regexp{"RGB": op("rg|RG", "RGB"), "CMYK": op("k|K", "CMYK"), "Gray": op("g|G", "Gray")},
+		number:         regexp.MustCompile(`\d+`),
+	}
+})
+
+type pdfaPatterns struct {
+	identification, conformance, number *regexp.Regexp
+	colour                              map[string]*regexp.Regexp
+}
 
 // pdfaRules are the requirements checked, under the rule ids of veraPDF's validation profiles PDFA-1B, PDFA-2B and
 // PDFA-3B (https://github.com/veraPDF/veraPDF-validation-profiles, PDF_A/): clause and test number.
@@ -187,14 +204,14 @@ var pdfaRules = []pdfaRule{
 		return 0
 	}},
 	{"6.7.11-2", "6.6.4-2", "The XMP metadata's pdfaid:part is the part checked", func(c *pdfaCheck) int {
-		m := pdfaIdentification.FindSubmatch(c.xmp())
+		m := pdfaRx().identification.FindSubmatch(c.xmp())
 		if m == nil || string(m[1]) != strconv.Itoa(c.part) {
 			return 1
 		}
 		return 0
 	}},
 	{"6.7.11-3", "6.6.4-3", "The XMP metadata's pdfaid:conformance is A or B (for level B; part 2 and 3 also U)", func(c *pdfaCheck) int {
-		m := pdfaConformance.FindSubmatch(c.xmp())
+		m := pdfaRx().conformance.FindSubmatch(c.xmp())
 		if m == nil || (c.part == 1 && bytes.EqualFold(m[1], []byte("U"))) {
 			return 1
 		}
@@ -243,7 +260,7 @@ func (c *pdfaCheck) eachAnnot(f func(types.Dict) bool) int {
 	return n
 }
 
-// eachEmbedded calls f on every file specification with an embedded file stream and that stream's dictionary.
+// eachEmbedded calls f on every file specification with an embedded file stream and that stream's dictionary (contract/openapi.yaml checkPdfA).
 func (c *pdfaCheck) eachEmbedded(f func(fs, ef types.Dict) bool) int {
 	return c.each(func(d types.Dict) bool {
 		ef := c.d.Dict(d["EF"])
@@ -282,19 +299,13 @@ func (c *pdfaCheck) hasOutputIntent() bool {
 	return false
 }
 
-var deviceColourOps = map[string]*regexp.Regexp{
-	"RGB":  regexp.MustCompile(`(?:^|[\s\]>)])(?:rg|RG)\s|/DeviceRGB\b`),
-	"CMYK": regexp.MustCompile(`(?:^|[\s\]>)])(?:k|K)\s|/DeviceCMYK\b`),
-	"Gray": regexp.MustCompile(`(?:^|[\s\]>)])(?:g|G)\s|/DeviceGray\b`),
-}
-
 // deviceColour counts, when the file has no PDF/A output intent, the content streams that paint in a device colour
 // space (its operators: rg and RG, k and K, g and G; or naming it) and the images in it (ISO 32000-1 8.6.4).
 func (c *pdfaCheck) deviceColour(space string) int {
 	if c.hasOutputIntent() {
 		return 0
 	}
-	re := deviceColourOps[space]
+	re := pdfaRx().colour[space]
 	n := 0
 	for p := 1; p <= c.d.Pages; p++ {
 		if pg, err := c.d.Page(p, true); err == nil && re.Match(pg.Content) {
@@ -327,7 +338,7 @@ func (c *pdfaCheck) xmp() []byte {
 
 // PDFAOptions are checkPdfA's parameters (contract/openapi.yaml PdfaRequest).
 type PDFAOptions struct {
-	Part int // 0: the part the file claims
+	Part int // 0: the part the file claims (contract/openapi.yaml checkPdfA)
 }
 
 // CheckPDFA is checkPdfA (contract/openapi.yaml).
@@ -348,7 +359,7 @@ func CheckPDFA(b []byte, password string, l Limits, o PDFAOptions) (r gen.PdfaRe
 		}
 		c.objs = append(c.objs, e.Object)
 	}
-	// Every dictionary, the direct ones inside objects too (a page's Resources, an annotation's action).
+	// Every dictionary, the direct ones inside objects too (a page's Resources, an annotation's action) (contract/openapi.yaml checkPdfA).
 	var walk func(o types.Object, depth int)
 	walk = func(o types.Object, depth int) {
 		if depth > 16 {
@@ -375,10 +386,10 @@ func CheckPDFA(b []byte, password string, l Limits, o PDFAOptions) (r gen.PdfaRe
 		walk(o, 0)
 	}
 	x := c.xmp()
-	if m := pdfaIdentification.FindSubmatch(x); m != nil {
+	if m := pdfaRx().identification.FindSubmatch(x); m != nil {
 		part, _ := strconv.Atoi(string(m[1]))
 		claim := gen.PdfaClaim{Part: part}
-		if cm := pdfaConformance.FindSubmatch(x); cm != nil {
+		if cm := pdfaRx().conformance.FindSubmatch(x); cm != nil {
 			claim.Conformance = gen.NewOptString(string(bytes.ToUpper(cm[1])))
 		}
 		r.Claimed = gen.NewOptPdfaClaim(claim)
@@ -414,7 +425,7 @@ func CheckPDFA(b []byte, password string, l Limits, o PDFAOptions) (r gen.PdfaRe
 func clauseLess(a, b string) bool {
 	split := func(s string) []int {
 		var out []int
-		for _, p := range regexp.MustCompile(`\d+`).FindAllString(s, -1) {
+		for _, p := range pdfaRx().number.FindAllString(s, -1) {
 			n, _ := strconv.Atoi(p)
 			out = append(out, n)
 		}

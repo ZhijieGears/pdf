@@ -33,9 +33,9 @@ type Doc struct {
 	Ctx   *model.Context
 	Pages int
 	l     Limits
-	// CMaps gives the raw file adobe-cmaps when a font needs it (ops/cmaps.go); nil reads such fonts without it.
+	// CMaps gives the raw file adobe-cmaps when a font needs it (ops/cmaps.go); nil reads such fonts without it (contract/openapi.yaml).
 	CMaps func() (*CMaps, error)
-	// dataErr is why CMaps failed, which fails the operation (data_missing when the file is not installed).
+	// dataErr is why CMaps failed, which fails the operation (data_missing when the file is not installed) (contract/openapi.yaml).
 	dataErr error
 }
 
@@ -144,6 +144,15 @@ func (d *Doc) Reopen(password string) (*Doc, gen.FileProblem) {
 		return nil, p
 	}
 	return Open(b, password, d.l)
+}
+
+// cloneDict is a copy of a dictionary, its entries shared (contract/openapi.yaml).
+func cloneDict(x types.Dict) types.Dict {
+	out := make(types.Dict, len(x))
+	for k, v := range x {
+		out[k] = v
+	}
+	return out
 }
 
 func (d *Doc) Deref(o types.Object) types.Object {

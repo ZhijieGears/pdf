@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"sync"
 
 	"github.com/ZhijieGears/pdf/gen"
 )
@@ -20,20 +21,33 @@ const (
 	RepairTruncated    = "truncated"
 )
 
-var (
-	objHead     = regexp.MustCompile(`(?:^|[\r\n\s])(\d{1,10})\s+(\d{1,5})\s+obj\b`)
-	endObj      = []byte("endobj")
-	streamKw    = regexp.MustCompile(`>>\s*stream(\r\n|\n|\r)`)
-	endStream   = []byte("endstream")
-	directLen   = regexp.MustCompile(`/Length\s+(\d+)(\s+\d+\s+R)?`)
-	trailerRoot = regexp.MustCompile(`/Root\s+(\d+)\s+(\d+)\s+R`)
-	trailerInfo = regexp.MustCompile(`/Info\s+(\d+)\s+(\d+)\s+R`)
-	catalogType = regexp.MustCompile(`/Type\s*/Catalog\b`)
+// rx are the patterns repair reads a damaged file with, compiled on first use (nothing is built at package
+// initialization: launchpad docs/platform/performance.md section 2).
+var rx = sync.OnceValue(func() *repairPatterns {
+	return &repairPatterns{
+		objHead:     regexp.MustCompile(`(?:^|[\r\n\s])(\d{1,10})\s+(\d{1,5})\s+obj\b`),
+		streamKw:    regexp.MustCompile(`>>\s*stream(\r\n|\n|\r)`),
+		directLen:   regexp.MustCompile(`/Length\s+(\d+)(\s+\d+\s+R)?`),
+		trailerRoot: regexp.MustCompile(`/Root\s+(\d+)\s+(\d+)\s+R`),
+		trailerInfo: regexp.MustCompile(`/Info\s+(\d+)\s+(\d+)\s+R`),
+		catalogType: regexp.MustCompile(`/Type\s*/Catalog\b`),
+		startXref:   regexp.MustCompile(`startxref\s+(\d+)`),
+	}
+})
+
+type repairPatterns struct {
+	objHead, streamKw, directLen, trailerRoot, trailerInfo, catalogType, startXref *regexp.Regexp
+}
+
+// The keywords that end an object and a stream's data (ISO 32000-1 7.3.10, 7.3.8.1).
+const (
+	endObj    = "endobj"
+	endStream = "endstream"
 )
 
 type scannedObj struct {
 	num, gen   int
-	start, end int // from "N G obj" to after "endobj" (or the end of the file)
+	start, end int // from "N G obj" to after "endobj" (or the end of the file) (contract/openapi.yaml repair)
 	body       []byte
 	fixedLen   bool
 	truncated  bool
@@ -45,8 +59,8 @@ type scannedObj struct {
 // keyword (7.3.8.1) and rewritten when they disagree.
 func scanObjects(b []byte) []scannedObj {
 	var out []scannedObj
-	locs := objHead.FindAllSubmatchIndex(b, -1)
-	skip := 0 // the end of the last stream's data: "N G obj" inside it is data, not an object
+	locs := rx().objHead.FindAllSubmatchIndex(b, -1)
+	skip := 0 // the end of the last stream's data: "N G obj" inside it is data, not an object (contract/openapi.yaml repair)
 	for i, m := range locs {
 		if m[2] < skip {
 			continue
@@ -61,15 +75,15 @@ func scanObjects(b []byte) []scannedObj {
 		o := scannedObj{num: num, gen: g, start: start}
 		head := m[1]
 		region := b[head:limit]
-		if sm := streamKw.FindIndex(region); sm != nil && !bytes.Contains(region[:sm[0]], endObj) {
+		if sm := rx().streamKw.FindIndex(region); sm != nil && !bytes.Contains(region[:sm[0]], []byte(endObj)) {
 			dataStart := head + sm[1]
-			es := bytes.Index(b[dataStart:], endStream)
+			es := bytes.Index(b[dataStart:], []byte(endStream))
 			if es < 0 {
-				// The file ends inside the stream: its data is what is there.
+				// The file ends inside the stream: its data is what is there (contract/openapi.yaml repair).
 				es = len(b) - dataStart
 				o.truncated = true
 			}
-			if eo := bytes.Index(b[dataStart+es:], endObj); eo >= 0 {
+			if eo := bytes.Index(b[dataStart+es:], []byte(endObj)); eo >= 0 {
 				limit = dataStart + es + eo + len(endObj)
 			} else {
 				limit = len(b)
@@ -81,7 +95,7 @@ func scanObjects(b []byte) []scannedObj {
 			}
 			dict := b[head : head+sm[0]+2]
 			actual := dataEnd - dataStart
-			lm := directLen.FindSubmatchIndex(dict)
+			lm := rx().directLen.FindSubmatchIndex(dict)
 			if lm == nil || lm[4] >= 0 {
 				o.fixedLen = lm != nil && lm[4] >= 0 && !lengthMatches(b, lm, dict, actual)
 				if lm == nil {
@@ -106,7 +120,7 @@ func scanObjects(b []byte) []scannedObj {
 			body.WriteString("\nendstream\n")
 			o.body = body.Bytes()
 			after := min(dataStart+es+len(endStream), len(b))
-			if eo := bytes.Index(b[after:limit], endObj); eo >= 0 {
+			if eo := bytes.Index(b[after:limit], []byte(endObj)); eo >= 0 {
 				o.end = after + eo + len(endObj)
 			} else {
 				o.end, o.truncated = limit, true
@@ -114,7 +128,7 @@ func scanObjects(b []byte) []scannedObj {
 			out = append(out, o)
 			continue
 		}
-		eo := bytes.Index(region, endObj)
+		eo := bytes.Index(region, []byte(endObj))
 		if eo < 0 {
 			o.truncated = true
 			o.body = slices.Clone(region)
@@ -128,7 +142,7 @@ func scanObjects(b []byte) []scannedObj {
 	return out
 }
 
-// lengthMatches says whether an indirect Length's object holds the actual length.
+// lengthMatches says whether an indirect Length's object holds the actual length (contract/openapi.yaml repair).
 func lengthMatches(b []byte, lm []int, dict []byte, actual int) bool {
 	num := string(dict[lm[2]:lm[3]])
 	re := regexp.MustCompile(`(?:^|[\r\n\s])` + num + `\s+\d+\s+obj\s+(\d+)\s+endobj`)
@@ -187,7 +201,7 @@ func rebuild(b []byte, objs []scannedObj) ([]byte, bool) {
 	xrefType := regexp.MustCompile(`/Type\s*/XRef\b`)
 	for _, o := range objs {
 		if xrefType.Match(o.body) {
-			continue // the old cross-reference streams; the rebuilt file has its own
+			continue // the old cross-reference streams; the rebuilt file has its own (contract/openapi.yaml repair)
 		}
 		last[o.num] = o
 		if o.objStm {
@@ -202,7 +216,7 @@ func rebuild(b []byte, objs []scannedObj) ([]byte, bool) {
 	}
 	slices.Sort(nums)
 	root, info := "", ""
-	if ms := trailerRoot.FindAllSubmatch(b, -1); len(ms) > 0 {
+	if ms := rx().trailerRoot.FindAllSubmatch(b, -1); len(ms) > 0 {
 		m := ms[len(ms)-1]
 		if _, ok := last[atoi(m[1])]; ok || members[atoi(m[1])] {
 			root = string(m[1]) + " " + string(m[2]) + " R"
@@ -210,7 +224,7 @@ func rebuild(b []byte, objs []scannedObj) ([]byte, bool) {
 	}
 	if root == "" {
 		for _, n := range nums {
-			if catalogType.Match(last[n].body) {
+			if rx().catalogType.Match(last[n].body) {
 				root = fmt.Sprintf("%d %d R", n, last[n].gen)
 			}
 		}
@@ -218,7 +232,7 @@ func rebuild(b []byte, objs []scannedObj) ([]byte, bool) {
 	if root == "" {
 		return nil, false
 	}
-	if ms := trailerInfo.FindAllSubmatch(b, -1); len(ms) > 0 {
+	if ms := rx().trailerInfo.FindAllSubmatch(b, -1); len(ms) > 0 {
 		m := ms[len(ms)-1]
 		if _, ok := last[atoi(m[1])]; ok {
 			info = " /Info " + string(m[1]) + " " + string(m[2]) + " R"
@@ -286,7 +300,7 @@ func xrefMatches(d *Doc, b []byte) bool {
 		if off < 0 || off >= len(b) {
 			return false
 		}
-		m := objHead.FindSubmatchIndex(b[max(off-1, 0):min(off+32, len(b))])
+		m := rx().objHead.FindSubmatchIndex(b[max(off-1, 0):min(off+32, len(b))])
 		if m == nil || m[2] > 1 || atoi(b[max(off-1, 0)+m[2]:max(off-1, 0)+m[3]]) != n {
 			return false
 		}
@@ -294,11 +308,9 @@ func xrefMatches(d *Doc, b []byte) bool {
 	return true
 }
 
-var startXref = regexp.MustCompile(`startxref\s+(\d+)`)
-
 // hasXref says whether the last startxref points to a cross-reference table or stream (ISO 32000-1 7.5.5, 7.5.8).
 func hasXref(b []byte) bool {
-	ms := startXref.FindAllSubmatch(b, -1)
+	ms := rx().startXref.FindAllSubmatch(b, -1)
 	if len(ms) == 0 {
 		return false
 	}
@@ -310,7 +322,7 @@ func hasXref(b []byte) bool {
 	if bytes.HasPrefix(at, []byte("xref")) {
 		return true
 	}
-	return objHead.Match(append([]byte{' '}, at...)) && bytes.Contains(b[off:min(off+1024, len(b))], []byte("/XRef"))
+	return rx().objHead.Match(append([]byte{' '}, at...)) && bytes.Contains(b[off:min(off+1024, len(b))], []byte("/XRef"))
 }
 
 // Repair is repair (contract/openapi.yaml): what was found wrong, and the file rewritten with what could be read.

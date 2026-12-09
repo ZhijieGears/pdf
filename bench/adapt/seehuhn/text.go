@@ -133,7 +133,7 @@ func (v invisibleIter) All() iter.Seq2[content.OpName, []sp.Object] {
 	return func(yield func(content.OpName, []sp.Object) bool) {
 		for name, args := range v.it.All() {
 			s := *v.flags
-			switch name {
+			switch string(name) {
 			case "q":
 				*v.flags = append(s, s[len(s)-1])
 			case "Q":
@@ -149,6 +149,8 @@ func (v invisibleIter) All() iter.Seq2[content.OpName, []sp.Object] {
 						}
 					}
 				}
+			default:
+				// Other operators pass through unchanged (contract/openapi.yaml).
 			}
 			if !yield(name, args) {
 				return
@@ -160,7 +162,7 @@ func (v invisibleIter) All() iter.Seq2[content.OpName, []sp.Object] {
 func (v invisibleIter) Err() error { return v.it.Err() }
 
 func RunText(in any) any {
-	t := in.(TextInput)
+	t, _ := in.(TextInput)
 	r, p := open(t.File, t.Password)
 	if p != "" {
 		return &gen.TextResult{Problems: []gen.FileProblem{p}}

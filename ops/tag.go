@@ -38,7 +38,7 @@ func (d *Doc) tag(lang string) error {
 		eachOpSpan(pg.Content, contentArgs, func(op string, _ []tok, span []byte) {
 			switch {
 			case op == "BT" && !open:
-				out.WriteString(fmt.Sprintf("/P <</MCID %d>> BDC\n", len(elems)))
+				fmt.Fprintf(&out, "/P <</MCID %d>> BDC\n", len(elems))
 				out.Write(span)
 				out.WriteByte('\n')
 				open = true

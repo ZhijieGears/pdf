@@ -23,7 +23,7 @@ func helvetica(r rune) float64 {
 	panic(fmt.Sprintf("no Helvetica width for %q", r))
 }
 
-// cjkFile shows 中文 in a CID font with Identity-H and a ToUnicode CMap (the text case of that name).
+// cjkFile shows 中文 in a CID font with Identity-H and a ToUnicode CMap (the text case of that name) (contract/openapi.yaml).
 func cjkFile() []byte {
 	p := newPDF()
 	fd := p.add("<< /Type /FontDescriptor /FontName /SimSun /Flags 4 /FontBBox [0 -120 1000 880] /ItalicAngle 0 /Ascent 880 /Descent -120 /CapHeight 700 /StemV 80 >>")
@@ -227,7 +227,7 @@ func textCases() caseFile {
 			"fonts":    chinese("none"),
 		})
 		// A ToUnicode CMap with one block of 100 entries (the most Adobe Technical Note #5014 allows in a block):
-		// codes 0001 to 0064 to U+4E00 to U+4E63; the page shows the 80th and the 100th.
+		// codes 0001 to 0064 to U+4E00 to U+4E63; the page shows the 80th and the 100th (contract/openapi.yaml).
 		var block strings.Builder
 		block.WriteString("100 beginbfchar")
 		for i := 1; i <= 100; i++ {

@@ -11,7 +11,7 @@ import (
 )
 
 // TarEntry is the content of a file in a tar archive (POSIX ustar), read in place: the raw files ship a font
-// with its licence this way.
+// with its licence this way (contract/openapi.yaml).
 func TarEntry(b []byte, name string) ([]byte, error) {
 	for p := 0; p+512 <= len(b); {
 		h := b[p : p+512]

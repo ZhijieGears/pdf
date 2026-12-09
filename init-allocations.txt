@@ -6,3 +6,5 @@ github.com/xdg-go/stringprep 160KiB the SASLprep tables pdfcpu uses to prepare A
 github.com/pdfcpu/pdfcpu/pkg/api 32KiB pdfcpu's API package state (configuration and command tables); 25912 B
 go.yaml.in/yaml/v3 32KiB the YAML reader pdfcpu's configuration package imports; 25680 B
 github.com/hhrutter/tiff 32KiB the TIFF codec pdfcpu registers for image extraction and import; 24864 B
+# wazero v1.12.0 runs hayro.wasm for render and compareLayout; measured with GODEBUG=inittrace=1, Go 1.27.4.
+github.com/tetratelabs/wazero/internal/wasm 24KiB instruction name maps of the wasm decoder (instruction.go: vector, atomic, tail call names); 17456 B

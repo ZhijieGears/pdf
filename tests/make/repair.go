@@ -71,7 +71,7 @@ func repairCases() caseFile {
 		{"note": "cross-reference offsets that miss their objects", "input": input(shifted), "repaired": []string{"xref"}, "file": page("Hello Repair")},
 		{"note": "no cross-reference table, trailer or %%EOF", "input": input(noXref), "repaired": []string{"truncated", "xref"}, "file": page("Hello Repair")},
 		{"note": "a content stream whose Length is too short", "input": input(short), "repaired": []string{"stream_length"}, "file": page("Hello Repair")},
-		// Cut inside the content stream, before its ET: the stream keeps what is there, which still shows the text.
+		// Cut inside the content stream, before its ET: the stream keeps what is there, which still shows the text (contract/openapi.yaml).
 		{"note": "a file cut inside its content stream", "input": input(cut), "repaired": []string{"stream_length", "truncated", "xref"}, "file": page("Hello Repair")},
 		{"note": "an object stream behind a cross-reference stream that startxref misses", "input": input(objStmFile()), "repaired": []string{"xref"}, "file": page("Hello Repair")},
 		{"note": "a header and nothing to rebuild from", "input": input([]byte("%PDF-1.7\n1 0 obj\n<< >>\nendobj\n")), "problems": []string{"malformed"}},

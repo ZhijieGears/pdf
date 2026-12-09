@@ -16,9 +16,9 @@ import (
 // cells are the grid's squares merged where the rule between them is missing, and each word goes to the cell its
 // centre is in.
 
-const ruleTol = 2.0 // rules closer than this are one; a rule reaching within it of another touches it
+const ruleTol = 2.0 // rules closer than this are one; a rule reaching within it of another touches it (contract/openapi.yaml extractTables)
 
-// mergeRules joins rules on one line (within ruleTol) that overlap or touch.
+// mergeRules joins rules on one line (within ruleTol) that overlap or touch (contract/openapi.yaml extractTables).
 func mergeRules(rs []rule) []rule {
 	sort.Slice(rs, func(i, j int) bool {
 		if rs[i].horizontal != rs[j].horizontal {
@@ -47,7 +47,7 @@ func crosses(h, v rule) bool {
 	return v.at >= h.from-ruleTol && v.at <= h.to+ruleTol && h.at >= v.from-ruleTol && h.at <= v.to+ruleTol
 }
 
-// positions are the distinct values, ruleTol apart.
+// positions are the distinct values, ruleTol apart (contract/openapi.yaml extractTables).
 func positions(vs []float64) []float64 {
 	slices.Sort(vs)
 	var out []float64
@@ -60,18 +60,18 @@ func positions(vs []float64) []float64 {
 }
 
 type cellOut struct {
-	r0, c0, r1, c1 int // rows r0 to r1, columns c0 to c1, inclusive
+	r0, c0, r1, c1 int // rows r0 to r1, columns c0 to c1, inclusive (contract/openapi.yaml extractTables)
 	words          []Word
 }
 
-// Word is a word with its box on the displayed page and the line it is on.
+// Word is a word with its box on the displayed page and the line it is on (contract/openapi.yaml extractTables).
 type Word struct {
 	Text string
 	Box  Rect
 	Line int
 }
 
-// findTables makes tables from the rules of a page and puts the words in their cells.
+// findTables makes tables from the rules of a page and puts the words in their cells (contract/openapi.yaml extractTables).
 func findTables(rs []rule, words []Word, page int, tableIndex *int) []docstruct.Element {
 	rs = mergeRules(rs)
 	var hs, vs []rule
@@ -82,13 +82,12 @@ func findTables(rs []rule, words []Word, page int, tableIndex *int) []docstruct.
 			vs = append(vs, r)
 		}
 	}
-	// Connected groups of rules that cross.
+	// Connected groups of rules that cross (contract/openapi.yaml extractTables).
 	parent := make([]int, len(hs)+len(vs))
 	for i := range parent {
 		parent[i] = i
 	}
-	var find func(int) int
-	find = func(i int) int {
+	find := func(i int) int {
 		for parent[i] != i {
 			parent[i] = parent[parent[i]]
 			i = parent[i]
@@ -157,8 +156,7 @@ func findTables(rs []rule, words []Word, page int, tableIndex *int) []docstruct.
 		for i := range id {
 			id[i] = i
 		}
-		var root func(int) int
-		root = func(i int) int {
+		root := func(i int) int {
 			for id[i] != i {
 				id[i] = id[id[i]]
 				i = id[i]
@@ -228,7 +226,7 @@ func findTables(rs []rule, words []Word, page int, tableIndex *int) []docstruct.
 		tables = append(tables, table)
 		boxes = append(boxes, box)
 	}
-	// Tables in reading order: top to bottom, then left to right.
+	// Tables in reading order: top to bottom, then left to right (contract/openapi.yaml extractTables).
 	idx := make([]int, len(tables))
 	for i := range idx {
 		idx[i] = i
@@ -246,7 +244,7 @@ func findTables(rs []rule, words []Word, page int, tableIndex *int) []docstruct.
 	return out
 }
 
-// cellText joins a cell's words: words of one line with a space, lines with a line break, in the order shown.
+// cellText joins a cell's words: words of one line with a space, lines with a line break, in the order shown (contract/openapi.yaml extractTables).
 func cellText(ws []Word) string {
 	var b strings.Builder
 	for i, w := range ws {

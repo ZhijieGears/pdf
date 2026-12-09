@@ -107,7 +107,7 @@ func Stamp(b []byte, password string, l Limits, stamps []StampSpec, seal *SealSp
 		if s.Text != "" && s.Font == FontNotoSansSC {
 			// Fonts beyond the standard 14: the text is set on pages of its own (textPages) that pdfcpu places as
 			// a PDF stamp with the same position, offset, rotation and opacity, one page per stamped page for
-			// {page} and {pages}.
+			// {page} and {pages} (contract/openapi.yaml).
 			f, ferr := fonts.Get(s.Font)
 			if ferr != nil {
 				return gen.FileResult{}, ferr

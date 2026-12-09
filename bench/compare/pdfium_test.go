@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"image"
 	"io"
 	"maps"
 	"net/http"
@@ -413,14 +414,14 @@ func TestPdfiumRendersTheRenderCases(t *testing.T) {
 				t.Errorf("%s page %.0f: %v", note, n, err)
 				continue
 			}
-			img := r.Result.Image
+			img, _ := r.Result.RenderedImage.(*image.RGBA)
 			b := img.Bounds()
 			x0, y0, x1, y1 := b.Max.X, b.Max.Y, b.Min.X, b.Min.Y
 			for y := b.Min.Y; y < b.Max.Y; y++ {
 				for x := b.Min.X; x < b.Max.X; x++ {
 					px := img.RGBAAt(x, y)
 					a := int(px.A)
-					// PDFium leaves the page transparent; on white, a pixel is c + (255 - a).
+					// PDFium leaves the page transparent; on white, a pixel is c + (255 - a) (contract/openapi.yaml).
 					if (int(px.R)+int(px.G)+int(px.B)+3*(255-a))/3 < 128 {
 						x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x+1), max(y1, y+1)
 					}

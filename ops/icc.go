@@ -32,7 +32,7 @@ func srgbProfile() []byte {
 		if sig == "desc" {
 			b = be.AppendUint32(b, uint32(len(s)+1)) //nolint:gosec // a short text
 			b = append(append(b, s...), 0)
-			return append(b, make([]byte, 4+4+2+1+67)...) // no Unicode or ScriptCode description
+			return append(b, make([]byte, 4+4+2+1+67)...) // no Unicode or ScriptCode description (ICC.1:2001-04, the ICC profile specification (2001))
 		}
 		return append(append(b, s...), 0)
 	}
@@ -64,12 +64,12 @@ func srgbProfile() []byte {
 	}
 	head := make([]byte, 128)
 	be.PutUint32(head[0:], uint32(128+len(table)+len(data))) //nolint:gosec // small
-	be.PutUint32(head[8:], 0x02100000)                       // version 2.1
+	be.PutUint32(head[8:], 0x02100000)                       // version 2.1 (ICC.1:2001-04, the ICC profile specification (2001))
 	copy(head[12:], "mntr")
 	copy(head[16:], "RGB ")
 	copy(head[20:], "XYZ ")
 	copy(head[36:], "acsp")
-	// The D50 illuminant of the profile connection space (ICC.1:2001-04 7.1.16).
+	// The D50 illuminant of the profile connection space (ICC.1:2001-04 7.1.16) (ICC.1:2001-04, the ICC profile specification (2001)).
 	copy(head[68:], s15(0.9642))
 	copy(head[72:], s15(1.0))
 	copy(head[76:], s15(0.82491))

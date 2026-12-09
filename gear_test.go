@@ -789,7 +789,8 @@ func TestExtensibleEnums(t *testing.T) {
 func TestOptimizeDownsamplesToMaxDPI(t *testing.T) {
 	f := readCases(t, filepath.Join("tests", "cases", "optimize.json"))
 	in, _ := f.Cases[0]["input"].(map[string]any)
-	src, err := base64.StdEncoding.DecodeString(in["file"].(string))
+	file, _ := in["file"].(string)
+	src, err := base64.StdEncoding.DecodeString(file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -834,7 +835,8 @@ func TestTablesAgreeWithPdfplumber(t *testing.T) {
 			t.Fatalf("no case %q", e.Note)
 		}
 		in, _ := f.Cases[i]["input"].(map[string]any)
-		src, _ := base64.StdEncoding.DecodeString(in["file"].(string))
+		file, _ := in["file"].(string)
+		src, _ := base64.StdEncoding.DecodeString(file)
 		params, _ := f.Cases[i]["params"].(map[string]any)
 		sel, _ := params["pages"].(string)
 		r, err := ops.ExtractTables(src, "", ops.DefaultLimits(), ops.TextOptions{Pages: sel})
@@ -870,7 +872,8 @@ func TestTablesAgreeWithPdfplumber(t *testing.T) {
 func TestConvertPdfATagsAndVersions(t *testing.T) {
 	f := readCases(t, filepath.Join("tests", "cases", "convertPdfA.json"))
 	in, _ := f.Cases[0]["input"].(map[string]any)
-	src, _ := base64.StdEncoding.DecodeString(in["file"].(string))
+	file, _ := in["file"].(string)
+	src, _ := base64.StdEncoding.DecodeString(file)
 	g, _, err := New(dataDir(t), gearkit.Config{})
 	if err != nil {
 		t.Fatal(err)

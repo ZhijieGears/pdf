@@ -30,16 +30,20 @@ func annotsCases() (caseFile, caseFile) {
 	file := annotatedFile()
 	// Boxes on page 1 (unrotated Letter): y as displayed is 792 - y (contract/openapi.yaml, Coordinates). On page 2,
 	// turned 90 degrees clockwise, a point (x, y) of user space shows at (y, x) (ISO 32000-1 7.7.3.3).
-	noteA := obj{"page": 1, "type": "Text", "box": box(100, 72, 120, 92), "contents": "Please check", "author": "Ann", "subject": "Note",
-		"modified": "2024-01-31T12:00:00+08:00", "color": "#FF0000", "name": "n1"}
+	noteA := obj{
+		"page": 1, "type": "Text", "box": box(100, 72, 120, 92), "contents": "Please check", "author": "Ann", "subject": "Note",
+		"modified": "2024-01-31T12:00:00+08:00", "color": "#FF0000", "name": "n1",
+	}
 	replyA := obj{"page": 1, "type": "Text", "box": box(100, 72, 120, 92), "contents": "OK", "author": "Bob", "reply_to": 0, "state": "Accepted"}
 	// C [0 0 1 0] is CMYK yellow: R = 1 - (c + k), G = 1 - (m + k), B = 1 - (y + k) (contract/openapi.yaml Annotation color).
 	highA := obj{"page": 1, "type": "Highlight", "box": box(72, 172, 300, 192), "color": "#FFFF00", "quads": []obj{box(72, 172, 300, 192)}}
 	linkA := obj{"page": 1, "type": "Link", "box": box(72, 272, 172, 292), "uri": "https://example.org/"}
 	squareA := obj{"page": 2, "type": "Square", "box": box(100, 100, 150, 200), "color": "#808080"}
 	read := caseFile{Operation: "readAnnotations", Cases: []obj{
-		{"note": "notes with a reply and a pop-up, a highlight in CMYK, a link, a widget; a square on a page turned 90 degrees", "input": input(file),
-			"annotations": []obj{noteA, replyA, highA, linkA, squareA}},
+		{
+			"note": "notes with a reply and a pop-up, a highlight in CMYK, a link, a widget; a square on a page turned 90 degrees", "input": input(file),
+			"annotations": []obj{noteA, replyA, highA, linkA, squareA},
+		},
 		{"note": "page 2 only", "input": input(file), "params": obj{"pages": "2"}, "annotations": []obj{squareA}},
 		{"note": "not a PDF", "input": input([]byte("x")), "problems": []string{"not_pdf"}},
 	}}
@@ -67,15 +71,23 @@ func annotsCases() (caseFile, caseFile) {
 	cjk := []obj{{"page": 1, "type": "free_text", "box": obj{"x0": 72, "y0": 72, "x1": 272, "y1": 122}, "contents": "审核意见：同意", "font": "noto_sans_sc", "size": 12}}
 	annotate := caseFile{Operation: "annotate", Cases: []obj{
 		{"note": "a note, a highlight over two quads, a square, free text and a link to page 1", "input": input(a), "params": obj{"add": add}, "file": written},
-		{"note": "a square on a page turned 90 degrees keeps its box as displayed", "input": input(b), "params": obj{"add": rotated},
-			"file": withAnnots([]obj{shown(842, 595, 90, "Page B1")}, obj{"page": 1, "type": "Square", "box": box(100, 200, 300, 260), "color": "#0000FF"})},
-		{"note": "Chinese free text in noto_sans_sc", "input": input(a), "params": obj{"add": cjk},
-			"file": withAnnots([]obj{letterA(1), letterA(2), letterA(3)}, obj{"page": 1, "type": "FreeText", "box": box(72, 72, 272, 122), "contents": "审核意见：同意"})},
-		// Removing Text takes the note, its reply (IRT) and its pop-up (Parent); the widget stays a field.
-		{"note": "remove the text notes with their replies and pop-ups", "input": input(file), "params": obj{"remove": []string{"Text"}},
-			"file": obj{"pages": []obj{shown(612, 792, 0, ""), shown(792, 612, 90, ""), shown(612, 792, 0, "")},
+		{
+			"note": "a square on a page turned 90 degrees keeps its box as displayed", "input": input(b), "params": obj{"add": rotated},
+			"file": withAnnots([]obj{shown(842, 595, 90, "Page B1")}, obj{"page": 1, "type": "Square", "box": box(100, 200, 300, 260), "color": "#0000FF"}),
+		},
+		{
+			"note": "Chinese free text in noto_sans_sc", "input": input(a), "params": obj{"add": cjk},
+			"file": withAnnots([]obj{letterA(1), letterA(2), letterA(3)}, obj{"page": 1, "type": "FreeText", "box": box(72, 72, 272, 122), "contents": "审核意见：同意"}),
+		},
+		// Removing Text takes the note, its reply (IRT) and its pop-up (Parent); the widget stays a field (contract/openapi.yaml).
+		{
+			"note": "remove the text notes with their replies and pop-ups", "input": input(file), "params": obj{"remove": []string{"Text"}},
+			"file": obj{
+				"pages":       []obj{shown(612, 792, 0, ""), shown(792, 612, 90, ""), shown(612, 792, 0, "")},
 				"annotations": []obj{highA, squareA}, "links": []obj{{"page": 1, "box": box(72, 272, 172, 292), "uri": "https://example.org/"}},
-				"fields": []obj{{"name": "x", "type": "text", "page": 1, "box": box(300, 472, 400, 492)}}}},
+				"fields": []obj{{"name": "x", "type": "text", "page": 1, "box": box(300, 472, 400, 492)}},
+			},
+		},
 		{"note": "a page past the end", "input": input(a), "params": obj{"add": []obj{{"page": 4, "type": "square", "box": obj{"x0": 1, "y0": 1, "x1": 2, "y1": 2}}}}, "problems": []string{"page_range"}},
 		// rc4File allows no annotating (ISO 32000-1 table 22, bit 6 clear) and opens without a password.
 		{"note": "a file whose permissions forbid annotating, without the owner password", "input": input(rc4File("", "o")), "params": obj{"remove": []string{"Text"}}, "problems": []string{"permissions"}},

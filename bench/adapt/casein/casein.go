@@ -1,5 +1,5 @@
 // Package casein turns a case of tests/cases into the inputs every candidate gets: the file and password of the
-// case's input and the batch's params (gear_test.go batch: the item is the input, the rest of the request is params).
+// case's input and the batch's params (gear_test.go batch: the item is the input, the rest of the request is params) (contract/openapi.yaml).
 package casein
 
 import (
@@ -44,7 +44,7 @@ func TextOptions(c map[string]any) ops.TextOptions {
 }
 
 // Gear is the Gear on its data, installed in the user's cache (gearkit datapack.Install, as bench/load does), for
-// the candidates that run the Gear's own code.
+// the candidates that run the Gear's own code (contract/openapi.yaml).
 var Gear = sync.OnceValues(func() (*pdf.Gear, error) {
 	cache, err := os.UserCacheDir()
 	if err != nil {

@@ -56,7 +56,7 @@ type cmapFile struct {
 	name, ordering, use string
 	wmode               int
 	codespace           [][3]uint32
-	cids                map[uint64]uint32 // bytes<<32 | code
+	cids                map[uint64]uint32 // bytes<<32 | code (Adobe Technical Note #5014, CMap and CIDFont Files Specification (1996))
 }
 
 // parseCMapFile reads an Adobe CMap file (Adobe Technical Note #5014, CMap and CIDFont Files Specification (1996)):
@@ -96,7 +96,7 @@ func parseCMapFile(name string, b []byte) (*cmapFile, error) {
 			if err := errors.Join(err1, err2); err != nil {
 				return nil, fmt.Errorf("%s: %q: %w", name, line, err)
 			}
-			f.codespace = append(f.codespace, [3]uint32{uint32(n), lo, hi})
+			f.codespace = append(f.codespace, [3]uint32{uint32(n), lo, hi}) //nolint:gosec // a code is 1 to 4 bytes
 		case "begincidrange":
 			lo, n, err1 := hexCode(fields[0])
 			hi, _, err2 := hexCode(fields[1])
@@ -105,7 +105,7 @@ func parseCMapFile(name string, b []byte) (*cmapFile, error) {
 				return nil, fmt.Errorf("%s: %q: %w", name, line, err)
 			}
 			for c := lo; ; c++ {
-				f.cids[uint64(n)<<32|uint64(c)] = uint32(cid) + (c - lo)
+				f.cids[uint64(n)<<32|uint64(c)] = uint32(cid) + (c - lo) //nolint:gosec // bytes 1 to 4
 				if c == hi {
 					break
 				}
@@ -116,7 +116,7 @@ func parseCMapFile(name string, b []byte) (*cmapFile, error) {
 			if err := errors.Join(err1, err2); err != nil {
 				return nil, fmt.Errorf("%s: %q: %w", name, line, err)
 			}
-			f.cids[uint64(n)<<32|uint64(c)] = uint32(cid)
+			f.cids[uint64(n)<<32|uint64(c)] = uint32(cid) //nolint:gosec // bytes 1 to 4
 		}
 	}
 	return f, sc.Err()
@@ -132,7 +132,7 @@ func hexCode(s string) (uint32, int, error) {
 }
 
 // resolve applies usecmap: the used CMap's code space and mappings, then this file's on top (Adobe Technical Note
-// #5014, usecmap).
+// #5014, usecmap) (Adobe Technical Note #5014, CMap and CIDFont Files Specification (1996)).
 func resolve(files map[string]*cmapFile, f *cmapFile, depth int) (*cmapFile, error) {
 	if f.use == "" {
 		return f, nil
@@ -163,7 +163,7 @@ type table struct {
 	name, ordering string
 	kind, wmode    byte
 	codespace      [][3]uint32
-	ranges         [][4]uint32 // code to CID: bytes, lo, hi, cid; CID to Unicode: lo, hi, code point, unused
+	ranges         [][4]uint32 // code to CID: bytes, lo, hi, cid; CID to Unicode: lo, hi, code point, unused (Adobe Technical Note #5014, CMap and CIDFont Files Specification (1996))
 }
 
 func codeRanges(cids map[uint64]uint32) [][4]uint32 {
@@ -176,7 +176,7 @@ func codeRanges(cids map[uint64]uint32) [][4]uint32 {
 	})
 	var out [][4]uint32
 	for _, k := range keys {
-		n, c, cid := uint32(k>>32), uint32(k), cids[k]
+		n, c, cid := uint32(k>>32), uint32(k), cids[k] //nolint:gosec // the key packs bytes and a 32-bit code
 		if l := len(out); l > 0 && out[l-1][0] == n && out[l-1][2]+1 == c && out[l-1][3]+(c-out[l-1][1]) == cid {
 			out[l-1][2] = c
 			continue
@@ -188,12 +188,12 @@ func codeRanges(cids map[uint64]uint32) [][4]uint32 {
 
 // unicodeRanges inverts a Uni…-UTF32-H CMap: for each CID the lowest code point mapped to it that NFKC leaves
 // unchanged (Unicode Standard Annex #15), so a CID reached from both U+6587 and the Kangxi radical U+2F42 maps to
-// U+6587; the lowest code point when every one changes.
+// U+6587; the lowest code point when every one changes (Adobe Technical Note #5014, CMap and CIDFont Files Specification (1996)).
 func unicodeRanges(f *cmapFile) [][4]uint32 {
 	low := map[uint32]uint32{}
 	plain := func(cp uint32) bool { s := string(rune(cp)); return norm.NFKC.String(s) == s } //nolint:gosec // code points of a UTF-32 CMap
 	for k, cid := range f.cids {
-		cp := uint32(k)
+		cp := uint32(k) //nolint:gosec // the code of a UTF-32 CMap fits 32 bits
 		old, ok := low[cid]
 		if !ok || (plain(cp) && (!plain(old) || cp < old)) || (!plain(cp) && !plain(old) && cp < old) {
 			low[cid] = cp
@@ -218,7 +218,7 @@ func unicodeRanges(f *cmapFile) [][4]uint32 {
 	return out
 }
 
-// buildCMaps writes adobe-cmaps from the cmap-resources archive.
+// buildCMaps writes adobe-cmaps from the cmap-resources archive (Adobe Technical Note #5014, CMap and CIDFont Files Specification (1996)).
 func buildCMaps(archive, out string) error {
 	raw, err := os.ReadFile(archive) //nolint:gosec // the input gearkit fetched by sha256
 	if err != nil {
@@ -268,7 +268,7 @@ func buildCMaps(archive, out string) error {
 		if len(f.codespace) == 0 || f.ordering == "" {
 			return fmt.Errorf("%s: no code space or ordering", name)
 		}
-		tables = append(tables, table{name: name, ordering: f.ordering, kind: 0, wmode: byte(f.wmode), codespace: f.codespace, ranges: codeRanges(f.cids)})
+		tables = append(tables, table{name: name, ordering: f.ordering, kind: 0, wmode: byte(f.wmode), codespace: f.codespace, ranges: codeRanges(f.cids)}) //nolint:gosec // WMode is 0 or 1
 	}
 	for _, c := range collections {
 		f, ok := files[c.unicode]
@@ -288,11 +288,11 @@ func encodeCMaps(tables []table) []byte {
 		dirSize += 1 + len(t.name) + 3 + len(t.ordering) + 12
 	}
 	for _, t := range tables {
-		dir.WriteByte(byte(len(t.name)))
+		dir.WriteByte(byte(len(t.name))) //nolint:gosec // CMap names are short
 		dir.WriteString(t.name)
 		dir.WriteByte(t.kind)
 		dir.WriteByte(t.wmode)
-		dir.WriteByte(byte(len(t.ordering)))
+		dir.WriteByte(byte(len(t.ordering))) //nolint:gosec // orderings are short
 		dir.WriteString(t.ordering)
 		dir.Write(le.AppendUint32(nil, uint32(dirSize+body.Len()))) //nolint:gosec // the file is a few MB
 		dir.Write(le.AppendUint32(nil, uint32(len(t.codespace))))   //nolint:gosec // a few ranges

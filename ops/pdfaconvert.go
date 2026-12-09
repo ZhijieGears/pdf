@@ -100,7 +100,7 @@ type converter struct {
 	part int
 }
 
-// eachDict calls f on every dictionary of the file, the direct ones inside objects too.
+// eachDict calls f on every dictionary of the file, the direct ones inside objects too (contract/openapi.yaml convertPdfA).
 func (c *converter) eachDict(f func(types.Dict)) {
 	var walk func(o types.Object, depth int)
 	walk = func(o types.Object, depth int) {
@@ -245,7 +245,7 @@ func (c *converter) lzw() {
 		if !ok || !strings.Contains(fmt.Sprint(sd.Dict["Filter"]), "LZW") {
 			continue
 		}
-		if err := sd.Decode(); err != nil {
+		if err := sd.DecodeWithLimit(c.d.l.DecodedBytes); err != nil {
 			continue
 		}
 		delete(sd.Dict, "DecodeParms")
@@ -312,7 +312,7 @@ func (c *converter) fonts(liberation func(string) (*TTF, error)) error {
 		}
 		lib := liberationFor(core)
 		if lib == "" {
-			continue // Symbol, ZapfDingbats and other fonts stay as they are: the check reports them
+			continue // Symbol, ZapfDingbats and other fonts stay as they are: the check reports them (contract/openapi.yaml convertPdfA)
 		}
 		ttf, err := liberation(lib)
 		if err != nil {

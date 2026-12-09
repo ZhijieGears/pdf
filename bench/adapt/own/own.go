@@ -1,4 +1,4 @@
-// Package own runs the Gear's own implementation of each part (ops), as the Gear does.
+// Package own runs the Gear's own implementation of each part (ops), as the Gear does (contract/openapi.yaml).
 package own
 
 import (
@@ -22,7 +22,7 @@ func PrepareText(c map[string]any) any {
 }
 
 func RunText(in any) any {
-	t := in.(textInput)
+	t, _ := in.(textInput)
 	r, err := ops.ExtractText(t.file.Bytes, t.file.Password, ops.DefaultLimits(), t.opts)
 	if err != nil {
 		panic(err)
@@ -40,7 +40,7 @@ func PrepareStructure(c map[string]any) any {
 }
 
 func RunStructure(in any) any {
-	s := in.(structureInput)
+	s, _ := in.(structureInput)
 	r := ops.ReadStructure(s.file.Bytes, s.file.Password, ops.DefaultLimits(), s.attachments)
 	return &r
 }

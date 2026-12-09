@@ -34,7 +34,7 @@ func formFile() []byte {
 
 func formsCases() (caseFile, caseFile) {
 	file := formFile()
-	// The fields as readStructure gives them (y as displayed is 792 - y).
+	// The fields as readStructure gives them (y as displayed is 792 - y) (contract/openapi.yaml).
 	field := func(name, typ, value string, options []string, b obj) obj {
 		o := obj{"name": name, "type": typ, "page": 1, "box": b}
 		if value != "" {
@@ -48,21 +48,29 @@ func formsCases() (caseFile, caseFile) {
 	fields := func(name, agree, choice, country string) []obj {
 		nameF := field("name", "text", name, nil, box(72, 172, 272, 192))
 		nameF["max_length"] = 10
-		return []obj{nameF, field("agree", "checkbox", agree, []string{"Yes"}, box(72, 222, 92, 242)),
+		return []obj{
+			nameF, field("agree", "checkbox", agree, []string{"Yes"}, box(72, 222, 92, 242)),
 			field("choice", "radio", choice, []string{"A", "B"}, box(72, 272, 92, 292)),
-			field("country", "combo", country, []string{"ES", "CN"}, box(72, 322, 172, 342)), field("sig", "signature", "", nil, box(72, 372, 172, 392))}
+			field("country", "combo", country, []string{"ES", "CN"}, box(72, 322, 172, 342)), field("sig", "signature", "", nil, box(72, 372, 172, 392)),
+		}
 	}
 	page := func(text string) []obj { return []obj{shown(612, 792, 0, text)} }
 	values := []obj{{"name": "name", "value": "Bob"}, {"name": "agree", "value": "Yes"}, {"name": "choice", "value": "A"}, {"name": "country", "value": "ES"}}
 	fill := caseFile{Operation: "fillForm", Cases: []obj{
-		{"note": "a text field, a check box, a radio button and a combo box", "input": input(file), "params": obj{"values": values},
-			"file": obj{"pages": page("Form"), "fields": fields("Bob", "Yes", "A", "ES")}},
-		{"note": "Chinese in a text field, set in noto_sans_sc", "input": input(file), "params": obj{"values": []obj{{"name": "name", "value": "张三"}}},
-			"file": obj{"pages": page("Form"), "fields": fields("张三", "Off", "B", "CN")}},
+		{
+			"note": "a text field, a check box, a radio button and a combo box", "input": input(file), "params": obj{"values": values},
+			"file": obj{"pages": page("Form"), "fields": fields("Bob", "Yes", "A", "ES")},
+		},
+		{
+			"note": "Chinese in a text field, set in noto_sans_sc", "input": input(file), "params": obj{"values": []obj{{"name": "name", "value": "张三"}}},
+			"file": obj{"pages": page("Form"), "fields": fields("张三", "Off", "B", "CN")},
+		},
 		// Flattened, the form goes and the appearances become page content: the text and combo values read as text
-		// after the page's own; the check mark and the radio dot are paths, the signature has no appearance.
-		{"note": "fill and flatten", "input": input(file), "params": obj{"values": values, "flatten": true},
-			"file": obj{"pages": page("Form\nBob\nES")}},
+		// after the page's own; the check mark and the radio dot are paths, the signature has no appearance (contract/openapi.yaml).
+		{
+			"note": "fill and flatten", "input": input(file), "params": obj{"values": values, "flatten": true},
+			"file": obj{"pages": page("Form\nBob\nES")},
+		},
 		{"note": "a field the file does not have", "input": input(file), "params": obj{"values": []obj{{"name": "nope", "value": "x"}}}, "problems": []string{"form_value"}},
 		{"note": "a check box state it does not have", "input": input(file), "params": obj{"values": []obj{{"name": "agree", "value": "Maybe"}}}, "problems": []string{"form_value"}},
 		{"note": "text past MaxLen", "input": input(file), "params": obj{"values": []obj{{"name": "name", "value": "Bartholomew Jr"}}}, "problems": []string{"form_value"}},
@@ -81,7 +89,8 @@ func formsCases() (caseFile, caseFile) {
 	}
 	email := obj{"name": "email", "type": "text", "value": "a@example.com", "required": true, "page": 1, "box": box(72, 100, 272, 120)}
 	add := caseFile{Operation: "addFields", Cases: []obj{
-		{"note": "a text field, a check box, radio buttons, a combo box with a Chinese option and a signature field", "input": input(a), "params": obj{"fields": newFields},
+		{
+			"note": "a text field, a check box, radio buttons, a combo box with a Chinese option and a signature field", "input": input(a), "params": obj{"fields": newFields},
 			"file": obj{"pages": []obj{letterA(1), letterA(2), letterA(3)}, "fields": []obj{
 				email,
 				{"name": "subscribe", "type": "checkbox", "value": "Yes", "options": []string{"Yes"}, "page": 1, "box": box(72, 130, 90, 148)},
@@ -89,10 +98,13 @@ func formsCases() (caseFile, caseFile) {
 				{"name": "size", "type": "radio", "value": "M", "options": []string{"M", "S"}, "page": 2, "box": box(72, 100, 90, 118)},
 				{"name": "city", "type": "combo", "value": "北京", "options": []string{"Madrid", "北京"}, "page": 2, "box": box(72, 130, 200, 150)},
 				{"name": "sign", "type": "signature", "page": 3, "box": box(72, 600, 272, 650)},
-			}}},
-		{"note": "a text field on a page turned 90 degrees keeps its box as displayed", "input": input(b),
+			}},
+		},
+		{
+			"note": "a text field on a page turned 90 degrees keeps its box as displayed", "input": input(b),
 			"params": obj{"fields": []obj{{"name": "email", "type": "text", "page": 1, "box": bx(72, 100, 272, 120), "value": "a@example.com", "required": true}}},
-			"file":   obj{"pages": []obj{shown(842, 595, 90, "Page B1")}, "fields": []obj{email}}},
+			"file":   obj{"pages": []obj{shown(842, 595, 90, "Page B1")}, "fields": []obj{email}},
+		},
 		{"note": "a name the file already has", "input": input(file), "params": obj{"fields": []obj{{"name": "name", "type": "text", "page": 1, "box": bx(1, 1, 2, 2)}}}, "problems": []string{"form_value"}},
 		{"note": "a page past the end", "input": input(a), "params": obj{"fields": []obj{{"name": "x", "type": "text", "page": 4, "box": bx(1, 1, 2, 2)}}}, "problems": []string{"page_range"}},
 	}}

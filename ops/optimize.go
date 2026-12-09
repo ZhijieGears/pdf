@@ -5,7 +5,7 @@ import (
 	"context"
 	"image"
 	"image/jpeg"
-	_ "image/png" // pdfcpu gives decoded images as PNG
+	_ "image/png" // pdfcpu gives decoded images as PNG (contract/openapi.yaml optimize)
 	"io"
 	"math"
 	"strings"
@@ -126,7 +126,7 @@ func (d *Doc) downsample(o OptimizeOptions) (int, gen.FileProblem) {
 		if a := d.Array(sd.Dict["Filter"]); len(a) > 0 {
 			filter = d.Name(a[len(a)-1])
 		}
-		ns := types.StreamDict{Dict: sd.Dict.Clone().(types.Dict)}
+		ns := types.StreamDict{Dict: cloneDict(sd.Dict)}
 		delete(ns.Dict, "DecodeParms")
 		ns.Dict["Width"], ns.Dict["Height"] = types.Integer(nw), types.Integer(nh)
 		if filter == "DCTDecode" || filter == "JPXDecode" {
@@ -184,7 +184,7 @@ func (d *Doc) iccComponents(sd types.StreamDict) int {
 	return n
 }
 
-// resamplable: an 8-bit DeviceGray, DeviceRGB or ICCBased gray or RGB image without masks or Decode.
+// resamplable: an 8-bit DeviceGray, DeviceRGB or ICCBased gray or RGB image without masks or Decode (contract/openapi.yaml optimize).
 func (d *Doc) resamplable(sd types.StreamDict) bool {
 	if bpc, _ := d.Int(sd.Dict["BitsPerComponent"]); bpc != 8 {
 		return false

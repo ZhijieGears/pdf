@@ -18,8 +18,10 @@ func renderCases() caseFile {
 	enc := rc4Page("u", "o", "", "0 g 72 600 144 72 re f")
 	return caseFile{Operation: "render", Cases: []obj{
 		{"note": "both pages at 72 dpi", "input": input(f), "params": obj{"dpi": 72}, "pages": []obj{p1, p2}},
-		{"note": "page 1 at 144 dpi: twice the pixels", "input": input(f), "params": obj{"dpi": 144, "pages": "1"},
-			"pages": []obj{{"page": 1, "width": 1224, "height": 1584, "ink": []int{144, 240, 432, 384}}}},
+		{
+			"note": "page 1 at 144 dpi: twice the pixels", "input": input(f), "params": obj{"dpi": 144, "pages": "1"},
+			"pages": []obj{{"page": 1, "width": 1224, "height": 1584, "ink": []int{144, 240, 432, 384}}},
+		},
 		{"note": "an encrypted file opened with its user password", "input": inputPW(enc, "u"), "params": obj{"dpi": 72}, "pages": []obj{p1}},
 		{"note": "an encrypted file and a wrong password", "input": inputPW(enc, "x"), "params": obj{"dpi": 72}, "problems": []string{"password"}},
 		// Letter at 2400 dpi is 20400 by 26400 pixels, past the default limit of 100000000 (contract/openapi.yaml).
@@ -44,7 +46,7 @@ func compareCases() caseFile {
 		return c
 	}
 	// At 72 dpi a point is a pixel (renderCases): the rectangle at x 72 to 216 moved to 300 to 444, y 120 to 192;
-	// 2 * 144 * 72 of the 612 * 792 pixels differ.
+	// 2 * 144 * 72 of the 612 * 792 pixels differ (contract/openapi.yaml).
 	return caseFile{Operation: "compareLayout", Cases: []obj{
 		add("the same file", a, obj{"pages_a": 2, "pages_b": 2, "pages": []obj{}}),
 		add("a rectangle moved on page 1: two regions", moved, obj{"pages_a": 2, "pages_b": 2, "pages": []obj{

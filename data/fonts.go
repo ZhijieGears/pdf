@@ -21,7 +21,7 @@ import (
 // seehuhn.de/go/sfnt v0.8.0 (Font.Instantiate, Font.Write), and the font's licence. The Gear embeds subsets of the
 // TrueType outlines (ISO 32000-1 9.9, FontFile2).
 func buildNotoSansSC(in map[string]string, out string) error {
-	b, err := os.ReadFile(in["font"]) //nolint:gosec // the input gearkit fetched by sha256
+	b, err := os.ReadFile(in["font"])
 	if err != nil {
 		return err
 	}
@@ -34,13 +34,13 @@ func buildNotoSansSC(in map[string]string, out string) error {
 		return err
 	}
 	// The instance names itself after the axis value (NotoSansSC_400wght); the name of the named instance at 400
-	// in the font's fvar and STAT tables is Regular.
+	// in the font's fvar and STAT tables is Regular (contract/openapi.yaml).
 	regular.FontName, regular.Subfamily, regular.FullName = "NotoSansSC-Regular", "Regular", "Noto Sans SC Regular"
 	var ttf bytes.Buffer
 	if _, err := regular.Write(&ttf); err != nil {
 		return err
 	}
-	license, err := os.ReadFile(in["license"]) //nolint:gosec // the input gearkit fetched by sha256
+	license, err := os.ReadFile(in["license"])
 	if err != nil {
 		return err
 	}
@@ -67,7 +67,7 @@ func buildNotoSansSC(in map[string]string, out string) error {
 // names, in name order with no times or owners (the archive chart's raw file liberation is, github.com/ZhijieGears/
 // chart data/recipes.go). The Gear embeds them in place of the standard 14 fonts they are metric-compatible with.
 func buildLiberation(in map[string]string, out string) error {
-	raw, err := os.ReadFile(in["fonts"]) //nolint:gosec // the input gearkit fetched by sha256
+	raw, err := os.ReadFile(in["fonts"])
 	if err != nil {
 		return err
 	}

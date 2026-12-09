@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -20,13 +21,13 @@ const ProblemFormValue gen.FileProblem = "form_value"
 
 type formField struct {
 	name    string
-	dict    types.Dict // the terminal field
+	dict    types.Dict // the terminal field (contract/openapi.yaml fillForm)
 	ft      string
 	ff      int
 	da      string
 	q       int
 	widgets []types.Dict
-	opts    []string // export values of a choice field
+	opts    []string // export values of a choice field (contract/openapi.yaml fillForm)
 }
 
 // formFields lists the terminal fields with what they inherit (ISO 32000-1 12.7.3.1): FT, Ff, DA, Q.
@@ -140,7 +141,7 @@ func FillForm(b []byte, password string, l Limits, values []FieldValue, flatten 
 		return gen.FileResult{Problems: []gen.FileProblem{p}}, nil
 	}
 	e := d.Ctx.E
-	if e != nil && e.P&(1<<5) == 0 && !(e.R >= 3 && e.P&(1<<8) != 0) && !d.isOwner(b, password) {
+	if e != nil && e.P&(1<<5) == 0 && (e.R < 3 || e.P&(1<<8) == 0) && !d.isOwner(b, password) {
 		// Filling needs bit 6, or bit 9 from revision 3 (ISO 32000-1 table 22).
 		return gen.FileResult{Problems: []gen.FileProblem{ProblemPermissions}}, nil
 	}
@@ -164,7 +165,7 @@ func FillForm(b []byte, password string, l Limits, values []FieldValue, flatten 
 			return gen.FileResult{Problems: []gen.FileProblem{ProblemFormValue}}, nil
 		}
 		if err := w.fill(f, v); err != nil {
-			if p, ok := err.(problemError); ok {
+			if p := problemError(""); errors.As(err, &p) {
 				return gen.FileResult{Problems: []gen.FileProblem{gen.FileProblem(p)}}, nil
 			}
 			return gen.FileResult{}, err
@@ -203,18 +204,18 @@ func FillForm(b []byte, password string, l Limits, values []FieldValue, flatten 
 	return gen.FileResult{File: out}, nil
 }
 
-// appearanceWriter writes field appearances, embedding noto_sans_sc once per document when a value needs it.
+// appearanceWriter writes field appearances, embedding noto_sans_sc once per document when a value needs it (contract/openapi.yaml fillForm).
 type appearanceWriter struct {
 	d     *Doc
 	fonts Fonts
-	res   types.Dict // fonts to add to the AcroForm's DR
+	res   types.Dict // fonts to add to the AcroForm's DR (contract/openapi.yaml fillForm)
 }
 
 func (w *appearanceWriter) fill(f *formField, v FieldValue) error {
 	d := w.d
 	switch f.ft {
 	case "Btn":
-		if f.bit(17) { // push button
+		if f.bit(17) { // push button (contract/openapi.yaml fillForm)
 			return problemError(ProblemFormValue)
 		}
 		states := map[string]bool{"Off": true}
@@ -494,13 +495,13 @@ func (d *Doc) appendContent(pg *Page, before, after string, xobjs types.Dict) er
 	if res == nil {
 		res = types.Dict{}
 	} else {
-		res = res.Clone().(types.Dict)
+		res = cloneDict(res)
 	}
 	xo := d.Dict(res["XObject"])
 	if xo == nil {
 		xo = types.Dict{}
 	} else {
-		xo = xo.Clone().(types.Dict)
+		xo = cloneDict(xo)
 	}
 	for k, v := range xobjs {
 		xo[k] = v
@@ -570,7 +571,7 @@ func AddFields(b []byte, password string, l Limits, fields []NewField, fonts Fon
 		existing[nf.Name] = true
 		fieldRef, err := d.addField(af, nf, w)
 		if err != nil {
-			if p, ok := err.(problemError); ok {
+			if p := problemError(""); errors.As(err, &p) {
 				return gen.FileResult{Problems: []gen.FileProblem{gen.FileProblem(p)}}, nil
 			}
 			return gen.FileResult{}, err
@@ -760,7 +761,7 @@ func (d *Doc) buttonAppearance(wd types.Dict, on string, radio bool) error {
 	return nil
 }
 
-// circlePath is a circle as four Bézier arcs, the control points at 0.5523 of the radius.
+// circlePath is a circle as four Bézier arcs, the control points at 0.5523 of the radius (contract/openapi.yaml fillForm).
 func circlePath(cx, cy, r float64) string {
 	k := 0.5523 * r
 	p := func(v float64) string { return num(round3(v)) }

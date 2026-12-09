@@ -71,7 +71,7 @@ func (w *walker) pageNumber(o sp.Object) int {
 }
 
 func RunStructure(in any) any {
-	s := in.(StructureInput)
+	s, _ := in.(StructureInput)
 	r, p := open(s.File, s.Password)
 	if p != "" {
 		return &gen.StructureResult{Problems: []gen.FileProblem{p}}
@@ -214,7 +214,8 @@ func (w *walker) destPage(cat *sp.Catalog, o sp.Object, depth int) int {
 		if n, ok := v.(sp.Name); ok {
 			key = string(n)
 		} else {
-			key = string(v.(sp.String))
+			s, _ := v.(sp.String)
+			key = string(s)
 		}
 		if dests := w.dict(cat.Dests); dests != nil {
 			if t, ok := dests[sp.Name(key)]; ok {

@@ -66,7 +66,7 @@ type interp struct {
 	visited map[string]bool
 	budget  int
 	images  []imagePlacement
-	// rules collects the straight horizontal and vertical lines the page paints (tables), when not nil.
+	// rules collects the straight horizontal and vertical lines the page paints (tables), when not nil (contract/openapi.yaml).
 	rules  *[]rule
 	pathSt pathState
 }
@@ -538,7 +538,7 @@ func ExtractText(b []byte, password string, l Limits, o TextOptions) (r gen.Text
 }
 
 // PageGlyphs is one page for AssembleText: its size as displayed, whether it was asked for, the glyphs it shows in
-// the order shown, and the fonts first used on it.
+// the order shown, and the fonts first used on it (contract/openapi.yaml).
 type PageGlyphs struct {
 	Width, Height float64
 	Selected      bool

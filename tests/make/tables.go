@@ -26,7 +26,7 @@ func tableFile() []byte {
 
 func tablesCases() caseFile {
 	f := tableFile()
-	// y as displayed is 792 - y: the rules at 700, 676, 652 and 628 are at 92, 116, 140 and 164.
+	// y as displayed is 792 - y: the rules at 700, 676, 652 and 628 are at 92, 116, 140 and 164 (contract/openapi.yaml).
 	cell := func(text string, x0, y0, x1, y1 float64, colSpan int) obj {
 		o := obj{"type": "cell", "text": text, "box": box(x0, y0, x1, y1)}
 		if colSpan > 1 {
@@ -42,8 +42,10 @@ func tablesCases() caseFile {
 	}}
 	pages := []obj{letter(), letter()}
 	return caseFile{Operation: "extractTables", Cases: []obj{
-		{"note": "a ruled table with a merged header cell, rules stroked and filled; text outside it; a page without rules", "input": input(f),
-			"document": obj{"unit": "pt", "pages": pages, "elements": []obj{{"type": "group", "id": "pages/1", "page": 1, "children": []obj{table}}}}},
+		{
+			"note": "a ruled table with a merged header cell, rules stroked and filled; text outside it; a page without rules", "input": input(f),
+			"document": obj{"unit": "pt", "pages": pages, "elements": []obj{{"type": "group", "id": "pages/1", "page": 1, "children": []obj{table}}}},
+		},
 		{"note": "page 2 only: no table", "input": input(f), "params": obj{"pages": "2"}, "document": obj{"unit": "pt", "pages": pages, "elements": []obj{}}},
 		{"note": "not a PDF", "input": input([]byte("x")), "problems": []string{"not_pdf"}},
 	}}

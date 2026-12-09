@@ -17,7 +17,7 @@ type LayerPage struct {
 }
 
 // glyphLessWidth is the width of every glyph of the font with no glyphs, in 1/1000 em (DW), as Tesseract's PDF
-// renderer writes its GlyphLessFont (tesseract 5, src/api/pdfrenderer.cpp).
+// renderer writes its GlyphLessFont (tesseract 5, src/api/pdfrenderer.cpp) (contract/openapi.yaml addTextLayer).
 const glyphLessWidth = 500
 
 // AddTextLayer is addTextLayer (contract/openapi.yaml).
@@ -93,7 +93,7 @@ func AddTextLayer(b []byte, password string, l Limits, pages []LayerPage) (r gen
 		if fonts == nil {
 			fonts = types.Dict{}
 		} else {
-			fonts = fonts.Clone().(types.Dict)
+			fonts = cloneDict(fonts)
 		}
 		fonts["GlyphLess"] = font
 		res["Font"] = fonts

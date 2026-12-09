@@ -28,9 +28,9 @@ type Gear struct {
 	cmaps  func() (*ops.CMaps, error)
 	fonts  ops.Fonts
 	// liberation gives a Liberation font by its file's base name (LiberationSans-Regular), from the raw file
-	// liberation.
+	// liberation (contract/openapi.yaml).
 	liberation func(name string) (*ops.TTF, error)
-	// renderer is hayro built for WebAssembly (the raw file hayro).
+	// renderer is hayro built for WebAssembly (the raw file hayro) (contract/openapi.yaml).
 	renderer func() (*ops.Renderer, error)
 	// data keeps the installed data open: gearkit v0.6.0 unmaps a set's files once the set is unreachable
 	// (datapack, runtime.AddCleanup), and ops.CMaps reads the mapped bytes of adobe-cmaps in place.
@@ -160,7 +160,7 @@ func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 	return g, units, nil
 }
 
-// CMaps gives the raw file adobe-cmaps as ops reads it, loading it on first use in the lazy mode.
+// CMaps gives the raw file adobe-cmaps as ops reads it, loading it on first use in the lazy mode (contract/openapi.yaml).
 func (g *Gear) CMaps() (*ops.CMaps, error) { return g.cmaps() }
 
 type loadedRenderer struct {
@@ -686,8 +686,10 @@ func (g *Gear) ConvertPdfA(_ context.Context, req *gen.ConvertPdfaRequest) (*gen
 }
 
 func (g *Gear) LargePrint(_ context.Context, req *gen.LargePrintRequest) (*gen.LargePrintOK, error) {
-	o := ops.LargePrintOptions{Size: req.Size.Or(18), Width: req.Width.Or(595.276), Height: req.Height.Or(841.89), Margin: req.Margin.Or(56.693),
-		Lang: req.Lang.Or(""), IgnorePermissions: req.IgnorePermissions.Or(false)}
+	o := ops.LargePrintOptions{
+		Size: req.Size.Or(18), Width: req.Width.Or(595.276), Height: req.Height.Or(841.89), Margin: req.Margin.Or(56.693),
+		Lang: req.Lang.Or(""), IgnorePermissions: req.IgnorePermissions.Or(false),
+	}
 	if 2*o.Margin >= o.Width-o.Size || 2*o.Margin >= o.Height-2*o.Size {
 		return nil, &ops.RequestError{Detail: "margin: no room left for a line"}
 	}

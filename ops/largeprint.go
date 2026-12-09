@@ -40,7 +40,7 @@ func LargePrint(b []byte, password string, l Limits, o LargePrintOptions, cmaps 
 			}
 		}
 	}
-	// Characters the font lacks are left out (they would show as .notdef boxes).
+	// Characters the font lacks are left out (they would show as .notdef boxes) (contract/openapi.yaml largePrint).
 	var keep []string
 	for _, p := range paras {
 		keep = append(keep, strings.Map(func(r rune) rune {
@@ -136,7 +136,7 @@ func LargePrint(b []byte, password string, l Limits, o LargePrintOptions, cmaps 
 		pg.Dict["Contents"] = *content
 		pg.Dict["Resources"] = types.Dict{"Font": types.Dict{"F1": ef.ref}}
 	}
-	// Reopen, so tagging reads the pages' content as written.
+	// Reopen, so tagging reads the pages' content as written (contract/openapi.yaml largePrint).
 	d, p = d.Reopen("")
 	if p != "" {
 		return gen.FileResult{}, errors.New("large print: " + string(p))

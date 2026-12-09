@@ -3,10 +3,10 @@ package ops
 import "math"
 
 // A rule is a straight horizontal or vertical line painted on the page, on the displayed page (contract
-// coordinates): the ruling of a table.
+// coordinates): the ruling of a table (contract/openapi.yaml extractTables).
 type rule struct {
 	horizontal bool
-	at         float64 // y of a horizontal rule, x of a vertical one
+	at         float64 // y of a horizontal rule, x of a vertical one (contract/openapi.yaml extractTables)
 	from, to   float64
 }
 
@@ -89,7 +89,7 @@ func (it *interp) addRule(p, q [2]float64) {
 	}
 }
 
-// fillRect takes a filled subpath that is an axis-aligned rectangle.
+// fillRect takes a filled subpath that is an axis-aligned rectangle (contract/openapi.yaml extractTables).
 func (it *interp) fillRect(sp [][2]float64) {
 	if len(sp) < 4 || len(sp) > 5 {
 		return
@@ -100,7 +100,7 @@ func (it *interp) fillRect(sp [][2]float64) {
 	}
 	for _, p := range sp {
 		if (math.Abs(p[0]-x0) > 0.5 && math.Abs(p[0]-x1) > 0.5) || (math.Abs(p[1]-y0) > 0.5 && math.Abs(p[1]-y1) > 0.5) {
-			return // not a rectangle with its sides along the page's axes
+			return // not a rectangle with its sides along the page's axes (contract/openapi.yaml extractTables)
 		}
 	}
 	switch {

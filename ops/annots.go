@@ -2,6 +2,7 @@ package ops
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -144,9 +145,27 @@ type NewAnnotation struct {
 	Target   int
 }
 
-var annotSubtype = map[string]string{
-	"text": "Text", "highlight": "Highlight", "underline": "Underline", "strike_out": "StrikeOut", "squiggly": "Squiggly",
-	"square": "Square", "circle": "Circle", "free_text": "FreeText", "link": "Link",
+// annotSubtype is the Subtype of each type of NewAnnotation (ISO 32000-1 table 169).
+func annotSubtype(t string) string {
+	switch t {
+	case "text":
+		return "Text"
+	case "highlight":
+		return "Highlight"
+	case "underline":
+		return "Underline"
+	case "strike_out":
+		return "StrikeOut"
+	case "squiggly":
+		return "Squiggly"
+	case "square":
+		return "Square"
+	case "circle":
+		return "Circle"
+	case "free_text":
+		return "FreeText"
+	}
+	return "Link"
 }
 
 // mayAnnotate says whether annotations may be added or removed: opened with the owner password, or permissions
@@ -184,7 +203,7 @@ func Annotate(b []byte, password string, l Limits, remove []string, add []NewAnn
 	}
 	for _, a := range add {
 		if err := d.addAnnot(a, fonts); err != nil {
-			if p, ok := err.(problemError); ok {
+			if p := problemError(""); errors.As(err, &p) {
 				return gen.FileResult{Problems: []gen.FileProblem{gen.FileProblem(p)}}, nil
 			}
 			return gen.FileResult{}, err
@@ -300,7 +319,7 @@ func (d *Doc) addAnnot(a NewAnnotation, fonts Fonts) error {
 		x1, y1 := pg.FromView(b.X1, b.Y1)
 		return Rect{min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)}
 	}
-	sub := annotSubtype[a.Type]
+	sub := annotSubtype(a.Type)
 	box := a.Box
 	quads := a.Quads
 	markup := sub == "Highlight" || sub == "Underline" || sub == "StrikeOut" || sub == "Squiggly"
@@ -359,13 +378,15 @@ func (d *Doc) addAnnot(a NewAnnotation, fonts Fonts) error {
 		fmt.Fprintf(&ap, "%s RG 1 w 0.5 0.5 %s %s re S\n", rg, num(round3(w-1)), num(round3(h-1)))
 		dict["BS"] = types.Dict{"W": types.Integer(1)}
 	case "Circle":
-		// Four Bézier arcs, control points at 0.5523 of the radii (the usual approximation of a quarter ellipse).
+		// Four Bézier arcs, control points at 0.5523 of the radii (the usual approximation of a quarter ellipse) (contract/openapi.yaml annotate).
 		rx, ry, cx, cy := (w-1)/2, (h-1)/2, w/2, h/2
 		k := 0.5523
 		fmt.Fprintf(&ap, "%s RG 1 w %s %s m\n", rg, num(round3(cx+rx)), num(round3(cy)))
 		pts := [][6]float64{
-			{cx + rx, cy + k*ry, cx + k*rx, cy + ry, cx, cy + ry}, {cx - k*rx, cy + ry, cx - rx, cy + k*ry, cx - rx, cy},
-			{cx - rx, cy - k*ry, cx - k*rx, cy - ry, cx, cy - ry}, {cx + k*rx, cy - ry, cx + rx, cy - k*ry, cx + rx, cy},
+			{cx + rx, cy + k*ry, cx + k*rx, cy + ry, cx, cy + ry},
+			{cx - k*rx, cy + ry, cx - rx, cy + k*ry, cx - rx, cy},
+			{cx - rx, cy - k*ry, cx - k*rx, cy - ry, cx, cy - ry},
+			{cx + k*rx, cy - ry, cx + rx, cy - k*ry, cx + rx, cy},
 		}
 		for _, p := range pts {
 			fmt.Fprintf(&ap, "%s %s %s %s %s %s c\n", num(round3(p[0])), num(round3(p[1])), num(round3(p[2])), num(round3(p[3])), num(round3(p[4])), num(round3(p[5])))
@@ -376,7 +397,7 @@ func (d *Doc) addAnnot(a NewAnnotation, fonts Fonts) error {
 		if err := d.freeText(&ap, res, dict, a, w, h, fonts); err != nil {
 			return err
 		}
-	default: // text markup
+	default: // text markup (contract/openapi.yaml annotate)
 		var qp types.Array
 		for _, q := range quads {
 			// Each quadrilateral as Acrobat writes it (ISO 32000-1 table 179): top left, top right, bottom left,
@@ -385,7 +406,7 @@ func (d *Doc) addAnnot(a NewAnnotation, fonts Fonts) error {
 				x, y := pg.FromView(pt[0], pt[1])
 				qp = append(qp, types.Float(round3(x)), types.Float(round3(y)))
 			}
-			// In the appearance's space (the box as displayed, y up from its bottom).
+			// In the appearance's space (the box as displayed, y up from its bottom) (contract/openapi.yaml annotate).
 			x0, x1 := q.X0-box.X0, q.X1-box.X0
 			yb, yt := box.Y1-q.Y1, box.Y1-q.Y0
 			switch sub {
@@ -510,7 +531,7 @@ func winAnsiBytes(s string) string {
 }
 
 // wrap breaks text into lines no wider than w: at line breaks, then at spaces, and between characters of a word
-// wider than a line.
+// wider than a line (contract/openapi.yaml annotate).
 func wrap(text string, w float64, width func(string) float64) []string {
 	var out []string
 	for _, para := range strings.Split(text, "\n") {

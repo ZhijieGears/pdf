@@ -72,7 +72,7 @@ func LoadCMaps(b []byte) (*CMaps, error) {
 // 9.7.6.3 gives them the notdef glyph).
 func (c *CMaps) cid(t cmapTable, code uint32, n int) (uint32, bool) {
 	le := binary.LittleEndian
-	key := uint64(n)<<32 | uint64(code)
+	key := uint64(n)<<32 | uint64(code) //nolint:gosec // n is 1 to 4
 	i := sort.Search(t.n, func(i int) bool {
 		q := t.off + i*16
 		return uint64(le.Uint32(c.b[q:]))<<32|uint64(le.Uint32(c.b[q+8:])) >= key
@@ -101,7 +101,7 @@ func (c *CMaps) unicode(t cmapTable, cid uint32) (rune, bool) {
 	return rune(le.Uint32(c.b[q+8:]) + cid - le.Uint32(c.b[q:])), true //nolint:gosec // code points fit a rune
 }
 
-// collection is the CID to Unicode table of an ordering, nil when the file has none.
+// collection is the CID to Unicode table of an ordering, nil when the file has none (contract/openapi.yaml).
 func (c *CMaps) collection(ordering string) *cmapTable {
 	if c == nil {
 		return nil

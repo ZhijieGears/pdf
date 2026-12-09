@@ -14,7 +14,7 @@ import (
 // stamps and form fields), from its raw files.
 type Fonts struct {
 	// Get gives a font by its name in the contract (noto_sans_sc), loading its raw file on first use; the error
-	// is datapack.ErrMissing when the file is not installed.
+	// is datapack.ErrMissing when the file is not installed (contract/openapi.yaml).
 	Get func(name string) (*TTF, error)
 }
 
@@ -27,7 +27,7 @@ type embeddedFont struct {
 	width map[rune]float64
 }
 
-// MissingRunes are the characters of text the font has no glyph for; line breaks are not characters shown.
+// MissingRunes are the characters of text the font has no glyph for; line breaks are not characters shown (contract/openapi.yaml).
 func MissingRunes(f *TTF, text string) []rune {
 	var out []rune
 	for _, r := range text {
@@ -38,7 +38,7 @@ func MissingRunes(f *TTF, text string) []rune {
 	return out
 }
 
-// embedFont writes the subset of f that shows text into the document.
+// embedFont writes the subset of f that shows text into the document (contract/openapi.yaml).
 func embedFont(ctx *model.Context, f *TTF, text string) (*embeddedFont, error) {
 	var runes []rune
 	for _, r := range text {
