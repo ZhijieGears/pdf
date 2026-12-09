@@ -1727,7 +1727,8 @@ func (s *TextPage) SetLines(val []Line) {
 // Ref: #/components/schemas/TextRequest
 type TextRequest struct {
 	Files []Input `json:"files"`
-	// Pages to read, as 1-3,7 (all when not given); pages past the end are left out.
+	// Pages to read, as 1-3,7 (all when not given); pages past the end are left out; anything else is an
+	// invalid request.
 	Pages OptString `json:"pages"`
 	// Give each line's words with their boxes.
 	Words OptBool `json:"words"`

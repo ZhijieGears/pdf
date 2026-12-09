@@ -24,7 +24,7 @@ const (
 type tok struct {
 	kind tokKind
 	num  float64
-	str  []byte // string bytes, name, or operator
+	str  []byte
 	arr  []tok
 	dict map[string]tok
 }
@@ -59,7 +59,6 @@ func (l *lexer) skipSpace() {
 	}
 }
 
-// next reads one token; ok is false at the end of the stream. depth bounds nested arrays and dictionaries.
 func (l *lexer) next(depth int) (tok, bool) {
 	l.skipSpace()
 	if l.pos >= len(l.b) {
@@ -141,7 +140,7 @@ func (l *lexer) next(depth int) (tok, bool) {
 	return tok{kind: tokOp, str: word}, true
 }
 
-// looseNumber reads numbers real writers produce that strconv refuses, such as "--5" or "5-" (Acrobat reads them).
+// looseNumber reads numbers such as "--5" or "5-" that writers produce and readers accept (pdf.js 4.0 lexer.js getNumber).
 func looseNumber(w []byte) (float64, bool) {
 	t := bytes.TrimLeft(w, "+-")
 	t = bytes.TrimRight(t, "+-")
@@ -166,7 +165,7 @@ func unescapeName(b []byte) []byte {
 	for i := 0; i < len(b); i++ {
 		if b[i] == '#' && i+2 < len(b) {
 			if v, err := strconv.ParseUint(string(b[i+1:i+3]), 16, 8); err == nil {
-				out = append(out, byte(v))
+				out = append(out, byte(v)) //nolint:gosec // ParseUint with bit size 8
 				i += 2
 				continue
 			}
@@ -221,7 +220,7 @@ func (l *lexer) literal() []byte {
 						v = v*8 + int(l.b[l.pos]-'0')
 						l.pos++
 					}
-					out = append(out, byte(v))
+					out = append(out, byte(v)) //nolint:gosec // high-order overflow is ignored (ISO 32000-1 7.3.4.2)
 				} else {
 					out = append(out, e)
 				}
@@ -283,7 +282,6 @@ func (l *lexer) skipInlineImage() {
 	l.pos = len(l.b)
 }
 
-// eachOp calls f with every operator and its operands; f returns false to stop.
 func eachOp(content []byte, f func(op string, args []tok) bool) {
 	l := &lexer{b: content}
 	var args []tok

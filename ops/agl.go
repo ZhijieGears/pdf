@@ -39,7 +39,7 @@ func aglLookup(name string) ([]rune, bool) {
 				if !ok {
 					return nil, false
 				}
-				out = append(out, rune(v))
+				out = append(out, rune(v)) //nolint:gosec // at most 4 hexadecimal digits
 			}
 			return out, true
 		case k < name:

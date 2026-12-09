@@ -4,7 +4,7 @@ package ops
 // mappings of a ToUnicode CMap (bfchar, bfrange) or of an embedded encoding CMap (cidchar, cidrange).
 type cmap struct {
 	codespace []codeRange
-	single    map[uint64]string // (length << 32 | code) -> text
+	single    map[uint64]string
 	ranges    []uniRange
 	cids      map[uint64]uint32
 	cidRanges []cidRange
@@ -13,8 +13,8 @@ type cmap struct {
 type uniRange struct {
 	n      int
 	lo, hi uint32
-	base   []byte   // UTF-16BE of lo; the last byte steps with the code
-	list   []string // the array form of bfrange
+	base   []byte
+	list   []string
 }
 
 type cidRange struct {
@@ -53,13 +53,10 @@ func parseCMap(b []byte) *cmap {
 					continue
 				}
 				c, n := codeOf(a[i].str)
-				switch a[i+1].kind {
-				case tokString:
-					cm.single[uint64(n)<<32|uint64(c)] = utf16BE(a[i+1].str)
-				case tokName:
-					if s, ok := glyphRunes(a[i+1].name()); ok {
-						cm.single[uint64(n)<<32|uint64(c)] = s
-					}
+				if a[i+1].kind == tokString {
+					cm.single[cmKey(n, c)] = utf16BE(a[i+1].str)
+				} else if s, ok := glyphRunes(a[i+1].name()); ok && a[i+1].kind == tokName {
+					cm.single[cmKey(n, c)] = s
 				}
 				entries++
 			}
@@ -74,14 +71,13 @@ func parseCMap(b []byte) *cmap {
 					continue
 				}
 				r := uniRange{n: n, lo: lo, hi: hi}
-				switch a[i+2].kind {
-				case tokString:
+				if a[i+2].kind == tokString {
 					r.base = a[i+2].str
-				case tokArray:
+				} else if a[i+2].kind == tokArray {
 					for _, t := range a[i+2].arr {
 						r.list = append(r.list, utf16BE(t.str))
 					}
-				default:
+				} else {
 					continue
 				}
 				cm.ranges = append(cm.ranges, r)
@@ -93,7 +89,7 @@ func parseCMap(b []byte) *cmap {
 					continue
 				}
 				c, n := codeOf(a[i].str)
-				cm.cids[uint64(n)<<32|uint64(c)] = uint32(a[i+1].num)
+				cm.cids[cmKey(n, c)] = uint32(a[i+1].num)
 				entries++
 			}
 		case "endcidrange":
@@ -115,10 +111,10 @@ func parseCMap(b []byte) *cmap {
 }
 
 func (cm *cmap) lookup(code uint32, n int) (string, bool) {
-	if s, ok := cm.single[uint64(n)<<32|uint64(code)]; ok {
+	if s, ok := cm.single[cmKey(n, code)]; ok {
 		return s, true
 	}
-	// Later ranges win where ranges overlap, as a reader applying them in order would (Adobe Technical Note #5014).
+	// Later ranges win where ranges overlap, as a reader applying them in order would (Adobe CMap and CIDFont Files Specification (1996)).
 	for i := len(cm.ranges) - 1; i >= 0; i-- {
 		r := cm.ranges[i]
 		if r.n != n || code < r.lo || code > r.hi {
@@ -134,11 +130,12 @@ func (cm *cmap) lookup(code uint32, n int) (string, bool) {
 		if len(r.base) == 0 {
 			return "", false
 		}
+		// The last byte steps with the code, carrying into the byte before it (Adobe CMap and CIDFont Files Specification (1996), bfrange).
 		b := append([]byte(nil), r.base...)
 		v := uint32(b[len(b)-1]) + off
-		b[len(b)-1] = byte(v)
+		b[len(b)-1] = low8(v)
 		if v > 0xFF && len(b) >= 2 {
-			b[len(b)-2] += byte(v >> 8)
+			b[len(b)-2] += low8(v >> 8)
 		}
 		return utf16BE(b), true
 	}
@@ -146,7 +143,7 @@ func (cm *cmap) lookup(code uint32, n int) (string, bool) {
 }
 
 func (cm *cmap) cid(code uint32, n int) (uint32, bool) {
-	if c, ok := cm.cids[uint64(n)<<32|uint64(code)]; ok {
+	if c, ok := cm.cids[cmKey(n, code)]; ok {
 		return c, true
 	}
 	for i := len(cm.cidRanges) - 1; i >= 0; i-- {
@@ -157,3 +154,9 @@ func (cm *cmap) cid(code uint32, n int) (uint32, bool) {
 	}
 	return 0, false
 }
+
+func cmKey(n int, code uint32) uint64 {
+	return uint64(code) | uint64(n&0xF)<<32 //nolint:gosec // n is a code length of 1 to 4
+}
+
+func low8(v uint32) byte { return byte(v & 0xFF) } //nolint:gosec // masked to 8 bits

@@ -28,7 +28,6 @@ func DefaultLimits() Limits {
 	return Limits{FileBytes: 50 << 20, DecodedBytes: 256 << 20, Pages: 10000}
 }
 
-// Doc is an opened file: pdfcpu's context and what the operations need about it.
 type Doc struct {
 	Ctx   *model.Context
 	Pages int
@@ -45,14 +44,14 @@ func Config(l Limits, password string) *model.Configuration {
 	c.Limits.MaxDecodeBytes = l.DecodedBytes
 	c.Limits.MaxStreamBytes = l.FileBytes
 	c.Limits.MaxImageBytes = l.DecodedBytes
-	// Every write goes through Write, which compresses; pdfcpu's optimizer rewrites resources and is optimize's job.
+	// pdfcpu v0.16.4 optimizes before every write by default (model/configuration.go); the Gear writes what it read.
 	c.Optimize = false
 	c.OptimizeBeforeWriting = false
 	c.OptimizeResourceDicts = false
 	return c
 }
 
-// Open reads a file. A file that cannot be used gives a problem, never an error.
+// Open reads a file; one that cannot be used gives a problem (contract/openapi.yaml FileProblem), never an error.
 func Open(b []byte, password string, l Limits) (d *Doc, p gen.FileProblem) {
 	if int64(len(b)) > l.FileBytes {
 		return nil, ProblemTooLarge
@@ -108,7 +107,6 @@ func (d *Doc) Write() (out []byte, p gen.FileProblem) {
 	return w.Bytes(), ""
 }
 
-// Reopen writes the document and reads it back, so the next step starts from a clean context.
 func (d *Doc) Reopen(password string) (*Doc, gen.FileProblem) {
 	b, p := d.Write()
 	if p != "" {
@@ -173,7 +171,7 @@ func (d *Doc) Text(o types.Object) (string, bool) {
 	return decodeTextString(b), true
 }
 
-// Bytes is the bytes of a string object, literal or hexadecimal.
+// Bytes is the bytes of a string object, literal or hexadecimal (ISO 32000-1 7.3.4).
 func (d *Doc) Bytes(o types.Object) ([]byte, bool) {
 	switch v := d.Deref(o).(type) {
 	case types.StringLiteral:
@@ -186,19 +184,18 @@ func (d *Doc) Bytes(o types.Object) ([]byte, bool) {
 	return nil, false
 }
 
-// Stream is the decoded content of a stream, within the decode limit.
+// Stream is the decoded content of a stream, within decoded_bytes (contract/openapi.yaml).
 func (d *Doc) Stream(o types.Object) ([]byte, bool) {
 	sd, ok := d.Deref(o).(types.StreamDict)
 	if !ok {
 		return nil, false
 	}
-	if err := sd.Decode(); err != nil {
+	if err := sd.DecodeWithLimit(d.l.DecodedBytes); err != nil {
 		return nil, false
 	}
 	return sd.Content, true
 }
 
-// Catalog is the document catalog.
 func (d *Doc) Catalog() types.Dict {
 	c, err := d.Ctx.Catalog()
 	if err != nil {
@@ -207,7 +204,7 @@ func (d *Doc) Catalog() types.Dict {
 	return c
 }
 
-// Page is a page dictionary with the attributes it inherits.
+// Page is a page dictionary with the attributes it inherits (ISO 32000-1 7.7.3.4).
 type Page struct {
 	Number  int
 	Dict    types.Dict
@@ -293,7 +290,7 @@ func normRect(r *types.Rectangle) Rect {
 	return Rect{min(r.LL.X, r.UR.X), min(r.LL.Y, r.UR.Y), max(r.LL.X, r.UR.X), max(r.LL.Y, r.UR.Y)}
 }
 
-// Size is the page as displayed: the crop box turned by the rotation.
+// Size is the page as displayed: the crop box turned by the rotation (ISO 32000-1 14.11.2, 7.7.3.3).
 func (p *Page) Size() (w, h float64) {
 	if p.Rotate == 90 || p.Rotate == 270 {
 		return p.Crop.H(), p.Crop.W()
@@ -318,7 +315,6 @@ func (p *Page) ToView(x, y float64) (float64, float64) {
 	return x, h - y
 }
 
-// FromView is the inverse of ToView.
 func (p *Page) FromView(x, y float64) (float64, float64) {
 	w, h := p.Crop.W(), p.Crop.H()
 	var ux, uy float64
@@ -335,7 +331,7 @@ func (p *Page) FromView(x, y float64) (float64, float64) {
 	return ux + p.Crop.X0, uy + p.Crop.Y0
 }
 
-// BoxOf turns a rectangle of user space into a box of the displayed page.
+// BoxOf turns a rectangle of user space into a box of the displayed page (contract/openapi.yaml, Coordinates).
 func (p *Page) BoxOf(r Rect) gen.Box {
 	ax, ay := p.ToView(r.X0, r.Y0)
 	bx, by := p.ToView(r.X1, r.Y1)

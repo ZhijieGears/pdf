@@ -1088,7 +1088,7 @@ func (s *TextRequest) Validate() error {
 					MaxLengthSet:  true,
 					Email:         false,
 					Hostname:      false,
-					Regex:         regexMap["^[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*$"],
+					Regex:         nil,
 					MinNumeric:    0,
 					MinNumericSet: false,
 					MaxNumeric:    0,

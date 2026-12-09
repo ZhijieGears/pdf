@@ -27,8 +27,6 @@ func structureCases() caseFile {
 		cases = append(cases, c)
 	}
 
-	// 1. Everything at once: page boxes, rotation and labels; information dictionary and XMP; an outline with
-	// explicit, named and URI destinations; links; embedded files; form fields.
 	{
 		p := newPDF()
 		root := p.reserve()
@@ -86,8 +84,10 @@ func structureCases() caseFile {
 		add("pages, labels, metadata, outline, links, attachments and fields; attachment content given", input(file), obj{"attachments": true}, obj{
 			"version": "1.7",
 			"pages":   pages,
-			"metadata": obj{"title": "标题 Title", "author": "Ann", "producer": "tests/make",
-				"created": "2024-01-31T12:00:00+08:00", "modified": "2024-01-01T00:00:00", "xmp": true},
+			"metadata": obj{
+				"title": "标题 Title", "author": "Ann", "producer": "tests/make",
+				"created": "2024-01-31T12:00:00+08:00", "modified": "2024-01-01T00:00:00", "xmp": true,
+			},
 			"bookmarks": []obj{
 				{"title": "Chapter 1", "page": 1, "children": []obj{{"title": "Section 1.1", "page": 2}}},
 				{"title": "网站", "uri": "https://example.com/"},
@@ -95,7 +95,7 @@ func structureCases() caseFile {
 			"links": []obj{
 				{"page": 1, "box": box(72, 700, 172, 720), "uri": "https://example.org/"},
 				{"page": 1, "box": box(200, 700, 300, 720), "target": 3},
-				// Page 2: crop box from 50, 50 and turned 90 degrees, so (x, y) shows at (y - 50, x - 50).
+				// Page 2: crop box from 50, 50 and turned 90 degrees (ISO 32000-1 7.7.3.3), so (x, y) shows at (y - 50, x - 50).
 				{"page": 2, "box": box(50, 50, 100, 150), "file": "other.pdf"},
 			},
 			"attachments": []obj{
@@ -112,7 +112,6 @@ func structureCases() caseFile {
 		})
 	}
 
-	// 2. A plain one-page file: empty lists, no metadata but the XMP flag.
 	{
 		p := newPDF()
 		p.version = "1.4"
@@ -123,8 +122,6 @@ func structureCases() caseFile {
 		})
 	}
 
-	// 3. Encrypted with RC4 128 (revision 3): user and owner passwords, permissions print, fill forms and
-	// accessibility (P = 0xFFFFF0C0 | bits 3, 9, 10).
 	encrypted := func(user, owner string) []byte {
 		p := newPDF()
 		p.crypt = newRC4(user, owner, -3132)

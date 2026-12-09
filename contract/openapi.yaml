@@ -295,8 +295,7 @@ components:
         pages:
           type: string
           maxLength: 1000
-          pattern: '^[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*$'
-          description: Pages to read, as 1-3,7 (all when not given); pages past the end are left out
+          description: Pages to read, as 1-3,7 (all when not given); pages past the end are left out; anything else is an invalid request
         words:
           type: boolean
           default: false

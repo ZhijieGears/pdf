@@ -16,9 +16,9 @@ import (
 type obj = map[string]any
 
 type caseFile struct {
-	Operation string `json:"operation"`
+	Operation string   `json:"operation"`
 	Echo      []string `json:"echo,omitempty"`
-	Cases     []obj  `json:"cases"`
+	Cases     []obj    `json:"cases"`
 }
 
 func b64(b []byte) string { return base64.StdEncoding.EncodeToString(b) }
@@ -35,8 +35,9 @@ func r3(f float64) float64 {
 	return r
 }
 
-// box is a box with a tolerance of 1e-5: boxes are rounded to 0.001 pt, and a value that lands on a rounding
-// boundary may round either way after a different order of floating-point operations.
+// box is a box with a tolerance of 1e-5 (README.md, the case files): boxes are rounded to 0.001 pt
+// (contract/openapi.yaml), and a value on a rounding boundary may round either way after a different order of
+// floating-point operations.
 func box(x0, y0, x1, y1 float64) obj {
 	return obj{"x0": r3(x0), "y0": r3(y0), "x1": r3(x1), "y1": r3(y1), "tolerance": 1e-5}
 }

@@ -5,8 +5,8 @@ import (
 	"strings"
 )
 
-// helvetica is the advance width of the Helvetica glyphs the cases use, from Adobe's Helvetica.afm (Core 14 AFM
-// files, "C 32 ; WX 278 ; N space"): space, digits, A to Z and a to z.
+// helvetica is the advance width of the Helvetica glyphs the cases use, from Adobe's Helvetica.afm (Core 14 AFM files (1997),
+// "C 32 ; WX 278 ; N space"): space, digits, A to Z and a to z.
 func helvetica(r rune) float64 {
 	upper := []float64{667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611}
 	lower := []float64{556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500}
@@ -23,12 +23,12 @@ func helvetica(r rune) float64 {
 	panic(fmt.Sprintf("no Helvetica width for %q", r))
 }
 
-// hline is the expected line of text shown in one string at x on baseline y of an unrotated page of height h:
+// hline (rule of contract/openapi.yaml extractText) is the expected line of text shown in one string at x on baseline y of an unrotated page of height h:
 // each glyph spans its advance and descent to ascent (the contract's rule for boxes), spaces split words.
 type hline struct {
 	h, x, y, size, asc, desc float64
 	text                     string
-	width                    func(rune) float64 // in 1/1000 of the font size
+	width                    func(rune) float64
 	font                     string
 }
 
@@ -65,11 +65,10 @@ func (l hline) words() []obj {
 	return out
 }
 
-func (l hline) box() obj {
-	ws := l.words()
-	first, last := ws[0]["box"].(obj), ws[len(ws)-1]["box"].(obj)
-	return box(first["x0"].(float64), first["y0"].(float64), last["x1"].(float64), last["y1"].(float64))
-}
+func (l hline) top() float64    { return l.h - (l.y + l.asc*l.size) }
+func (l hline) bottom() float64 { return l.h - (l.y + l.desc*l.size) }
+
+func (l hline) box() obj { return box(l.x, l.top(), l.end(), l.bottom()) }
 
 func (l hline) line(words bool) obj {
 	o := obj{"text": strings.Join(strings.Fields(l.text), " "), "box": l.box(), "size": l.size, "font": l.font}
@@ -122,7 +121,6 @@ func textCases() caseFile {
 		cases = append(cases, c)
 	}
 
-	// 1. One line in a standard 14 font without Widths: the widths are the font's AFM metrics.
 	{
 		p := newPDF()
 		root, _ := p.doc("", page{res: helvRes, content: "BT /F1 12 Tf 72 700 Td (Hello World) Tj ET"})
@@ -134,7 +132,6 @@ func textCases() caseFile {
 		})
 	}
 
-	// 2. Two lines through TL and T*, a TrueType font with Widths and a font descriptor: one block.
 	{
 		p := newPDF()
 		fd := p.add("<< /Type /FontDescriptor /FontName /ABCDEF+Arial /Flags 32 /FontBBox [0 -200 1000 900] /ItalicAngle 0 /Ascent 900 /Descent -300 /CapHeight 700 /StemV 80 >>")
@@ -147,15 +144,13 @@ func textCases() caseFile {
 		mono := func(rune) float64 { return 500 }
 		a := hline{h: 792, x: 100, y: 600, size: 10, asc: 0.9, desc: -0.3, text: "First line", width: mono, font: "Arial"}
 		b := hline{h: 792, x: 100, y: 586, size: 10, asc: 0.9, desc: -0.3, text: "Second line", width: mono, font: "Arial"}
-		ab, bb := a.box(), b.box()
 		add("TrueType font with Widths and font descriptor, two lines in one block, words given", input(p.bytes("/Root "+ref(root))), obj{"words": true}, obj{
-			"document": document([]obj{letter()}, group(1, para("First line\nSecond line", box(100, ab["y0"].(float64), bb["x1"].(float64), bb["y1"].(float64))))),
+			"document": document([]obj{letter()}, group(1, para("First line\nSecond line", box(100, a.top(), b.end(), b.bottom())))),
 			"pages":    []obj{textPage(1, "text", 9+10, 0, 0, 0, a.line(true), b.line(true))},
 			"fonts":    []obj{{"name": "Arial", "subtype": "TrueType", "embedded": false, "mapping": "encoding"}},
 		})
 	}
 
-	// 3. A CID font with Identity-H and a ToUnicode CMap: two CJK glyphs, 2-byte codes, W widths.
 	cjk := func(toUnicode bool) []byte {
 		p := newPDF()
 		fd := p.add("<< /Type /FontDescriptor /FontName /SimSun /Flags 4 /FontBBox [0 -120 1000 880] /ItalicAngle 0 /Ascent 880 /Descent -120 /CapHeight 700 /StemV 80 >>")
@@ -184,7 +179,6 @@ func textCases() caseFile {
 		})
 	}
 
-	// 4. Invisible text (rendering mode 3) only: an OCR layer.
 	{
 		p := newPDF()
 		root, _ := p.doc("", page{res: helvRes, content: "BT 3 Tr /F1 12 Tf 72 700 Td (Scan) Tj ET"})
@@ -198,7 +192,6 @@ func textCases() caseFile {
 		})
 	}
 
-	// 5. A page with no text, and an A4 page.
 	{
 		p := newPDF()
 		root, _ := p.doc("", page{media: "0 0 595 842", content: "0 0 m 100 100 l S"})
@@ -209,13 +202,11 @@ func textCases() caseFile {
 		})
 	}
 
-	// 6. Text in a form XObject painted at twice the size, and TJ adjustments: a small kern stays in the word,
-	// a large one splits words.
 	{
 		p := newPDF()
 		form := p.stream("/Type /XObject /Subtype /Form /BBox [0 0 300 100] /Resources << "+helvRes+" >>", []byte("BT /F1 10 Tf 0 0 Td [(A) 50 (B) -400 (C)] TJ ET"))
 		root, _ := p.doc("", page{res: "/XObject << /X1 " + ref(form) + " >>", content: "q 2 0 0 2 100 500 cm /X1 Do Q"})
-		// In the form: A at 0, B at 0.667*10 - 0.05*10, C after B plus 0.4*10; then times 2 and shifted by 100, 500.
+		// In the form (ISO 32000-1 9.4.3 for TJ): A at 0, B at 0.667*10 - 0.05*10, C after B plus 0.4*10; then times 2 and shifted by 100, 500.
 		ax := 0.0
 		bx := ax + 6.67 - 0.5
 		cx := bx + 6.67 + 4
@@ -225,19 +216,20 @@ func textCases() caseFile {
 		lb := box(100, top, 100+2*(cx+7.22), bottom)
 		add("text in a scaled form XObject; TJ kerning keeps or splits words", input(p.bytes("/Root "+ref(root))), obj{"words": true}, obj{
 			"document": document([]obj{letter()}, group(1, para("AB C", lb))),
-			"pages": []obj{textPage(1, "text", 3, 0, 0, 0, obj{"text": "AB C", "box": lb, "size": 20, "font": "Helvetica",
-				"words": []obj{{"text": "AB", "box": ab}, {"text": "C", "box": cb}}})},
+			"pages": []obj{textPage(1, "text", 3, 0, 0, 0, obj{
+				"text": "AB C", "box": lb, "size": 20, "font": "Helvetica",
+				"words": []obj{{"text": "AB", "box": ab}, {"text": "C", "box": cb}},
+			})},
 			"fonts": []obj{helvFont()},
 		})
 	}
 
-	// 7. Differences with AGL names, uniXXXX and an unknown name, on a rotated page.
 	{
 		p := newPDF()
 		font := "<< /Type /Font /Subtype /Type1 /BaseFont /Custom /FirstChar 65 /LastChar 67 /Widths [600 600 600] /Encoding << /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [65 /Euro /uni4E2D /g123] >> >>"
 		root, _ := p.doc("", page{extra: "/Rotate 90", res: "/Font << /F1 " + font + " >>", content: "BT /F1 10 Tf 100 200 Td (ABCD) Tj ET"})
-		// Unrotated, the glyphs run from x 100 to 100 + 3 * 6 (D is WinAnsi D past LastChar: width 0) at y 198
-		// to 208; turned 90 degrees clockwise a point (x, y) of user space shows at (y, x).
+		// Unrotated (ISO 32000-1 9.6.6.1 for the widths), the glyphs run from x 100 to 100 + 3 * 6 (D is WinAnsi D past LastChar: width 0) at y 198
+		// to 208; turned 90 degrees clockwise (ISO 32000-1 7.7.3.3) a point (x, y) of user space shows at (y, x).
 		b := box(198, 100, 208, 118)
 		add("Differences: AGL name, uniXXXX, unknown name; on a page rotated 90 degrees", input(p.bytes("/Root "+ref(root))), nil, obj{
 			"document": document([]obj{{"width": 792, "height": 612}}, group(1, para("€中�D", b))),
@@ -246,7 +238,6 @@ func textCases() caseFile {
 		})
 	}
 
-	// 8. Two pages; only page 2 is read.
 	{
 		p := newPDF()
 		root, _ := p.doc("", page{res: helvRes, content: "BT /F1 12 Tf 72 700 Td (One) Tj ET"}, page{res: helvRes, content: "BT /F1 12 Tf 72 700 Td (Two) Tj ET"})
@@ -258,7 +249,6 @@ func textCases() caseFile {
 		})
 	}
 
-	// 9. Files that cannot be read.
 	add("not a PDF", input([]byte("PK\x03\x04 not a pdf")), nil, obj{"problems": []string{"not_pdf"}})
 	add("a header and nothing else", input([]byte("%PDF-1.7\n%%EOF\n")), nil, obj{"problems": []string{"malformed"}})
 	return caseFile{Operation: "extractText", Cases: cases}

@@ -1,0 +1,8 @@
+# What this Gear's own dependencies allocate at init, beyond devkit gearcheck's list: package, the most it may
+# allocate, reason. All come with pdfcpu v0.16.4, the PDF library every operation reads and writes with; measured with
+# GODEBUG=inittrace=1, Go 1.27.4.
+github.com/pdfcpu/pdfcpu/internal/corefont/metrics 256KiB the metrics of the standard 14 fonts parsed from their AFM files into maps; 198768 B
+github.com/xdg-go/stringprep 160KiB the SASLprep tables pdfcpu uses to prepare AES-256 passwords (ISO 32000-2 7.6.4.3.3); 135928 B
+github.com/pdfcpu/pdfcpu/pkg/api 32KiB pdfcpu's API package state (configuration and command tables); 25912 B
+go.yaml.in/yaml/v3 32KiB the YAML reader pdfcpu's configuration package imports; 25680 B
+github.com/hhrutter/tiff 32KiB the TIFF codec pdfcpu registers for image extraction and import; 24864 B

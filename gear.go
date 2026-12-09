@@ -92,6 +92,9 @@ func (g *Gear) ReadStructure(_ context.Context, req *gen.StructureRequest) (*gen
 
 func (g *Gear) ExtractText(_ context.Context, req *gen.TextRequest) (*gen.ExtractTextOK, error) {
 	o := ops.TextOptions{Pages: req.Pages.Or(""), Words: req.Words.Or(false)}
+	if req.Pages.Set && !ops.ValidPages(o.Pages) {
+		return nil, &ops.RequestError{Detail: "pages: not a page selection such as 1-3,7"}
+	}
 	out := make([]gen.TextResult, len(req.Files))
 	for i, f := range req.Files {
 		out[i] = ops.ExtractText(f.File, f.Password.Or(""), g.limits, o)

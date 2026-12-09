@@ -30,18 +30,17 @@ func (m matrix) apply(x, y float64) (float64, float64) {
 	return x*m[0] + y*m[2] + m[4], x*m[1] + y*m[3] + m[5]
 }
 
-// placed is one glyph on the displayed page.
 type placed struct {
-	text            string
-	mapped          bool
-	invisible       bool
-	space           bool
-	ox, oy          float64 // origin on the displayed page
-	ex, ey          float64 // origin plus the displacement
-	box             Rect    // on the displayed page, y downwards (X0, Y0 top left)
-	size            float64
-	dirX, dirY      float64 // unit vector of the baseline
-	font            string
+	text       string
+	mapped     bool
+	invisible  bool
+	space      bool
+	ox, oy     float64
+	ex, ey     float64
+	box        Rect
+	size       float64
+	dirX, dirY float64
+	font       string
 }
 
 type textState struct {
@@ -61,7 +60,7 @@ type interp struct {
 	glyphs  []placed
 	depth   int
 	visited map[string]bool
-	budget  int // operators left; bounds pathological content
+	budget  int
 }
 
 func (d *Doc) newInterp(p *Page) *interp {
@@ -203,7 +202,7 @@ func (it *interp) run(content []byte, res types.Dict, ctm matrix) {
 		case "TJ":
 			if len(a) == 1 && a[0].kind == tokArray {
 				for _, e := range a[0].arr {
-					switch e.kind {
+					switch e.kind { //nolint:exhaustive // TJ arrays hold strings and numbers only (ISO 32000-1 9.4.3)
 					case tokString:
 						show(e.str)
 					case tokNumber:
@@ -342,7 +341,7 @@ func union(a, b Rect) Rect {
 	return Rect{min(a.X0, b.X0), min(a.Y0, b.Y0), max(a.X1, b.X1), max(a.Y1, b.Y1)}
 }
 
-// lines groups glyphs in the order they were shown: a glyph starts a new line when its baseline direction
+// lines groups glyphs into lines and words by the rule of contract/openapi.yaml extractText, in the order they were shown: a glyph starts a new line when its baseline direction
 // changes, when it is off the current baseline by half the font size, or when it goes back along the baseline by
 // more than the font size; within a line a space glyph, or a gap of 0.25 of the font size, ends a word.
 func lines(gs []placed) []line {
@@ -417,7 +416,7 @@ func (l line) text() string {
 	return strings.Join(parts, " ")
 }
 
-// blocks joins lines into paragraph blocks: a line joins the block above it when both are horizontal, the
+// blocks joins lines into paragraph blocks (contract/openapi.yaml extractText): a line joins the block above it when both are horizontal, the
 // vertical gap is at most the line's height and their horizontal extents overlap. Blocks are in reading order,
 // top to bottom, then left to right.
 func blocks(ls []line) [][]line {
@@ -457,13 +456,12 @@ func blocks(ls []line) [][]line {
 	return out
 }
 
-// TextOptions are the options of extractText.
 type TextOptions struct {
 	Pages string
 	Words bool
 }
 
-// ExtractText reads the text of a file.
+// ExtractText is extractText (contract/openapi.yaml).
 func ExtractText(b []byte, password string, l Limits, o TextOptions) (r gen.TextResult) {
 	d, p := Open(b, password, l)
 	if p != "" {
@@ -575,7 +573,25 @@ func privateOrControl(s string) bool {
 	return false
 }
 
-// selectPages reads a selection such as 1-3,7; an empty selection is every page.
+// ValidPages says whether a page selection is in the form contract/openapi.yaml gives for TextRequest pages:
+// numbers from 1 and ranges a-b with a <= b, separated by commas.
+func ValidPages(sel string) bool {
+	for _, part := range strings.Split(sel, ",") {
+		a, b, isRange := strings.Cut(part, "-")
+		lo, err := strconv.Atoi(a)
+		if err != nil || lo < 1 || strings.ContainsAny(a, "+ ") {
+			return false
+		}
+		if isRange {
+			hi, err := strconv.Atoi(b)
+			if err != nil || hi < lo || strings.ContainsAny(b, "+ ") {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 func selectPages(sel string, count int) map[int]bool {
 	out := map[int]bool{}
 	if sel == "" {

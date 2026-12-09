@@ -11,7 +11,7 @@ import (
 	"github.com/ZhijieGears/pdf/gen"
 )
 
-// ReadStructure reads pages, metadata, outline, links, embedded files, form fields and encryption.
+// ReadStructure is readStructure (contract/openapi.yaml).
 func ReadStructure(b []byte, password string, l Limits, attachments bool) (r gen.StructureResult) {
 	d, p := Open(b, password, l)
 	if p != "" {
@@ -176,7 +176,6 @@ func (d *Doc) metadata() gen.Metadata {
 	return m
 }
 
-// pageNumber is the page a page reference points at, or 0.
 func (d *Doc) pageNumber(o types.Object) int {
 	ref, ok := o.(types.IndirectRef)
 	if !ok {
@@ -199,7 +198,7 @@ func (d *Doc) destPage(o types.Object) int {
 				return n
 			}
 			if i, ok := d.Int(v[0]); ok && i >= 0 && i < d.Pages {
-				return i + 1 // a remote-style page index, which some writers use for local go-tos
+				return i + 1 // a page index, the form of remote go-tos (ISO 32000-1 12.6.4.3) some writers use locally
 			}
 		}
 	case types.Dict:

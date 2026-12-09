@@ -14,7 +14,7 @@ import (
 // PDF library.
 type pdfw struct {
 	version string
-	objs    []string // object n is objs[n-1]; "" until set
+	objs    []string
 	crypt   *rc4crypt
 }
 
@@ -33,7 +33,7 @@ func (p *pdfw) add(body string) int {
 	return n
 }
 
-// stream adds a stream object with its Length; dict is the dictionary's entries without the brackets.
+// stream adds a stream object with its Length (ISO 32000-1 7.3.8).
 func (p *pdfw) stream(dict string, data []byte) int {
 	n := p.reserve()
 	p.setStream(n, dict, data)
@@ -70,7 +70,7 @@ func utf16Text(s string) string {
 	return "<" + b.String() + ">"
 }
 
-// bytes writes the file; trailer holds the trailer's entries besides Size.
+// bytes writes the file (ISO 32000-1 7.5); trailer holds the trailer's entries besides Size.
 func (p *pdfw) bytes(trailer string) []byte {
 	var b bytes.Buffer
 	fmt.Fprintf(&b, "%%PDF-%s\n%%\xe2\xe3\xcf\xd3\n", p.version)
@@ -88,16 +88,14 @@ func (p *pdfw) bytes(trailer string) []byte {
 	return b.Bytes()
 }
 
-// page is one page to write.
 type page struct {
-	media   string // MediaBox entries, default "0 0 612 792"
-	extra   string // more page dictionary entries (CropBox, Rotate, Annots)
-	res     string // Resources entries
+	media   string
+	extra   string
+	res     string
 	content string
 }
 
-// doc writes a catalog, a page tree and the pages; catalog holds more catalog entries. It returns the writer
-// so callers can add objects and the trailer.
+// doc writes a catalog, a page tree and the pages (ISO 32000-1 7.7.2, 7.7.3); catalog holds more catalog entries.
 func (p *pdfw) doc(catalog string, pages ...page) (root int, pageRefs []int) {
 	root = p.reserve()
 	tree := p.reserve()
@@ -130,14 +128,16 @@ type rc4crypt struct {
 	ID  []byte
 }
 
-var pad = []byte{0x28, 0xBF, 0x4E, 0x5E, 0x4E, 0x75, 0x8A, 0x41, 0x64, 0x00, 0x4E, 0x56, 0xFF, 0xFA, 0x01, 0x08,
-	0x2E, 0x2E, 0x00, 0xB6, 0xD0, 0x68, 0x3E, 0x80, 0x2F, 0x0C, 0xA9, 0xFE, 0x64, 0x53, 0x69, 0x7A}
+var pad = []byte{
+	0x28, 0xBF, 0x4E, 0x5E, 0x4E, 0x75, 0x8A, 0x41, 0x64, 0x00, 0x4E, 0x56, 0xFF, 0xFA, 0x01, 0x08,
+	0x2E, 0x2E, 0x00, 0xB6, 0xD0, 0x68, 0x3E, 0x80, 0x2F, 0x0C, 0xA9, 0xFE, 0x64, 0x53, 0x69, 0x7A,
+}
 
 func padded(pw string) []byte { return append([]byte(pw), pad...)[:32] }
 
 func newRC4(user, owner string, perms int32) *rc4crypt {
 	c := &rc4crypt{P: perms, ID: []byte("0123456789abcdef")}
-	// Algorithm 3: O from the owner password.
+	// ISO 32000-1 7.6.3.4 algorithm 3: O from the owner password.
 	h := md5.Sum(padded(owner))
 	ok := h[:]
 	for range 50 {
@@ -154,7 +154,7 @@ func newRC4(user, owner string, perms int32) *rc4crypt {
 		ci.XORKeyStream(o, o)
 	}
 	c.O = o
-	// Algorithm 2: the file key.
+	// ISO 32000-1 7.6.3.3 algorithm 2: the file key.
 	m := md5.New()
 	m.Write(padded(user))
 	m.Write(c.O)
@@ -166,7 +166,7 @@ func newRC4(user, owner string, perms int32) *rc4crypt {
 		key = s[:]
 	}
 	c.key = key[:16]
-	// Algorithm 5: U.
+	// ISO 32000-1 7.6.3.4 algorithm 5: U.
 	m = md5.New()
 	m.Write(pad)
 	m.Write(c.ID)
@@ -183,7 +183,7 @@ func newRC4(user, owner string, perms int32) *rc4crypt {
 	return c
 }
 
-// apply is algorithm 1: RC4 with the file key extended by the object number and generation 0.
+// apply is ISO 32000-1 7.6.2 algorithm 1: RC4 with the file key extended by the object number and generation 0.
 func (c *rc4crypt) apply(obj int, data []byte) []byte {
 	k := append(append([]byte(nil), c.key...), byte(obj), byte(obj>>8), byte(obj>>16), 0, 0)
 	s := md5.Sum(k)
@@ -193,7 +193,6 @@ func (c *rc4crypt) apply(obj int, data []byte) []byte {
 	return out
 }
 
-// str is an encrypted hexadecimal string in object obj.
 func (c *rc4crypt) str(obj int, s string) string {
 	return "<" + hex.EncodeToString(c.apply(obj, []byte(s))) + ">"
 }

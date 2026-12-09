@@ -34,13 +34,13 @@ func utf16BE(b []byte) string {
 	return string(utf16.Decode(u))
 }
 
-// glyph is one character code of a string shown with a font.
+// glyph is one character code of a shown string (ISO 32000-1 9.4.4): w0 and w1y per unit font size.
 type glyph struct {
 	text    string
 	mapped  bool
-	width   float64 // horizontal displacement in text space units per unit font size (w0 / 1000)
-	vadv    float64 // vertical displacement for vertical writing (w1y / 1000), 0 in horizontal writing
-	isSpace bool    // single-byte code 32, to which word spacing applies (ISO 32000-1 9.3.3)
+	width   float64
+	vadv    float64
+	isSpace bool // single-byte code 32, to which word spacing applies (ISO 32000-1 9.3.3)
 }
 
 // fontInfo is what text extraction needs of a font dictionary (ISO 32000-1 9.5 to 9.10).
@@ -52,20 +52,20 @@ type fontInfo struct {
 
 	composite bool
 	vertical  bool
-	codespace []codeRange // composite fonts: code lengths
+	codespace []codeRange
 	cidOf     func(code uint32, n int) (uint32, bool)
-	cidUni    bool // CIDs are Unicode (Uni*-UCS2/UTF16 CMaps) or Identity guessed
+	cidUni    bool
 
 	toUnicode *cmap
-	simple    [256]string // simple fonts: encoding result per code
+	simple    [256]string
 	simpleOK  [256]bool
-	widths    map[uint32]float64 // by code (simple) or CID (composite), in glyph space /1000
+	widths    map[uint32]float64
 	dw        float64
 	dw2y      float64
 	coreName  string
 	ascent    float64
 	descent   float64
-	fontMat   [6]float64 // Type 3
+	fontMat   [6]float64
 	type3     bool
 }
 
@@ -142,7 +142,7 @@ func (d *Doc) loadSimple(f *fontInfo, fd types.Dict) {
 			} else {
 				v /= 1000
 			}
-			f.widths[uint32(first+i)] = v
+			f.widths[uint32(first+i)] = v //nolint:gosec // a code wraps like the uint32 it is keyed by; codes past 255 are never looked up
 		}
 	} else if font.IsCoreFont(f.name) {
 		f.coreName = f.name
@@ -269,7 +269,7 @@ func (d *Doc) loadComposite(f *fontInfo, fd, desc types.Dict) {
 		if arr := d.Array(w[i+1]); arr != nil {
 			for k := range arr {
 				v, _ := d.Number(arr[k])
-				f.widths[uint32(c1+k)] = v / 1000
+				f.widths[uint32(c1+k)] = v / 1000 //nolint:gosec // a CID past 2^32 is never looked up
 			}
 			i += 2
 			continue
@@ -280,7 +280,7 @@ func (d *Doc) loadComposite(f *fontInfo, fd, desc types.Dict) {
 		}
 		v, _ := d.Number(w[i+2])
 		for c := c1; c <= c2; c++ {
-			f.widths[uint32(c)] = v / 1000
+			f.widths[uint32(c)] = v / 1000 //nolint:gosec // a CID past 2^32 is never looked up
 		}
 		i += 3
 	}
@@ -356,7 +356,7 @@ func (f *fontInfo) decode(b []byte) []glyph {
 		if !g.mapped {
 			switch {
 			case f.composite && f.cidUni:
-				if r := rune(code); utf8.ValidRune(r) && code != 0 {
+				if r := rune(code); utf8.ValidRune(r) && code != 0 { //nolint:gosec // codes are at most 4 bytes; ValidRune rejects the rest
 					g.text, g.mapped = string(r), true
 				}
 			case !f.composite && code < 256 && f.simpleOK[code]:

@@ -67,13 +67,13 @@ func Decode(b []byte, v any) error {
 	return d.Decode(v)
 }
 
-// Tolerance is the member of an expected object that gives a relative tolerance (a JSON number) for the object's
+// Tolerance (https://github.com/ZhijieGears/pdf/blob/main/README.md, the case files) is the member of an expected object that gives a relative tolerance (a JSON number) for the object's
 // other members: those that are numbers on both sides, as JSON numbers or as strings holding decimal numbers
 // (a contract writing numbers as text), are equal when |got - want| <= tolerance * |want|. Only the expectation
 // carries it; it applies to that object's own members, not to objects nested in them.
 const Tolerance = "tolerance"
 
-// Same tells whether got equals want: numbers by value, objects member by member, lists item by item; an object of
+// Same tells whether got equals want (https://github.com/ZhijieGears/pdf/blob/main/README.md, the case files): numbers by value, objects member by member, lists item by item; an object of
 // want with a Tolerance member compares its numbers within it.
 func Same(got, want any) bool {
 	a, b := got, want
@@ -127,7 +127,7 @@ func Same(got, want any) bool {
 	return reflect.DeepEqual(a, b)
 }
 
-// near tells whether got and want are numbers (JSON numbers, or strings holding decimal numbers, the same kind on
+// near (https://github.com/ZhijieGears/pdf/blob/main/README.md, the case files) tells whether got and want are numbers (JSON numbers, or strings holding decimal numbers, the same kind on
 // both sides) within the relative tolerance tol of want.
 func near(got, want any, tol json.Number) bool {
 	var g, w string
