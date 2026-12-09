@@ -371,7 +371,7 @@ func TestCasesOverHTTP(t *testing.T) {
 // note (launchpad docs/platform/performance.md section 2: one case per unit).
 var unitCase = map[string]struct{ file, note string }{
 	"noto-sans-sc": {"stamp.json", "a Chinese watermark in two lines on pages 1 and 2"},
-	"adobe-cmaps": {"extractText.json", "the predefined CMap GBK-EUC-H, no ToUnicode"},
+	"adobe-cmaps":  {"extractText.json", "the predefined CMap GBK-EUC-H, no ToUnicode"},
 }
 
 // In the lazy mode each unit loads on its first use, and several requests using it first at once are safe
