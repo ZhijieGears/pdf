@@ -50,7 +50,7 @@ type pdfiumPage struct {
 	text          string
 }
 
-// readWithPdfium gives the pages PDFium finds, or ok false when it cannot open the file.
+// readWithPdfium gives the pages PDFium (go-pdfium v1.21.6) finds, or ok false when it cannot open the file.
 func readWithPdfium(t *testing.T, p pdfium.Pdfium, file []byte, password string) ([]pdfiumPage, bool) {
 	t.Helper()
 	req := &requests.OpenDocument{File: &file}
@@ -116,7 +116,6 @@ func fileOf(t *testing.T, in any) ([]byte, string) {
 	return b, pw
 }
 
-// pdfiumDiffers are the cases where PDFium answers differently, and why.
 var pdfiumDiffers = map[string]string{
 	// Seen with go-pdfium v1.21.6: where nothing maps a glyph to Unicode PDFium guesses a character (one "!" for
 	// the two CIDs; the base encoding's C for the glyph name g123), where the contract gives U+FFFD and counts the
@@ -142,7 +141,7 @@ func TestPdfiumReadsTheTextCases(t *testing.T) {
 		tp, _ := c["pages"].([]any)
 		for _, pg := range tp {
 			pm, _ := pg.(map[string]any)
-			n, _ := pm["page"].(json.Number).Int64()
+			n, _ := number(pm["page"])
 			lines, _ := pm["lines"].([]any)
 			var text strings.Builder
 			for _, l := range lines {
@@ -150,8 +149,8 @@ func TestPdfiumReadsTheTextCases(t *testing.T) {
 				s, _ := lm["text"].(string)
 				text.WriteString(s)
 			}
-			if got := squeeze(pages[n-1].text); got != squeeze(text.String()) {
-				t.Errorf("%s page %d: PDFium reads %q, the case expects %q", note, n, got, squeeze(text.String()))
+			if got := squeeze(pages[int(n)-1].text); got != squeeze(text.String()) {
+				t.Errorf("%s page %.0f: PDFium reads %q, the case expects %q", note, n, got, squeeze(text.String()))
 			}
 		}
 		compared++
@@ -159,7 +158,7 @@ func TestPdfiumReadsTheTextCases(t *testing.T) {
 	t.Logf("PDFium agrees on %d text cases", compared)
 }
 
-// TestPdfiumReadsWhatTheGearWrites runs the writing operations' cases on the Gear and opens every file it writes
+// TestPdfiumReadsWhatTheGearWrites (launchpad docs/platform/gears.md section 2.4) runs the writing operations' cases on the Gear and opens every file it writes
 // with PDFium: the page count, each page's size as displayed and its text must be what the case describes.
 func TestPdfiumReadsWhatTheGearWrites(t *testing.T) {
 	p := pdfiumInstance(t)
@@ -220,8 +219,8 @@ func TestPdfiumReadsWhatTheGearWrites(t *testing.T) {
 				}
 				for k, pg := range wp {
 					pm, _ := pg.(map[string]any)
-					w, _ := pm["width"].(json.Number).Float64()
-					hgt, _ := pm["height"].(json.Number).Float64()
+					w, _ := number(pm["width"])
+					hgt, _ := number(pm["height"])
 					text, _ := pm["text"].(string)
 					if abs(pages[k].width-w) > 0.01 || abs(pages[k].height-hgt) > 0.01 || squeeze(pages[k].text) != squeeze(text) {
 						t.Errorf("%s %s page %d: PDFium %.2f x %.2f %q, the case %.2f x %.2f %q", op, note, k+1, pages[k].width, pages[k].height, squeeze(pages[k].text), w, hgt, squeeze(text))
@@ -241,7 +240,7 @@ func abs(f float64) float64 {
 	return f
 }
 
-// TestPdfiumReadsTheStructureCases compares the page count and the displayed page sizes of the readStructure
+// TestPdfiumReadsTheStructureCases (launchpad docs/platform/gears.md section 2.4) compares the page count and the displayed page sizes of the readStructure
 // cases with PDFium's.
 func TestPdfiumReadsTheStructureCases(t *testing.T) {
 	p := pdfiumInstance(t)
@@ -260,8 +259,8 @@ func TestPdfiumReadsTheStructureCases(t *testing.T) {
 		}
 		for i, pg := range want {
 			pm, _ := pg.(map[string]any)
-			w, _ := pm["width"].(json.Number).Float64()
-			h, _ := pm["height"].(json.Number).Float64()
+			w, _ := number(pm["width"])
+			h, _ := number(pm["height"])
 			if abs(pages[i].width-w) > 0.01 || abs(pages[i].height-h) > 0.01 {
 				t.Errorf("%s page %d: PDFium %.2f x %.2f, the case %.2f x %.2f", note, i+1, pages[i].width, pages[i].height, w, h)
 			}
@@ -271,7 +270,7 @@ func TestPdfiumReadsTheStructureCases(t *testing.T) {
 	t.Logf("PDFium agrees on %d structure cases", compared)
 }
 
-// TestPdfiumFindsTheImages compares the boxes of the images painted directly on the page (PDFium lists images
+// TestPdfiumFindsTheImages (go-pdfium v1.21.6 FPDFPageObj_GetBounds) compares the boxes of the images painted directly on the page (PDFium lists images
 // inside form XObjects under the form object, so those are left out) with the extractImages cases.
 func TestPdfiumFindsTheImages(t *testing.T) {
 	p := pdfiumInstance(t)
@@ -318,7 +317,7 @@ func TestPdfiumFindsTheImages(t *testing.T) {
 				continue
 			}
 			bx, _ := m["box"].(map[string]any)
-			f := func(k string) float64 { v, _ := bx[k].(json.Number).Float64(); return v }
+			f := func(k string) float64 { v, _ := number(bx[k]); return v }
 			want = append(want, fmt.Sprintf("%.1f %.1f %.1f %.1f", f("x0"), f("y0"), f("x1"), f("y1")))
 		}
 		if strings.Join(got, "; ") != strings.Join(want, "; ") {
@@ -326,4 +325,12 @@ func TestPdfiumFindsTheImages(t *testing.T) {
 		}
 		_, _ = p.FPDF_CloseDocument(&requests.FPDF_CloseDocument{Document: doc.Document})
 	}
+}
+
+func number(v any) (float64, error) {
+	n, ok := v.(json.Number)
+	if !ok {
+		return 0, fmt.Errorf("not a number: %v", v)
+	}
+	return n.Float64()
 }

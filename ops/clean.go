@@ -21,10 +21,13 @@ const (
 	KindThumbnails   = "thumbnails"
 )
 
-// externalActions are the action types that reach outside the document or send data out (ISO 32000-1 12.6.4).
-var externalActions = map[string]bool{
-	"Launch": true, "URI": true, "GoToR": true, "GoToE": true, "SubmitForm": true, "ImportData": true,
-	"RichMediaExecute": true, "Movie": true, "Sound": true, "Rendition": true,
+// externalAction says whether an action type is one that reaches outside the document or send data out (ISO 32000-1 12.6.4).
+func externalAction(s string) bool {
+	switch s {
+	case "Launch", "URI", "GoToR", "GoToE", "SubmitForm", "ImportData", "RichMediaExecute", "Movie", "Sound", "Rendition":
+		return true
+	}
+	return false
 }
 
 type cleaner struct {
@@ -105,7 +108,7 @@ func (c *cleaner) actionKind(o types.Object) string {
 	switch {
 	case s == "JavaScript" && c.kinds[KindScripts]:
 		return KindScripts
-	case externalActions[s] && c.kinds[KindActions]:
+	case externalAction(s) && c.kinds[KindActions]:
 		return KindActions
 	}
 	for _, n := range nextActions(c.d, a) {

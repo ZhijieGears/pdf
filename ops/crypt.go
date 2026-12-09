@@ -19,15 +19,18 @@ type EncryptOptions struct {
 
 // permissionBits are the bits of table 22 (ISO 32000-1 7.6.3.2) a permission grants; pdfcpu v0.16.4's
 // PermissionsNone (0xF0C3) holds the bits that are always set.
-var permissionBits = map[string]model.PermissionFlags{
-	"print":         model.PermissionPrintRev2,
-	"modify":        model.PermissionModify,
-	"copy":          model.PermissionExtract,
-	"annotate":      model.PermissionModAnnFillForm,
-	"fill_forms":    model.PermissionFillRev3,
-	"accessibility": model.PermissionExtractRev3,
-	"assemble":      model.PermissionAssembleRev3,
-	"print_high":    model.PermissionPrintRev3,
+var permissionBits = [...]struct {
+	name string
+	bit  model.PermissionFlags
+}{
+	{"print", model.PermissionPrintRev2},
+	{"modify", model.PermissionModify},
+	{"copy", model.PermissionExtract},
+	{"annotate", model.PermissionModAnnFillForm},
+	{"fill_forms", model.PermissionFillRev3},
+	{"accessibility", model.PermissionExtractRev3},
+	{"assemble", model.PermissionAssembleRev3},
+	{"print_high", model.PermissionPrintRev3},
 }
 
 // Encrypt is encrypt (contract/openapi.yaml).
@@ -49,9 +52,9 @@ func Encrypt(b []byte, password string, l Limits, o EncryptOptions) gen.FileResu
 		d.Ctx.EncryptKeyLength = 128
 	}
 	d.Ctx.Permissions = model.PermissionsNone
-	for name, bit := range permissionBits {
-		if !o.Deny[name] {
-			d.Ctx.Permissions |= bit
+	for _, p := range permissionBits {
+		if !o.Deny[p.name] {
+			d.Ctx.Permissions |= p.bit
 		}
 	}
 	out, p := d.Write()

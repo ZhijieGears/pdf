@@ -10,8 +10,16 @@ import (
 	"github.com/ZhijieGears/pdf/gen"
 )
 
-// imageFormats maps pdfcpu v0.16.4's file types (model/image.go FileType) to the contract's formats.
-var imageFormats = map[string]string{"jpg": "jpeg", "jpx": "jpx", "png": "png", "tif": "tiff"}
+// imageFormat maps pdfcpu v0.16.4's file types (model/image.go FileType) to the contract's formats.
+func imageFormat(fileType string) string {
+	switch fileType {
+	case "jpg":
+		return "jpeg"
+	case "tif":
+		return "tiff"
+	}
+	return fileType
+}
 
 // formatOf is the format pdfcpu v0.16.4 gives an image (extract.go ExtractImage): stored as it is for DCTDecode
 // and JPXDecode, else PNG, or TIFF for CMYK.
@@ -80,7 +88,7 @@ func ExtractImages(b []byte, password string, l Limits, sel string, content bool
 			if cs != "" {
 				out.ColorSpace = gen.NewOptString(cs)
 			}
-			out.Format = imageFormats[img.FileType]
+			out.Format = imageFormat(img.FileType)
 			if !content {
 				out.Format = formatOf(img.Filter, cs)
 			}
