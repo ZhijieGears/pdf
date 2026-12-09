@@ -1,15 +1,29 @@
 # pdf
 
-- 契约：[`contract/openapi.yaml`](contract/openapi.yaml)；清单：[`gear.yaml`](gear.yaml)。改了契约后跑 `go generate ./gen/...`，再 `go mod tidy`：骨架没有操作，`gen/` 不引用 `github.com/go-faster/errors` 与 `github.com/go-faster/jx`，它们在 `go.mod` 里是 `// indirect`；第一个操作生成后 `gen/` 直接引用它们，`go mod tidy` 把它们改成直接依赖，不提交这一步 gearcheck 的整洁检查就失败。
-- 各语言的实现都要通过的用例：`tests/cases/<操作>.json`，一个操作一个文件（`operation`、`cases`）。每个用例是一批里的一项：`params` 是整批共用的参数，`gear_test.go` 的 `batch` 写明哪几个字段组成请求里的一项（`a_text:a` 把用例的 `a_text` 放进那一项的 `a`，用例里没有的字段不放进那一项；只写一个不带 `:` 的字段时，那一项就是这个字段的值本身），其余字段是这一项的结果；`batch` 的字段为空时，用例的 `request` 是整个请求，其余字段是整个响应。`note` 是用例的说明，不参与比较。用例里的数读成 `json.Number`，保留原文（`1.10` 不变成 `1.1`）原样发出；结果与用例按数值精确比、不按写法（`1.1` 等于 `1.10`，超出 float64 精度的整数也分得开）；结果只能近似时（浮点计算、迭代求解），期望的对象里写 `tolerance`（相对容差，一个数），这个对象自己那一层两边都是数的字段（JSON 数，或两边都是写成数的字符串）在 |实际−期望| ≤ 容差×|期望| 时算相等，嵌套的对象照样精确比，结果里出现 `tolerance` 算不等——读与比只在 `internal/casejson`，`gear_test.go` 与 `bench/` 都用它。同一组 `params` 的用例合成一批发出，超过契约里那个字段的 `maxItems` 时分成几批。
-- Go：`github.com/ZhijieGears/pdf`；`pdf.New(数据目录, 配置)` 实现生成的 `gen.Handler`，`Open`、`Handler`、`Manifest` 与 `New` 的签名每个 Gear 都一样（没有数据的也收数据目录、不用它；gearcheck 核对），launchpad 在进程内直接调，远程调用用 `gen.Client`，签名相同。操作的错误响应引用契约里的 `#/components/responses/Problem`，`Gear.NewError` 用 `gearkit.ProblemFor` 填它。
-- 单独运行：`gear-pdf serve --socket PATH` 或 `--port N`，有数据时加 `--data DIR`，有模型时加 `--models DIR`，配置用 `--config FILE`；`/healthz`、`/manifest` 与 `Gear-Timeout` 头来自 [gearkit](https://github.com/ZhijieGears/gearkit)。
-- 每个期望值写明出处（launchpad `docs/platform/gears.md` 2.4 节）：每个用例的 `source` 是外部出处的网址（`https://…`：法规或官方的例题、官方计算器的输出、标准的测试向量），或 `reference`（`tests/make/` 的参照实现算出、或 `tests/sources/` 下存的参照输出，两者至少有一个）；实现回显的字段（例如所用规则的版本）列在文件的 `echo` 里，不参与比较；结果里嵌套的字段写成路径（`symbols.position`，经过列表时对每一项）。`TestCaseSources` 查每个用例都写了。
-- 要靠构建标签才编进来的部分（默认不该编进来的：要专利许可的编解码，例如 image 的 `heic`；要 C 库的）：标签写进 `gear.yaml` 的 `build_tags`。用例里写 `without: {<标签>: {<字段>: <没编进它时的期望值>, …}}`，值为 `null` 的字段那时不出现；带这个标签编译的测试文件里写 `func init() { casejson.Built["<标签>"] = true }`。`gear_test.go` 与 `bench/cases` 读用例时按这次编进了哪些换上对应的期望值。gearcheck 核对代码里用到的标签（`//go:build` 与 `casejson.Built` 的键）正是 `build_tags` 声明的，并对每个标签多跑一轮 lint 与测试（devkit 的 README），Gear 自己不写再跑一遍测试的代码；标签要 C 库时，`ci.yml` 给 `go-gear.yml` 加 `apt-packages: <Ubuntu 包名>`。
-- `tests/make/`：程序生成的用例的生成器与参照实现，一个 Go 的 `main` 包：`go run ./tests/make <目录>` 把它生成的文件按在 `tests/` 下的相对路径（`cases/<操作>.json`、`sources/…`）写进那个目录；`TestGeneratedCasesAreCurrent` 重新生成、逐字节比提交的文件，CI 里随测试一起跑；它不能导入被测的实现（模块里只许 `internal/casejson`），否则写进去的是实现回显。改了生成器后跑 `go run ./tests/make tests` 再提交。没有 `tests/make/` 时这项不跑。
-- 加载单位（数据包、原始文件、模型与从代码或数据建出来的东西）在 `New` 里登记进 `gearkit.Units`，默认启动时加载，配置的 `lazy` 改成第一次用到时（只由项目选）。测试在启动时加载的方式下跑全部用例；懒加载只验证两件事（launchpad `docs/platform/performance.md` 第 2 节）：`gear_test.go` 的 `unitCase` 给每个单位指定一条用到它的用例（文件与 `note`），`TestLazyUnitsLoadOnFirstUse` 在全懒的 Gear 上跑它，再让 8 个请求同时第一次用到它；CI 带 `-race`（`ci.yml` 的 `race: true`）。数据包与原始文件的构建程序在 `data/`：`go run ./data/build`（用法见 gearkit 的 README）。
-- 测试用发布了的数据包，不在每次运行时重建数据或重新生成表：要从代码或来源建出来的，缓存在临时目录之外、以输入的哈希为键；生成的文件是不是最新的，只在 `TestGeneratedCasesAreCurrent` 里比一次（calendar 的整套测试由此从 28.9 s 降到 1.8 s）。
-- 比较分配次数的测试在 `-race` 下数不准（竞态检测时 `sync.Pool` 随机丢掉放回的对象）：这项比较放进一对文件，`//go:build !race` 的那份比，`//go:build race` 的那份只跳过这一项，其余照常跑。
+- 契约：[`contract/openapi.yaml`](contract/openapi.yaml)（文字抽取的结果用 gearkit 的文档结构片段 `contract/docstruct.yaml`）；清单：[`gear.yaml`](gear.yaml)。改了契约后跑 `go generate ./gen/...`，再 `go mod tidy`。
+- PDF 的读写、解密与对象模型用 [pdfcpu](https://github.com/pdfcpu/pdfcpu) v0.16.4（Apache-2.0）；文字与图片位置的内容流解释器、字体映射、结构读取、消毒与清除隐藏信息是自己写的，建在它的对象模型上。每次读写都传 Gear 自己的配置（`ops.Config`：不碰配置目录、宽松校验、限额），写出时保留文档原有的信息字典（pdfcpu 默认每次写都改 Producer 与日期），没有信息字典时写一个空的，所以输出里没有写出的时间。字形名到 Unicode 用 Adobe Glyph List（`ops/glyphlist.txt`，BSD-3-Clause，按名字排好序、嵌进程序、二分查找，启动时不建表）。
+- 各语言的实现都要通过的用例：`tests/cases/<操作>.json`，由 `tests/make`（Go 程序，`go run ./tests/make tests`）生成，测试重新生成并逐字节核对：每个 PDF 都在生成器里一个对象一个对象写出来（`tests/make/pdfw.go`，含 RC4 128 的加密），期望值照写进去的内容与契约的规则手算（Helvetica 的宽度取 Adobe 的 AFM），不来自任何 PDF 库，所以每个用例的 `source` 是 `reference`。每个用例是一批里的一项：`params` 是整批共用的参数，`gear_test.go` 的 `batch` 写明哪几个字段组成请求里的一项，`note` 说明这个用例测什么；`batch` 的字段为空时，用例的 `request` 是整个请求。框的数值带 `tolerance`（相对 1e-5：坐标按 0.001 pt 舍入，落在舍入边界上的值算法次序不同时可能舍向另一边）。
+- 写出文件的操作（页面操作、加密、解密、盖章、消毒、清除隐藏信息），用例里每个输出的文件写成它装的东西：每页显示的宽、高、旋转与文字（`extractText` 的各行用换行接起来），有图片的页加上图片的框，再加上不空的书签、链接、附件、表单域、元数据与加密信息（`gear_test.go` 的 `describe`，用本 Gear 的读取操作读回）；加密的输出用参数里的口令打开。图片抽取给的 PNG 按解出的像素比（`png_rgba`），因为 PNG 的字节随编码器变。
+- 和别的实现的差分核对：PDFium（[go-pdfium](https://github.com/klippa-app/go-pdfium) v1.21.6 内嵌的 WASM 构建，在 wazero 里跑）读文字用例的输入（文字去掉空白后逐页比）、结构用例的页数与显示的页面大小、直接画在页上的图片的框，并打开每个写出的文件比页数、大小与文字（`bench/compare/pdfium_test.go`，CI 里随 `bench/` 的测试跑）。它答得不同的只有两例：没有任何映射的字形，PDFium 猜一个字符，契约给 U+FFFD 并计为未映射。
+- 安全输入：页数、文件大小与每个流解码后的大小有限额（`file_bytes`、`decoded_bytes`、`pages`，由 gear.yaml 的 `config` 的 `limits` 改）；内容流的运算次数、表单 XObject 的嵌套与循环、CMap 的条目数都有上限；读不了的文件报成文件的问题，不是请求的错误。
+- 加密的文件：改动它的操作（页面操作、加密、解密、盖章、消毒、清除隐藏信息）要所有者口令，或者文件的权限允许改动（table 22 的第 4 位，修订 3 起的第 11 位），否则问题是 `permissions`；读取的操作只要能打开。
+- Go：`github.com/ZhijieGears/pdf`；`pdf.New(数据目录, 配置)` 实现生成的 `gen.Handler`，launchpad 在进程内直接调，远程调用用 `gen.Client`，签名相同。操作的错误响应引用契约里的 `#/components/responses/Problem`，`Gear.NewError` 用 `gearkit.ProblemFor` 填它。
+- 单独运行：`gear-pdf serve --socket PATH` 或 `--port N`，配置用 `--config FILE`；`/healthz`、`/manifest` 与 `Gear-Timeout` 头来自 [gearkit](https://github.com/ZhijieGears/gearkit)。
+- 没有加载单位：每个操作只用请求里的文件。pdfcpu 与它的依赖在初始化时分配约 400 KiB（核心字体的度量、SASLprep 表等），逐个写在 `init-allocations.txt`。
+
+## 操作
+
+| 操作 | 路径 | 做什么 |
+| --- | --- | --- |
+| `readStructure` | `/structure` | 页面框、旋转与页码标签，元数据，书签，链接，附件（可带内容），表单域，加密方式与权限位 |
+| `extractText` | `/text` | 文字与坐标（文档结构、行、可选的词），每个字体怎样映射到 Unicode，每页的文本层信号（`text`、`none`、`invisible`、`garbled`） |
+| `extractImages` | `/images` | 画在页上的图片与它们的框，JPEG 与 JPEG 2000 原样，别的成 PNG 或 TIFF |
+| `editPages` | `/pages` | 按页的清单写出一个或几个文档：合并、拆分、旋转、裁剪、插空白页、删页、重排 |
+| `stamp` | `/stamp` | 文字与图片的印记，页眉页脚的页码，骑缝章 |
+| `encrypt` | `/encrypt` | AES-256 或 AES-128 加密，带用户口令、所有者口令与权限 |
+| `decrypt` | `/decrypt` | 解除加密 |
+| `sanitize` | `/sanitize` | 去掉脚本、外部动作与内嵌文件，按类计数 |
+| `removeHidden` | `/remove-hidden` | 去掉元数据、隐藏图层、不可见文字（要求时）、批注与缩略图，按类计数 |
 
 功能目录分给这个 Gear 的功能：
 
@@ -37,14 +51,13 @@
 
 ## 候选与选择
 
-用 devkit 的 `gearbench` 量（用法与 `bench/` 的约定见 devkit 的 README），原始输出在 `bench/results/`；报“可以测了”之前跑 `gearbench -check <部分名>…`。`bench/` 的分工：
+这一轮的八个部分都选了 Go 的实现：页面操作、盖章与加密解密直接用 pdfcpu，文字抽取、结构读取、图片抽取、消毒与清除隐藏信息是建在 pdfcpu 对象模型上的自己的实现。每个部分通过适配的候选只有一个（别的候选要另起 Python、Node、JVM 服务，或经 WASM、cgo 带进来，或许可不能用，或缺契约要的结果），所以没有计时（适配已定，不测）；PDFium 是差分参照。每个候选没选的理由与五类找到的候选见 [`candidates.yaml`](candidates.yaml)。
 
-- `bench/cases`：每个部分的用例，`Sources[<部分名>] = cases.Source{…}`：`File` 是 `tests/cases/` 下的文件，`Select` 从中挑；要靠程序生成的（太大不便提交，或由参数造出来）写 `Generate`，接在选出的之后，只用生成的时不写 `File`。
-- `bench/adapt/<候选>`：每个候选怎样调，`Prepare(用例) 输入` 与 `Run(输入) 结果`。把用例变成候选要的输入（编码、组请求、建对象）都放在 `Prepare` 里：每个用例只做一次、在计时之外，计时的只有 `Run`；不要在 `Run` 里再按用例内容找缓存。
-- `bench/compare/parts.go`：每个部分的 `Part`，列出候选（`Name`、`Footprint`、它的 `Prepare` 与 `Run`；没通过适配、不计时的候选不写 `Footprint`，只跑正确性测试，`bench/list` 照样列出它、程序名留空）；结果不能按 JSON 原样比的（像素、有损编码）写 `Check`，代替原样比较。
-- `bench/footprint/<程序>/main.go`：只有一行 `measure.Run(<部分名>, <候选>.Prepare, <候选>.Run)`，`baseline` 是 `measure.Run("", nil, nil)`；经 cgo 在 C 的堆上分配的候选用 `cheap.RunC`（`bench/footprint/measure/cheap`，把 glibc `mallinfo2` 量到的 C 堆的增长加进读数，只有它要 C 编译器；没有这种候选的 Gear 删掉 `cheap/`，别的不用改）。`measure` 带着每个程序共有的部分（Gear 的 `gen`、读用例），所以 `baseline` 不会比候选重；测试守着每个程序都从 `measure` 起。
-- `bench/load`：量加载（`gearbench -load`）：装上已发布的数据包，项目提供的表（`gear.yaml` 的 `provided`）从 `tests/data/<表>.csv` 的样例行建出来。
-- 别的语言按原生方式量的候选列在 `bench/native.yaml`。
+自己的实现跟随的上游：ISO 32000-1:2008 与 ISO 32000-2:2020，Adobe Glyph List 2.0 与它的规范，CMap 规范（Adobe Technical Note #5014）；每季度看一次 pdfcpu 的新版本（修了读写的缺陷或安全问题就升）、AGL 有没有改动，并用 PDFium 的新版本（go-pdfium 升级时）重新跑差分核对。
+
+还没有做的功能记在本仓库的 issue 里。
+
+用 devkit 的 `gearbench` 量（用法与 `bench/` 的约定见 devkit 的 README），原始输出在 `bench/results/`。这一轮没有要计时的部分，只量加载（`gearbench -load`）。
 
 ## 版本
 

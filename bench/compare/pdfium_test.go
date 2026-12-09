@@ -122,7 +122,7 @@ var pdfiumDiffers = map[string]string{
 	// the two CIDs; the base encoding's C for the glyph name g123), where the contract gives U+FFFD and counts the
 	// glyph unmapped.
 	"CID font with Identity-H, no ToUnicode and a non-Unicode ordering: garbled": "PDFium guesses unmapped glyphs",
-	"Differences: AGL name, uniXXXX, unknown name; on a page rotated 90 degrees":  "PDFium guesses unmapped glyphs",
+	"Differences: AGL name, uniXXXX, unknown name; on a page rotated 90 degrees": "PDFium guesses unmapped glyphs",
 }
 
 func TestPdfiumReadsTheTextCases(t *testing.T) {
