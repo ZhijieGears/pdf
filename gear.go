@@ -166,6 +166,17 @@ func (g *Gear) Decrypt(_ context.Context, req *gen.FilesRequest) (*gen.DecryptOK
 	return &gen.DecryptOK{Results: out}, nil
 }
 
+func (g *Gear) ExtractImages(_ context.Context, req *gen.ImagesRequest) (*gen.ExtractImagesOK, error) {
+	if req.Pages.Set && !ops.ValidPages(req.Pages.Value) {
+		return nil, &ops.RequestError{Detail: "pages: not a page selection such as 1-3,7"}
+	}
+	out := make([]gen.ImagesResult, len(req.Files))
+	for i, f := range req.Files {
+		out[i] = ops.ExtractImages(f.File, f.Password.Or(""), g.limits, req.Pages.Or(""), req.Content.Or(true))
+	}
+	return &gen.ExtractImagesOK{Results: out}, nil
+}
+
 func (g *Gear) NewError(ctx context.Context, err error) *gen.ProblemStatusCode {
 	var p gearkit.Problem
 	if re := (*ops.RequestError)(nil); errors.As(err, &re) {

@@ -1,0 +1,162 @@
+{
+ "operation": "extractImages",
+ "cases": [
+  {
+   "images": [
+    {
+     "bits": 8,
+     "box": {
+      "tolerance": 0.00001,
+      "x0": 50,
+      "x1": 250,
+      "y0": 92,
+      "y1": 192
+     },
+     "color_space": "DeviceRGB",
+     "content": "/9j/2wCEAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRQBAwQEBQQFCQUFCRQNCw0UFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFP/AABEIAAIABAMBIgACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+gEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoLEQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/AOb+H3hfRv8AhF7b/iUWH/gMnoPauj/4RfRv+gRYf+Ayf4Vn/D7/AJFe2/z2FdJX7liq1T28/ee76n32Q1639lYb338Eer7H/9k=",
+     "format": "jpeg",
+     "height": 2,
+     "name": "Im1",
+     "object": 1,
+     "page": 1,
+     "width": 4
+    },
+    {
+     "bits": 8,
+     "box": {
+      "tolerance": 0.00001,
+      "x0": 300,
+      "x1": 330,
+      "y0": 482,
+      "y1": 492
+     },
+     "color_space": "DeviceGray",
+     "content": {
+      "png_rgba": [
+       0,
+       0,
+       0,
+       255,
+       128,
+       128,
+       128,
+       255,
+       255,
+       255,
+       255,
+       255
+      ]
+     },
+     "format": "png",
+     "height": 1,
+     "name": "G",
+     "object": 2,
+     "page": 1,
+     "width": 3
+    },
+    {
+     "bits": 8,
+     "box": {
+      "tolerance": 0.00001,
+      "x0": 400,
+      "x1": 410,
+      "y0": 682,
+      "y1": 692
+     },
+     "color_space": "DeviceRGB",
+     "content": "/9j/2wCEAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRQBAwQEBQQFCQUFCRQNCw0UFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFP/AABEIAAIABAMBIgACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+gEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoLEQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/AOb+H3hfRv8AhF7b/iUWH/gMnoPauj/4RfRv+gRYf+Ayf4Vn/D7/AJFe2/z2FdJX7liq1T28/ee76n32Q1639lYb338Eer7H/9k=",
+     "format": "jpeg",
+     "height": 2,
+     "name": "Inner",
+     "object": 1,
+     "page": 1,
+     "width": 4
+    }
+   ],
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvWE9iamVjdCAvU3VidHlwZSAvSW1hZ2UgL1dpZHRoIDQgL0hlaWdodCAyIC9Db2xvclNwYWNlIC9EZXZpY2VSR0IgL0JpdHNQZXJDb21wb25lbnQgOCAvRmlsdGVyIC9EQ1REZWNvZGUgL0xlbmd0aCA2NjIgPj4Kc3RyZWFtCv/Y/9sAhAADAgIDAgIDAwMDBAMDBAUIBQUEBAUKBwcGCAwKDAwLCgsLDQ4SEA0OEQ4LCxAWEBETFBUVFQwPFxgWFBgSFBUUAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAACAAQDASIAAhEBAxEB/8QBogAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoLEAACAQMDAgQDBQUEBAAAAX0BAgMABBEFEiExQQYTUWEHInEUMoGRoQgjQrHBFVLR8CQzYnKCCQoWFxgZGiUmJygpKjQ1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4eLj5OXm5+jp6vHy8/T19vf4+foBAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKCxEAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDm/h94X0b/AIRe2/4lFh/4DJ6D2ro/+EX0b/oEWH/gMn+FZ/w+/wCRXtv89hXSV+5YqtU9vP3nu+p99kNet/ZWG99/BHq+x//ZCmVuZHN0cmVhbQplbmRvYmoKMiAwIG9iago8PCAvVHlwZSAvWE9iamVjdCAvU3VidHlwZSAvSW1hZ2UgL1dpZHRoIDMgL0hlaWdodCAxIC9Db2xvclNwYWNlIC9EZXZpY2VHcmF5IC9CaXRzUGVyQ29tcG9uZW50IDggL0ZpbHRlciAvRmxhdGVEZWNvZGUgL0xlbmd0aCAxNiA+PgpzdHJlYW0KeJwAAwD8/wCA/wMAAgIBgAplbmRzdHJlYW0KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1hPYmplY3QgL1N1YnR5cGUgL0Zvcm0gL0JCb3ggWzAgMCAxIDFdIC9NYXRyaXggWzEwIDAgMCAxMCAwIDBdIC9SZXNvdXJjZXMgPDwgL1hPYmplY3QgPDwgL0lubmVyIDEgMCBSID4+ID4+IC9MZW5ndGggOSA+PgpzdHJlYW0KL0lubmVyIERvCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgNSAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbNiAwIFJdIC9Db3VudCAxID4+CmVuZG9iago2IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgNSAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvWE9iamVjdCA8PCAvSW0xIDEgMCBSIC9HIDIgMCBSIC9GMSAzIDAgUiA+PiA+PiAvQ29udGVudHMgNyAwIFIgID4+CmVuZG9iago3IDAgb2JqCjw8ICAvTGVuZ3RoIDk0ID4+CnN0cmVhbQpxIDIwMCAwIDAgMTAwIDUwIDYwMCBjbSAvSW0xIERvIFEgcSAzMCAwIDAgMTAgMzAwIDMwMCBjbSAvRyBEbyBRIHEgMSAwIDAgMSA0MDAgMTAwIGNtIC9GMSBEbyBRCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDgKMDAwMDAwMDAwMCA2NTUzNSBmDQowMDAwMDAwMDE1IDAwMDAwIG4NCjAwMDAwMDA4NDAgMDAwMDAgbg0KMDAwMDAwMTAyMSAwMDAwMCBuDQowMDAwMDAxMTk0IDAwMDAwIG4NCjAwMDAwMDEyNDQgMDAwMDAgbg0KMDAwMDAwMTMwMSAwMDAwMCBuDQowMDAwMDAxNDUxIDAwMDAwIG4NCnRyYWlsZXIKPDwgL1NpemUgOCAvUm9vdCA0IDAgUiA+PgpzdGFydHhyZWYKMTU5NgolJUVPRgo="
+   },
+   "note": "a JPEG as stored, painted on the page",
+   "params": {
+    "pages": "1"
+   },
+   "source": "reference"
+  },
+  {
+   "images": [
+    {
+     "bits": 8,
+     "box": {
+      "tolerance": 0.00001,
+      "x0": 50,
+      "x1": 250,
+      "y0": 92,
+      "y1": 192
+     },
+     "color_space": "DeviceRGB",
+     "format": "jpeg",
+     "height": 2,
+     "name": "Im1",
+     "object": 1,
+     "page": 1,
+     "width": 4
+    },
+    {
+     "bits": 8,
+     "box": {
+      "tolerance": 0.00001,
+      "x0": 300,
+      "x1": 330,
+      "y0": 482,
+      "y1": 492
+     },
+     "color_space": "DeviceGray",
+     "format": "png",
+     "height": 1,
+     "name": "G",
+     "object": 2,
+     "page": 1,
+     "width": 3
+    },
+    {
+     "bits": 8,
+     "box": {
+      "tolerance": 0.00001,
+      "x0": 400,
+      "x1": 410,
+      "y0": 682,
+      "y1": 692
+     },
+     "color_space": "DeviceRGB",
+     "format": "jpeg",
+     "height": 2,
+     "name": "Inner",
+     "object": 1,
+     "page": 1,
+     "width": 4
+    }
+   ],
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvWE9iamVjdCAvU3VidHlwZSAvSW1hZ2UgL1dpZHRoIDQgL0hlaWdodCAyIC9Db2xvclNwYWNlIC9EZXZpY2VSR0IgL0JpdHNQZXJDb21wb25lbnQgOCAvRmlsdGVyIC9EQ1REZWNvZGUgL0xlbmd0aCA2NjIgPj4Kc3RyZWFtCv/Y/9sAhAADAgIDAgIDAwMDBAMDBAUIBQUEBAUKBwcGCAwKDAwLCgsLDQ4SEA0OEQ4LCxAWEBETFBUVFQwPFxgWFBgSFBUUAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAACAAQDASIAAhEBAxEB/8QBogAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoLEAACAQMDAgQDBQUEBAAAAX0BAgMABBEFEiExQQYTUWEHInEUMoGRoQgjQrHBFVLR8CQzYnKCCQoWFxgZGiUmJygpKjQ1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4eLj5OXm5+jp6vHy8/T19vf4+foBAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKCxEAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDm/h94X0b/AIRe2/4lFh/4DJ6D2ro/+EX0b/oEWH/gMn+FZ/w+/wCRXtv89hXSV+5YqtU9vP3nu+p99kNet/ZWG99/BHq+x//ZCmVuZHN0cmVhbQplbmRvYmoKMiAwIG9iago8PCAvVHlwZSAvWE9iamVjdCAvU3VidHlwZSAvSW1hZ2UgL1dpZHRoIDMgL0hlaWdodCAxIC9Db2xvclNwYWNlIC9EZXZpY2VHcmF5IC9CaXRzUGVyQ29tcG9uZW50IDggL0ZpbHRlciAvRmxhdGVEZWNvZGUgL0xlbmd0aCAxNiA+PgpzdHJlYW0KeJwAAwD8/wCA/wMAAgIBgAplbmRzdHJlYW0KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1hPYmplY3QgL1N1YnR5cGUgL0Zvcm0gL0JCb3ggWzAgMCAxIDFdIC9NYXRyaXggWzEwIDAgMCAxMCAwIDBdIC9SZXNvdXJjZXMgPDwgL1hPYmplY3QgPDwgL0lubmVyIDEgMCBSID4+ID4+IC9MZW5ndGggOSA+PgpzdHJlYW0KL0lubmVyIERvCmVuZHN0cmVhbQplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgNSAwIFIgID4+CmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbNiAwIFJdIC9Db3VudCAxID4+CmVuZG9iago2IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgNSAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvWE9iamVjdCA8PCAvSW0xIDEgMCBSIC9HIDIgMCBSIC9GMSAzIDAgUiA+PiA+PiAvQ29udGVudHMgNyAwIFIgID4+CmVuZG9iago3IDAgb2JqCjw8ICAvTGVuZ3RoIDk0ID4+CnN0cmVhbQpxIDIwMCAwIDAgMTAwIDUwIDYwMCBjbSAvSW0xIERvIFEgcSAzMCAwIDAgMTAgMzAwIDMwMCBjbSAvRyBEbyBRIHEgMSAwIDAgMSA0MDAgMTAwIGNtIC9GMSBEbyBRCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDgKMDAwMDAwMDAwMCA2NTUzNSBmDQowMDAwMDAwMDE1IDAwMDAwIG4NCjAwMDAwMDA4NDAgMDAwMDAgbg0KMDAwMDAwMTAyMSAwMDAwMCBuDQowMDAwMDAxMTk0IDAwMDAwIG4NCjAwMDAwMDEyNDQgMDAwMDAgbg0KMDAwMDAwMTMwMSAwMDAwMCBuDQowMDAwMDAxNDUxIDAwMDAwIG4NCnRyYWlsZXIKPDwgL1NpemUgOCAvUm9vdCA0IDAgUiA+PgpzdGFydHhyZWYKMTU5NgolJUVPRgo="
+   },
+   "note": "where and what without content",
+   "params": {
+    "content": false
+   },
+   "source": "reference"
+  },
+  {
+   "input": {
+    "file": "R0lGODlh"
+   },
+   "note": "not a PDF",
+   "params": {
+    "content": false
+   },
+   "problems": [
+    "not_pdf"
+   ],
+   "source": "reference"
+  }
+ ]
+}

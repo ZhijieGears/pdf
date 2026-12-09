@@ -76,4 +76,5 @@ func main() {
 	e, d := cryptCases()
 	write(dir, e)
 	write(dir, d)
+	write(dir, imagesCases())
 }

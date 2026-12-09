@@ -61,6 +61,14 @@ type interp struct {
 	depth   int
 	visited map[string]bool
 	budget  int
+	images  []imagePlacement
+}
+
+type imagePlacement struct {
+	name string
+	obj  int
+	sd   types.StreamDict
+	ctm  matrix
 }
 
 func (d *Doc) newInterp(p *Page) *interp {
@@ -238,7 +246,18 @@ func (it *interp) form(res types.Dict, name string, ctm matrix) {
 		}
 	}
 	sd, ok := it.d.Deref(o).(types.StreamDict)
-	if !ok || it.d.Name(sd.Dict["Subtype"]) != "Form" {
+	if !ok {
+		return
+	}
+	if it.d.Name(sd.Dict["Subtype"]) == "Image" {
+		n := 0
+		if ref, ok := o.(types.IndirectRef); ok {
+			n = ref.ObjectNumber.Value()
+		}
+		it.images = append(it.images, imagePlacement{name: name, obj: n, sd: sd, ctm: ctm})
+		return
+	}
+	if it.d.Name(sd.Dict["Subtype"]) != "Form" {
 		return
 	}
 	content, ok := it.d.Stream(o)

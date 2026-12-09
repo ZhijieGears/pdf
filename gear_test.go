@@ -2,6 +2,9 @@ package pdf
 
 import (
 	"bytes"
+	"image"
+	"image/png"
+	"strconv"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -78,6 +81,7 @@ var batch = map[string]struct {
 	"editPages":     {"", nil},
 	"encrypt":       {"files", []string{"input"}},
 	"decrypt":       {"files", []string{"input"}},
+	"extractImages": {"files", []string{"input"}},
 }
 
 // described replaces every file a result holds (file, documents) by what the Gear's readers find in it: the
@@ -89,6 +93,18 @@ func described(r map[string]any, passwords []string) error {
 			return err
 		}
 		r["file"] = d
+	}
+	if ims, ok := r["images"].([]any); ok {
+		for _, im := range ims {
+			m, _ := im.(map[string]any)
+			if c, ok := m["content"].(string); ok && m["format"] == "png" {
+				d, err := pngPixels(c)
+				if err != nil {
+					return err
+				}
+				m["content"] = d
+			}
+		}
 	}
 	if fs, ok := r["documents"].([]any); ok {
 		for i, f := range fs {
@@ -104,6 +120,37 @@ func described(r map[string]any, passwords []string) error {
 		}
 	}
 	return nil
+}
+
+// pngPixels gives a PNG's pixels, since its bytes depend on the encoder: png_gray for gray images, else png_rgba.
+func pngPixels(file string) (map[string]any, error) {
+	data, err := base64.StdEncoding.DecodeString(file)
+	if err != nil {
+		return nil, err
+	}
+	img, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	var vals []any
+	_, gray := img.(*image.Gray)
+	b := img.Bounds()
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			if gray {
+				vals = append(vals, json.Number(strconv.Itoa(int(img.(*image.Gray).GrayAt(x, y).Y))))
+				continue
+			}
+			r, g, bl, a := img.At(x, y).RGBA()
+			for _, v := range []uint32{r, g, bl, a} {
+				vals = append(vals, json.Number(strconv.Itoa(int(v>>8))))
+			}
+		}
+	}
+	if gray {
+		return map[string]any{"png_gray": vals}, nil
+	}
+	return map[string]any{"png_rgba": vals}, nil
 }
 
 func describe(file string, passwords []string) (map[string]any, error) {

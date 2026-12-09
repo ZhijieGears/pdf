@@ -9,6 +9,7 @@ const (
 	DecryptOperation       OperationName = "Decrypt"
 	EditPagesOperation     OperationName = "EditPages"
 	EncryptOperation       OperationName = "Encrypt"
+	ExtractImagesOperation OperationName = "ExtractImages"
 	ExtractTextOperation   OperationName = "ExtractText"
 	ReadStructureOperation OperationName = "ReadStructure"
 )

@@ -9,6 +9,7 @@ operations:
   editPages: {call: request}
   encrypt: {call: request}
   decrypt: {call: request}
+  extractImages: {call: request}
 config:
   type: object
   additionalProperties: false

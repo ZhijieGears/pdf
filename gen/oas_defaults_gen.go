@@ -15,6 +15,14 @@ func (s *EncryptRequest) setDefaults() {
 }
 
 // setDefaults set default value of fields.
+func (s *ImagesRequest) setDefaults() {
+	{
+		val := bool(true)
+		s.Content.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
 func (s *PageSource) setDefaults() {
 	{
 		val := PageSourceRotate(0)

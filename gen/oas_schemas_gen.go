@@ -518,6 +518,20 @@ func (s *EncryptionMethod) UnmarshalText(data []byte) error {
 	}
 }
 
+type ExtractImagesOK struct {
+	Results []ImagesResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *ExtractImagesOK) GetResults() []ImagesResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *ExtractImagesOK) SetResults(val []ImagesResult) {
+	s.Results = val
+}
+
 type ExtractTextOK struct {
 	Results []TextResult `json:"results"`
 }
@@ -835,6 +849,193 @@ func (s *Font) SetMapping(val FontMapping) {
 }
 
 type FontMapping string
+
+// Ref: #/components/schemas/Image
+type Image struct {
+	Page int `json:"page"`
+	// The image's name in the resources it was painted from.
+	Name string `json:"name"`
+	// The object number of the image.
+	Object OptInt `json:"object"`
+	// Pixels.
+	Width int `json:"width"`
+	// Pixels.
+	Height int `json:"height"`
+	// Bits per component.
+	Bits OptInt `json:"bits"`
+	// DeviceRGB.
+	ColorSpace OptString `json:"color_space"`
+	// Jpeg, jpx, png or tiff, the file given in content; unreadable when the image cannot be decoded (no
+	// content). Callers treat a value they do not know as unreadable.
+	Format  string `json:"format"`
+	Box     Box    `json:"box"`
+	Content File   `json:"content"`
+}
+
+// GetPage returns the value of Page.
+func (s *Image) GetPage() int {
+	return s.Page
+}
+
+// GetName returns the value of Name.
+func (s *Image) GetName() string {
+	return s.Name
+}
+
+// GetObject returns the value of Object.
+func (s *Image) GetObject() OptInt {
+	return s.Object
+}
+
+// GetWidth returns the value of Width.
+func (s *Image) GetWidth() int {
+	return s.Width
+}
+
+// GetHeight returns the value of Height.
+func (s *Image) GetHeight() int {
+	return s.Height
+}
+
+// GetBits returns the value of Bits.
+func (s *Image) GetBits() OptInt {
+	return s.Bits
+}
+
+// GetColorSpace returns the value of ColorSpace.
+func (s *Image) GetColorSpace() OptString {
+	return s.ColorSpace
+}
+
+// GetFormat returns the value of Format.
+func (s *Image) GetFormat() string {
+	return s.Format
+}
+
+// GetBox returns the value of Box.
+func (s *Image) GetBox() Box {
+	return s.Box
+}
+
+// GetContent returns the value of Content.
+func (s *Image) GetContent() File {
+	return s.Content
+}
+
+// SetPage sets the value of Page.
+func (s *Image) SetPage(val int) {
+	s.Page = val
+}
+
+// SetName sets the value of Name.
+func (s *Image) SetName(val string) {
+	s.Name = val
+}
+
+// SetObject sets the value of Object.
+func (s *Image) SetObject(val OptInt) {
+	s.Object = val
+}
+
+// SetWidth sets the value of Width.
+func (s *Image) SetWidth(val int) {
+	s.Width = val
+}
+
+// SetHeight sets the value of Height.
+func (s *Image) SetHeight(val int) {
+	s.Height = val
+}
+
+// SetBits sets the value of Bits.
+func (s *Image) SetBits(val OptInt) {
+	s.Bits = val
+}
+
+// SetColorSpace sets the value of ColorSpace.
+func (s *Image) SetColorSpace(val OptString) {
+	s.ColorSpace = val
+}
+
+// SetFormat sets the value of Format.
+func (s *Image) SetFormat(val string) {
+	s.Format = val
+}
+
+// SetBox sets the value of Box.
+func (s *Image) SetBox(val Box) {
+	s.Box = val
+}
+
+// SetContent sets the value of Content.
+func (s *Image) SetContent(val File) {
+	s.Content = val
+}
+
+// Ref: #/components/schemas/ImagesRequest
+type ImagesRequest struct {
+	Files []Input `json:"files"`
+	// Pages to read, as 1-3,7 (all when not given); pages past the end are left out.
+	Pages OptString `json:"pages"`
+	// Give each image's file; false gives only where and what the images are.
+	Content OptBool `json:"content"`
+}
+
+// GetFiles returns the value of Files.
+func (s *ImagesRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// GetPages returns the value of Pages.
+func (s *ImagesRequest) GetPages() OptString {
+	return s.Pages
+}
+
+// GetContent returns the value of Content.
+func (s *ImagesRequest) GetContent() OptBool {
+	return s.Content
+}
+
+// SetFiles sets the value of Files.
+func (s *ImagesRequest) SetFiles(val []Input) {
+	s.Files = val
+}
+
+// SetPages sets the value of Pages.
+func (s *ImagesRequest) SetPages(val OptString) {
+	s.Pages = val
+}
+
+// SetContent sets the value of Content.
+func (s *ImagesRequest) SetContent(val OptBool) {
+	s.Content = val
+}
+
+// Ref: #/components/schemas/ImagesResult
+type ImagesResult struct {
+	Problems []FileProblem `json:"problems"`
+	Images   []Image       `json:"images"`
+}
+
+// GetProblems returns the value of Problems.
+func (s *ImagesResult) GetProblems() []FileProblem {
+	return s.Problems
+}
+
+// GetImages returns the value of Images.
+func (s *ImagesResult) GetImages() []Image {
+	return s.Images
+}
+
+// SetProblems sets the value of Problems.
+func (s *ImagesResult) SetProblems(val []FileProblem) {
+	s.Problems = val
+}
+
+// SetImages sets the value of Images.
+func (s *ImagesResult) SetImages(val []Image) {
+	s.Images = val
+}
 
 // Ref: #/components/schemas/Input
 type Input struct {

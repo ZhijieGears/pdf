@@ -52,6 +52,20 @@ func encodeEncryptRequest(
 	return nil
 }
 
+func encodeExtractImagesRequest(
+	req *ImagesRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeExtractTextRequest(
 	req *TextRequest,
 	r *http.Request,

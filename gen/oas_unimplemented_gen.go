@@ -53,6 +53,19 @@ func (UnimplementedHandler) Encrypt(ctx context.Context, req *EncryptRequest) (r
 	return r, ht.ErrNotImplemented
 }
 
+// ExtractImages implements extractImages operation.
+//
+// Every image XObject a page paints (from its content stream and the form XObjects it paints), once
+// per time it is painted, in painting order, with the box it covers on the page (the unit square
+// through the current transformation matrix, ISO 32000-1 8.3.4). JPEG and JPEG 2000 images are given
+// as stored (jpeg, jpx); others are decoded and given as PNG (png) or, for CMYK, TIFF (tiff); image
+// masks and soft masks are not applied. Inline images (BI ... EI) are not given.
+//
+// POST /images
+func (UnimplementedHandler) ExtractImages(ctx context.Context, req *ImagesRequest) (r *ExtractImagesOK, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ExtractText implements extractText operation.
 //
 // Runs each page's content stream (and the form XObjects it paints) and turns every glyph shown into
