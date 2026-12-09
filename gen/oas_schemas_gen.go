@@ -1664,6 +1664,52 @@ func (o OptEncryption) Or(d Encryption) Encryption {
 	return d
 }
 
+// NewOptFloat64 returns new OptFloat64 with value set to v.
+func NewOptFloat64(v float64) OptFloat64 {
+	return OptFloat64{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptFloat64 is optional float64.
+type OptFloat64 struct {
+	Value float64
+	Set   bool
+}
+
+// IsSet returns true if OptFloat64 was set.
+func (o OptFloat64) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptFloat64) Reset() {
+	var v float64
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptFloat64) SetTo(v float64) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptFloat64) Get() (v float64, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptFloat64) Or(d float64) float64 {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptInt returns new OptInt with value set to v.
 func NewOptInt(v int) OptInt {
 	return OptInt{
@@ -1842,6 +1888,236 @@ func (o OptPageSourceRotate) Get() (v PageSourceRotate, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptPageSourceRotate) Or(d PageSourceRotate) PageSourceRotate {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptSeal returns new OptSeal with value set to v.
+func NewOptSeal(v Seal) OptSeal {
+	return OptSeal{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptSeal is optional Seal.
+type OptSeal struct {
+	Value Seal
+	Set   bool
+}
+
+// IsSet returns true if OptSeal was set.
+func (o OptSeal) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptSeal) Reset() {
+	var v Seal
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptSeal) SetTo(v Seal) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptSeal) Get() (v Seal, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptSeal) Or(d Seal) Seal {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptSealSide returns new OptSealSide with value set to v.
+func NewOptSealSide(v SealSide) OptSealSide {
+	return OptSealSide{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptSealSide is optional SealSide.
+type OptSealSide struct {
+	Value SealSide
+	Set   bool
+}
+
+// IsSet returns true if OptSealSide was set.
+func (o OptSealSide) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptSealSide) Reset() {
+	var v SealSide
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptSealSide) SetTo(v SealSide) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptSealSide) Get() (v SealSide, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptSealSide) Or(d SealSide) SealSide {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptStampFont returns new OptStampFont with value set to v.
+func NewOptStampFont(v StampFont) OptStampFont {
+	return OptStampFont{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptStampFont is optional StampFont.
+type OptStampFont struct {
+	Value StampFont
+	Set   bool
+}
+
+// IsSet returns true if OptStampFont was set.
+func (o OptStampFont) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptStampFont) Reset() {
+	var v StampFont
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptStampFont) SetTo(v StampFont) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptStampFont) Get() (v StampFont, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptStampFont) Or(d StampFont) StampFont {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptStampOffset returns new OptStampOffset with value set to v.
+func NewOptStampOffset(v StampOffset) OptStampOffset {
+	return OptStampOffset{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptStampOffset is optional StampOffset.
+type OptStampOffset struct {
+	Value StampOffset
+	Set   bool
+}
+
+// IsSet returns true if OptStampOffset was set.
+func (o OptStampOffset) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptStampOffset) Reset() {
+	var v StampOffset
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptStampOffset) SetTo(v StampOffset) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptStampOffset) Get() (v StampOffset, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptStampOffset) Or(d StampOffset) StampOffset {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptStampPosition returns new OptStampPosition with value set to v.
+func NewOptStampPosition(v StampPosition) OptStampPosition {
+	return OptStampPosition{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptStampPosition is optional StampPosition.
+type OptStampPosition struct {
+	Value StampPosition
+	Set   bool
+}
+
+// IsSet returns true if OptStampPosition was set.
+func (o OptStampPosition) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptStampPosition) Reset() {
+	var v StampPosition
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptStampPosition) SetTo(v StampPosition) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptStampPosition) Get() (v StampPosition, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptStampPosition) Or(d StampPosition) StampPosition {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -2358,6 +2634,502 @@ func (s *ReadStructureOK) GetResults() []StructureResult {
 // SetResults sets the value of Results.
 func (s *ReadStructureOK) SetResults(val []StructureResult) {
 	s.Results = val
+}
+
+// Ref: #/components/schemas/Seal
+type Seal struct {
+	Image File `json:"image"`
+	// The width of the whole seal in pt.
+	Width float64 `json:"width"`
+	// Pages, as 1-3,7 (all when not given); at least two.
+	Pages OptString   `json:"pages"`
+	Side  OptSealSide `json:"side"`
+	// The seal's top edge in pt from the top of the page.
+	Top OptFloat64 `json:"top"`
+}
+
+// GetImage returns the value of Image.
+func (s *Seal) GetImage() File {
+	return s.Image
+}
+
+// GetWidth returns the value of Width.
+func (s *Seal) GetWidth() float64 {
+	return s.Width
+}
+
+// GetPages returns the value of Pages.
+func (s *Seal) GetPages() OptString {
+	return s.Pages
+}
+
+// GetSide returns the value of Side.
+func (s *Seal) GetSide() OptSealSide {
+	return s.Side
+}
+
+// GetTop returns the value of Top.
+func (s *Seal) GetTop() OptFloat64 {
+	return s.Top
+}
+
+// SetImage sets the value of Image.
+func (s *Seal) SetImage(val File) {
+	s.Image = val
+}
+
+// SetWidth sets the value of Width.
+func (s *Seal) SetWidth(val float64) {
+	s.Width = val
+}
+
+// SetPages sets the value of Pages.
+func (s *Seal) SetPages(val OptString) {
+	s.Pages = val
+}
+
+// SetSide sets the value of Side.
+func (s *Seal) SetSide(val OptSealSide) {
+	s.Side = val
+}
+
+// SetTop sets the value of Top.
+func (s *Seal) SetTop(val OptFloat64) {
+	s.Top = val
+}
+
+type SealSide string
+
+const (
+	SealSideRight SealSide = "right"
+	SealSideLeft  SealSide = "left"
+)
+
+// AllValues returns all SealSide values.
+func (SealSide) AllValues() []SealSide {
+	return []SealSide{
+		SealSideRight,
+		SealSideLeft,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s SealSide) MarshalText() ([]byte, error) {
+	switch s {
+	case SealSideRight:
+		return []byte(s), nil
+	case SealSideLeft:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *SealSide) UnmarshalText(data []byte) error {
+	switch SealSide(data) {
+	case SealSideRight:
+		*s = SealSideRight
+		return nil
+	case SealSideLeft:
+		*s = SealSideLeft
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// A text (text) or an image (image) stamp.
+// Ref: #/components/schemas/Stamp
+type Stamp struct {
+	Text OptString    `json:"text"`
+	Font OptStampFont `json:"font"`
+	// Font size in pt.
+	Size OptFloat64 `json:"size"`
+	// #RRGGBB.
+	Color OptString `json:"color"`
+	Image File      `json:"image"`
+	// Image stamps: the width in pt (the height follows the image); the image's pixels as pt when not
+	// given.
+	Width OptFloat64 `json:"width"`
+	// Pages, as 1-3,7 (all when not given).
+	Pages    OptString        `json:"pages"`
+	Position OptStampPosition `json:"position"`
+	Offset   OptStampOffset   `json:"offset"`
+	// Degrees counterclockwise.
+	Rotate  OptFloat64 `json:"rotate"`
+	Opacity OptFloat64 `json:"opacity"`
+	// Paint behind the page content (a watermark) rather than on top.
+	Behind OptBool `json:"behind"`
+}
+
+// GetText returns the value of Text.
+func (s *Stamp) GetText() OptString {
+	return s.Text
+}
+
+// GetFont returns the value of Font.
+func (s *Stamp) GetFont() OptStampFont {
+	return s.Font
+}
+
+// GetSize returns the value of Size.
+func (s *Stamp) GetSize() OptFloat64 {
+	return s.Size
+}
+
+// GetColor returns the value of Color.
+func (s *Stamp) GetColor() OptString {
+	return s.Color
+}
+
+// GetImage returns the value of Image.
+func (s *Stamp) GetImage() File {
+	return s.Image
+}
+
+// GetWidth returns the value of Width.
+func (s *Stamp) GetWidth() OptFloat64 {
+	return s.Width
+}
+
+// GetPages returns the value of Pages.
+func (s *Stamp) GetPages() OptString {
+	return s.Pages
+}
+
+// GetPosition returns the value of Position.
+func (s *Stamp) GetPosition() OptStampPosition {
+	return s.Position
+}
+
+// GetOffset returns the value of Offset.
+func (s *Stamp) GetOffset() OptStampOffset {
+	return s.Offset
+}
+
+// GetRotate returns the value of Rotate.
+func (s *Stamp) GetRotate() OptFloat64 {
+	return s.Rotate
+}
+
+// GetOpacity returns the value of Opacity.
+func (s *Stamp) GetOpacity() OptFloat64 {
+	return s.Opacity
+}
+
+// GetBehind returns the value of Behind.
+func (s *Stamp) GetBehind() OptBool {
+	return s.Behind
+}
+
+// SetText sets the value of Text.
+func (s *Stamp) SetText(val OptString) {
+	s.Text = val
+}
+
+// SetFont sets the value of Font.
+func (s *Stamp) SetFont(val OptStampFont) {
+	s.Font = val
+}
+
+// SetSize sets the value of Size.
+func (s *Stamp) SetSize(val OptFloat64) {
+	s.Size = val
+}
+
+// SetColor sets the value of Color.
+func (s *Stamp) SetColor(val OptString) {
+	s.Color = val
+}
+
+// SetImage sets the value of Image.
+func (s *Stamp) SetImage(val File) {
+	s.Image = val
+}
+
+// SetWidth sets the value of Width.
+func (s *Stamp) SetWidth(val OptFloat64) {
+	s.Width = val
+}
+
+// SetPages sets the value of Pages.
+func (s *Stamp) SetPages(val OptString) {
+	s.Pages = val
+}
+
+// SetPosition sets the value of Position.
+func (s *Stamp) SetPosition(val OptStampPosition) {
+	s.Position = val
+}
+
+// SetOffset sets the value of Offset.
+func (s *Stamp) SetOffset(val OptStampOffset) {
+	s.Offset = val
+}
+
+// SetRotate sets the value of Rotate.
+func (s *Stamp) SetRotate(val OptFloat64) {
+	s.Rotate = val
+}
+
+// SetOpacity sets the value of Opacity.
+func (s *Stamp) SetOpacity(val OptFloat64) {
+	s.Opacity = val
+}
+
+// SetBehind sets the value of Behind.
+func (s *Stamp) SetBehind(val OptBool) {
+	s.Behind = val
+}
+
+type StampFont string
+
+const (
+	StampFontHelvetica        StampFont = "Helvetica"
+	StampFontHelveticaBold    StampFont = "Helvetica-Bold"
+	StampFontHelveticaOblique StampFont = "Helvetica-Oblique"
+	StampFontTimesRoman       StampFont = "Times-Roman"
+	StampFontTimesBold        StampFont = "Times-Bold"
+	StampFontTimesItalic      StampFont = "Times-Italic"
+	StampFontCourier          StampFont = "Courier"
+	StampFontCourierBold      StampFont = "Courier-Bold"
+)
+
+// AllValues returns all StampFont values.
+func (StampFont) AllValues() []StampFont {
+	return []StampFont{
+		StampFontHelvetica,
+		StampFontHelveticaBold,
+		StampFontHelveticaOblique,
+		StampFontTimesRoman,
+		StampFontTimesBold,
+		StampFontTimesItalic,
+		StampFontCourier,
+		StampFontCourierBold,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s StampFont) MarshalText() ([]byte, error) {
+	switch s {
+	case StampFontHelvetica:
+		return []byte(s), nil
+	case StampFontHelveticaBold:
+		return []byte(s), nil
+	case StampFontHelveticaOblique:
+		return []byte(s), nil
+	case StampFontTimesRoman:
+		return []byte(s), nil
+	case StampFontTimesBold:
+		return []byte(s), nil
+	case StampFontTimesItalic:
+		return []byte(s), nil
+	case StampFontCourier:
+		return []byte(s), nil
+	case StampFontCourierBold:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *StampFont) UnmarshalText(data []byte) error {
+	switch StampFont(data) {
+	case StampFontHelvetica:
+		*s = StampFontHelvetica
+		return nil
+	case StampFontHelveticaBold:
+		*s = StampFontHelveticaBold
+		return nil
+	case StampFontHelveticaOblique:
+		*s = StampFontHelveticaOblique
+		return nil
+	case StampFontTimesRoman:
+		*s = StampFontTimesRoman
+		return nil
+	case StampFontTimesBold:
+		*s = StampFontTimesBold
+		return nil
+	case StampFontTimesItalic:
+		*s = StampFontTimesItalic
+		return nil
+	case StampFontCourier:
+		*s = StampFontCourier
+		return nil
+	case StampFontCourierBold:
+		*s = StampFontCourierBold
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type StampOK struct {
+	Results []FileResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *StampOK) GetResults() []FileResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *StampOK) SetResults(val []FileResult) {
+	s.Results = val
+}
+
+type StampOffset struct {
+	X OptFloat64 `json:"x"`
+	Y OptFloat64 `json:"y"`
+}
+
+// GetX returns the value of X.
+func (s *StampOffset) GetX() OptFloat64 {
+	return s.X
+}
+
+// GetY returns the value of Y.
+func (s *StampOffset) GetY() OptFloat64 {
+	return s.Y
+}
+
+// SetX sets the value of X.
+func (s *StampOffset) SetX(val OptFloat64) {
+	s.X = val
+}
+
+// SetY sets the value of Y.
+func (s *StampOffset) SetY(val OptFloat64) {
+	s.Y = val
+}
+
+type StampPosition string
+
+const (
+	StampPositionTl StampPosition = "tl"
+	StampPositionTc StampPosition = "tc"
+	StampPositionTr StampPosition = "tr"
+	StampPositionL  StampPosition = "l"
+	StampPositionC  StampPosition = "c"
+	StampPositionR  StampPosition = "r"
+	StampPositionBl StampPosition = "bl"
+	StampPositionBc StampPosition = "bc"
+	StampPositionBr StampPosition = "br"
+)
+
+// AllValues returns all StampPosition values.
+func (StampPosition) AllValues() []StampPosition {
+	return []StampPosition{
+		StampPositionTl,
+		StampPositionTc,
+		StampPositionTr,
+		StampPositionL,
+		StampPositionC,
+		StampPositionR,
+		StampPositionBl,
+		StampPositionBc,
+		StampPositionBr,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s StampPosition) MarshalText() ([]byte, error) {
+	switch s {
+	case StampPositionTl:
+		return []byte(s), nil
+	case StampPositionTc:
+		return []byte(s), nil
+	case StampPositionTr:
+		return []byte(s), nil
+	case StampPositionL:
+		return []byte(s), nil
+	case StampPositionC:
+		return []byte(s), nil
+	case StampPositionR:
+		return []byte(s), nil
+	case StampPositionBl:
+		return []byte(s), nil
+	case StampPositionBc:
+		return []byte(s), nil
+	case StampPositionBr:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *StampPosition) UnmarshalText(data []byte) error {
+	switch StampPosition(data) {
+	case StampPositionTl:
+		*s = StampPositionTl
+		return nil
+	case StampPositionTc:
+		*s = StampPositionTc
+		return nil
+	case StampPositionTr:
+		*s = StampPositionTr
+		return nil
+	case StampPositionL:
+		*s = StampPositionL
+		return nil
+	case StampPositionC:
+		*s = StampPositionC
+		return nil
+	case StampPositionR:
+		*s = StampPositionR
+		return nil
+	case StampPositionBl:
+		*s = StampPositionBl
+		return nil
+	case StampPositionBc:
+		*s = StampPositionBc
+		return nil
+	case StampPositionBr:
+		*s = StampPositionBr
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/StampRequest
+type StampRequest struct {
+	Files  []Input `json:"files"`
+	Stamps []Stamp `json:"stamps"`
+	Seal   OptSeal `json:"seal"`
+}
+
+// GetFiles returns the value of Files.
+func (s *StampRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// GetStamps returns the value of Stamps.
+func (s *StampRequest) GetStamps() []Stamp {
+	return s.Stamps
+}
+
+// GetSeal returns the value of Seal.
+func (s *StampRequest) GetSeal() OptSeal {
+	return s.Seal
+}
+
+// SetFiles sets the value of Files.
+func (s *StampRequest) SetFiles(val []Input) {
+	s.Files = val
+}
+
+// SetStamps sets the value of Stamps.
+func (s *StampRequest) SetStamps(val []Stamp) {
+	s.Stamps = val
+}
+
+// SetSeal sets the value of Seal.
+func (s *StampRequest) SetSeal(val OptSeal) {
+	s.Seal = val
 }
 
 // Ref: #/components/schemas/StructureRequest

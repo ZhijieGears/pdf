@@ -11,9 +11,10 @@ const (
 	ProblemMalformed    gen.FileProblem = "malformed"
 	ProblemPageRange    gen.FileProblem = "page_range"
 	ProblemPermissions  gen.FileProblem = "permissions"
+	ProblemImage        gen.FileProblem = "image"
 )
 
-var Problems = []gen.FileProblem{ProblemNotPDF, ProblemTooLarge, ProblemTooManyPages, ProblemPassword, ProblemMalformed, ProblemPageRange, ProblemPermissions}
+var Problems = []gen.FileProblem{ProblemNotPDF, ProblemTooLarge, ProblemTooManyPages, ProblemPassword, ProblemMalformed, ProblemPageRange, ProblemPermissions, ProblemImage}
 
 var FontMappings = []gen.FontMapping{"to_unicode", "encoding", "identity", "none"}
 

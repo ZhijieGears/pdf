@@ -84,6 +84,10 @@ func EditPages(files []gen.Input, documents [][]PagesSource, l Limits) (r gen.Pa
 			r.Problems = append(r.Problems, gen.InputProblem{File: i, Problem: p})
 			continue
 		}
+		if !d.mayChange(f.File, f.Password.Or("")) {
+			r.Problems = append(r.Problems, gen.InputProblem{File: i, Problem: ProblemPermissions})
+			continue
+		}
 		docs[i] = d
 	}
 	for _, doc := range documents {

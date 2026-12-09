@@ -195,6 +195,40 @@ paths:
                     type: array
                     items: {$ref: '#/components/schemas/ImagesResult'}
         default: {$ref: '#/components/responses/Problem'}
+  /stamp:
+    post:
+      operationId: stamp
+      summary: Visible watermarks, headers and footers, and a seal across the page edges
+      description: |
+        Paints each stamp on the pages it names, in order, on top of the page content or behind it. A text stamp
+        is one or more lines ("\n") in one of the standard 14 Latin fonts, so its characters must be in
+        WinAnsiEncoding (ISO 32000-1 annex D); {page} and {pages} become the page number and the page count, which
+        makes headers and footers (position tc or bc). An image stamp paints a PNG or JPEG image width pt wide.
+        position anchors the stamp to a corner, an edge's middle or the centre of the crop box; offset moves it
+        (x to the right, y downwards), rotate turns it counterclockwise about its centre.
+
+        seal cuts a seal image into as many vertical strips as there are pages it is put on and puts strip i on
+        the i-th of those pages, flush with the page's right (or left) edge, so the strips make the whole seal
+        when the pages are fanned out (a perforation seal). Each strip is width / pages wide; the seal's top is
+        top pt from the top of the page (centred when not given).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StampRequest'}
+      responses:
+        '200':
+          description: One result per file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/FileResult'}
+        default: {$ref: '#/components/responses/Problem'}
 components:
   responses:
     Problem:
@@ -237,9 +271,9 @@ components:
         too_many_pages: more pages than the pages limit. password: encrypted and the password is missing or wrong.
         malformed: not readable as PDF even after reconstructing the cross-reference table. page_range: a page
         asked for is past the file's last page. permissions: opened with the user password, and the file's
-        permissions do not allow the change; the owner password allows it. Callers treat a value they do not
-        know as malformed.
-      x-extensible-enum: [not_pdf, too_large, too_many_pages, password, malformed, page_range, permissions]
+        permissions do not allow the change; the owner password allows it. image: an image given in the
+        request is not a PNG or JPEG the Gear can read. Callers treat a value they do not know as malformed.
+      x-extensible-enum: [not_pdf, too_large, too_many_pages, password, malformed, page_range, permissions, image]
     Box:
       type: object
       required: [x0, y0, x1, y1]
@@ -384,6 +418,55 @@ components:
         images:
           type: array
           items: {$ref: '#/components/schemas/Image'}
+    StampRequest:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: {$ref: '#/components/schemas/Input'}
+        stamps:
+          type: array
+          maxItems: 20
+          items: {$ref: '#/components/schemas/Stamp'}
+        seal: {$ref: '#/components/schemas/Seal'}
+    Stamp:
+      type: object
+      description: A text (text) or an image (image) stamp
+      properties:
+        text: {type: string, minLength: 1, maxLength: 1000}
+        font:
+          type: string
+          enum: [Helvetica, Helvetica-Bold, Helvetica-Oblique, Times-Roman, Times-Bold, Times-Italic, Courier, Courier-Bold]
+          default: Helvetica
+        size: {type: number, minimum: 1, maximum: 500, default: 12, description: Font size in pt}
+        color: {type: string, maxLength: 7, default: '#000000', description: '#RRGGBB'}
+        image: {$ref: '#/components/schemas/File'}
+        width: {type: number, minimum: 1, maximum: 14400, description: 'Image stamps: the width in pt (the height follows the image); the image''s pixels as pt when not given'}
+        pages: {type: string, maxLength: 1000, description: 'Pages, as 1-3,7 (all when not given)'}
+        position:
+          type: string
+          enum: [tl, tc, tr, l, c, r, bl, bc, br]
+          default: c
+        offset:
+          type: object
+          properties:
+            x: {type: number, default: 0}
+            y: {type: number, default: 0}
+        rotate: {type: number, minimum: -180, maximum: 180, default: 0, description: Degrees counterclockwise}
+        opacity: {type: number, minimum: 0, maximum: 1, default: 1}
+        behind: {type: boolean, default: false, description: Paint behind the page content (a watermark) rather than on top}
+    Seal:
+      type: object
+      required: [image, width]
+      properties:
+        image: {$ref: '#/components/schemas/File'}
+        width: {type: number, minimum: 1, maximum: 14400, description: The width of the whole seal in pt}
+        pages: {type: string, maxLength: 1000, description: 'Pages, as 1-3,7 (all when not given); at least two'}
+        side: {type: string, enum: [right, left], default: right}
+        top: {type: number, minimum: 0, description: The seal's top edge in pt from the top of the page}
     StructureRequest:
       type: object
       required: [files]

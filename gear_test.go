@@ -82,6 +82,7 @@ var batch = map[string]struct {
 	"encrypt":       {"files", []string{"input"}},
 	"decrypt":       {"files", []string{"input"}},
 	"extractImages": {"files", []string{"input"}},
+	"stamp":         {"files", []string{"input"}},
 }
 
 // described replaces every file a result holds (file, documents) by what the Gear's readers find in it: the
@@ -187,6 +188,12 @@ func describe(file string, passwords []string) (map[string]any, error) {
 			lines = append(lines, ln.Text)
 		}
 		pages = append(pages, map[string]any{"width": pm["width"], "height": pm["height"], "rotate": pm["rotate"], "text": strings.Join(lines, "\n")})
+	}
+	ims := ops.ExtractImages(data, pw, l, "", false)
+	for _, im := range ims.Images {
+		pm := pages[im.Page-1].(map[string]any)
+		list, _ := pm["images"].([]any)
+		pm["images"] = append(list, map[string]any{"x0": im.Box.X0, "y0": im.Box.Y0, "x1": im.Box.X1, "y1": im.Box.Y1})
 	}
 	out["pages"] = pages
 	for _, k := range []string{"bookmarks", "links", "attachments", "fields"} {
@@ -597,6 +604,16 @@ var rejected = []struct {
 	{"too many files", "/text", map[string]any{"files": make([]map[string]any, 11)}},
 	{"file not base64", "/structure", map[string]any{"files": []any{map[string]any{"file": "%%%"}}}},
 	{"bad page selection", "/text", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "pages": "1-"}},
+	{"reversed page range", "/images", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "pages": "3-1"}},
+	{"blank with file", "/pages", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "documents": []any{map[string]any{"pages": []any{map[string]any{"file": 0, "blank": map[string]any{"width": 10, "height": 10}}}}}}},
+	{"file index past the files", "/pages", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "documents": []any{map[string]any{"pages": []any{map[string]any{"file": 1}}}}}},
+	{"empty crop", "/pages", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "documents": []any{map[string]any{"pages": []any{map[string]any{"file": 0, "crop": map[string]any{"x0": 5, "y0": 5, "x1": 5, "y1": 9}}}}}}},
+	{"same passwords", "/encrypt", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "owner_password": "a", "user_password": "a"}},
+	{"no owner password", "/encrypt", map[string]any{"files": []any{map[string]any{"file": "UEs="}}}},
+	{"stamp text outside WinAnsiEncoding", "/stamp", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "stamps": []any{map[string]any{"text": "机密"}}}},
+	{"stamp with text and image", "/stamp", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "stamps": []any{map[string]any{"text": "a", "image": "UEs="}}}},
+	{"stamp colour not #RRGGBB", "/stamp", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "stamps": []any{map[string]any{"text": "a", "color": "red"}}}},
+	{"nothing to stamp", "/stamp", map[string]any{"files": []any{map[string]any{"file": "UEs="}}}},
 }
 
 func TestRejectedRequests(t *testing.T) {

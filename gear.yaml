@@ -10,6 +10,7 @@ operations:
   encrypt: {call: request}
   decrypt: {call: request}
   extractImages: {call: request}
+  stamp: {call: request}
 config:
   type: object
   additionalProperties: false

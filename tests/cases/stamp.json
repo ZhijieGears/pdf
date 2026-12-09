@@ -1,0 +1,249 @@
+{
+ "operation": "stamp",
+ "cases": [
+  {
+   "file": {
+    "pages": [
+     {
+      "height": 792,
+      "rotate": 0,
+      "text": "Page A1\nPage 1 of 3",
+      "width": 612
+     },
+     {
+      "height": 792,
+      "rotate": 0,
+      "text": "Page A2\nPage 2 of 3",
+      "width": 612
+     },
+     {
+      "height": 792,
+      "rotate": 0,
+      "text": "Page A3\nPage 3 of 3",
+      "width": 612
+     }
+    ]
+   },
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFIgNCAwIFIgNSAwIFJdIC9Db3VudCAzID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA2IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4gPj4gPj4gL0NvbnRlbnRzIDcgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSA+PiA+PiA+PiAvQ29udGVudHMgOCAwIFIgID4+CmVuZG9iago2IDAgb2JqCjw8ICAvTGVuZ3RoIDM4ID4+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNzIgNzAwIFRkIChQYWdlIEExKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjcgMCBvYmoKPDwgIC9MZW5ndGggMzggPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MDAgVGQgKFBhZ2UgQTIpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKOCAwIG9iago8PCAgL0xlbmd0aCAzOCA+PgpzdHJlYW0KQlQgL0YxIDEyIFRmIDcyIDcwMCBUZCAoUGFnZSBBMykgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgOQowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTM0IDAwMDAwIG4NCjAwMDAwMDAzMTAgMDAwMDAgbg0KMDAwMDAwMDQ4NiAwMDAwMCBuDQowMDAwMDAwNjYyIDAwMDAwIG4NCjAwMDAwMDA3NTEgMDAwMDAgbg0KMDAwMDAwMDg0MCAwMDAwMCBuDQp0cmFpbGVyCjw8IC9TaXplIDkgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjkyOQolJUVPRgo="
+   },
+   "note": "a footer with page numbers",
+   "params": {
+    "stamps": [
+     {
+      "offset": {
+       "y": -20
+      },
+      "position": "bc",
+      "text": "Page {page} of {pages}"
+     }
+    ]
+   },
+   "source": "reference"
+  },
+  {
+   "input": {
+    "file": "eA=="
+   },
+   "note": "not a PDF",
+   "params": {
+    "stamps": [
+     {
+      "offset": {
+       "y": -20
+      },
+      "position": "bc",
+      "text": "Page {page} of {pages}"
+     }
+    ]
+   },
+   "problems": [
+    "not_pdf"
+   ],
+   "source": "reference"
+  },
+  {
+   "file": {
+    "pages": [
+     {
+      "height": 792,
+      "rotate": 0,
+      "text": "Page A1",
+      "width": 612
+     },
+     {
+      "height": 792,
+      "images": [
+       {
+        "tolerance": 0.00001,
+        "x0": 0,
+        "x1": 100,
+        "y0": 0,
+        "y1": 50
+       }
+      ],
+      "rotate": 0,
+      "text": "Page A2",
+      "width": 612
+     },
+     {
+      "height": 792,
+      "rotate": 0,
+      "text": "Page A3",
+      "width": 612
+     }
+    ]
+   },
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFIgNCAwIFIgNSAwIFJdIC9Db3VudCAzID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA2IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4gPj4gPj4gL0NvbnRlbnRzIDcgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSA+PiA+PiA+PiAvQ29udGVudHMgOCAwIFIgID4+CmVuZG9iago2IDAgb2JqCjw8ICAvTGVuZ3RoIDM4ID4+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNzIgNzAwIFRkIChQYWdlIEExKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjcgMCBvYmoKPDwgIC9MZW5ndGggMzggPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MDAgVGQgKFBhZ2UgQTIpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKOCAwIG9iago8PCAgL0xlbmd0aCAzOCA+PgpzdHJlYW0KQlQgL0YxIDEyIFRmIDcyIDcwMCBUZCAoUGFnZSBBMykgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgOQowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTM0IDAwMDAwIG4NCjAwMDAwMDAzMTAgMDAwMDAgbg0KMDAwMDAwMDQ4NiAwMDAwMCBuDQowMDAwMDAwNjYyIDAwMDAwIG4NCjAwMDAwMDA3NTEgMDAwMDAgbg0KMDAwMDAwMDg0MCAwMDAwMCBuDQp0cmFpbGVyCjw8IC9TaXplIDkgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjkyOQolJUVPRgo="
+   },
+   "note": "an image stamp on page 2",
+   "params": {
+    "stamps": [
+     {
+      "image": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAJ0lEQVR4nAAaAOX/BMgAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAADABQkAM/j7vsmAAAAAElFTkSuQmCC",
+      "pages": "2",
+      "position": "tl",
+      "width": 100
+     }
+    ]
+   },
+   "source": "reference"
+  },
+  {
+   "file": {
+    "pages": [
+     {
+      "height": 792,
+      "images": [
+       {
+        "tolerance": 0.00001,
+        "x0": 592,
+        "x1": 612,
+        "y0": 386,
+        "y1": 406
+       }
+      ],
+      "rotate": 0,
+      "text": "Page A1",
+      "width": 612
+     },
+     {
+      "height": 792,
+      "images": [
+       {
+        "tolerance": 0.00001,
+        "x0": 592,
+        "x1": 612,
+        "y0": 386,
+        "y1": 406
+       }
+      ],
+      "rotate": 0,
+      "text": "Page A2",
+      "width": 612
+     },
+     {
+      "height": 792,
+      "images": [
+       {
+        "tolerance": 0.00001,
+        "x0": 592,
+        "x1": 612,
+        "y0": 386,
+        "y1": 406
+       }
+      ],
+      "rotate": 0,
+      "text": "Page A3",
+      "width": 612
+     }
+    ]
+   },
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFIgNCAwIFIgNSAwIFJdIC9Db3VudCAzID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA2IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4gPj4gPj4gL0NvbnRlbnRzIDcgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSA+PiA+PiA+PiAvQ29udGVudHMgOCAwIFIgID4+CmVuZG9iago2IDAgb2JqCjw8ICAvTGVuZ3RoIDM4ID4+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNzIgNzAwIFRkIChQYWdlIEExKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjcgMCBvYmoKPDwgIC9MZW5ndGggMzggPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MDAgVGQgKFBhZ2UgQTIpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKOCAwIG9iago8PCAgL0xlbmd0aCAzOCA+PgpzdHJlYW0KQlQgL0YxIDEyIFRmIDcyIDcwMCBUZCAoUGFnZSBBMykgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgOQowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTM0IDAwMDAwIG4NCjAwMDAwMDAzMTAgMDAwMDAgbg0KMDAwMDAwMDQ4NiAwMDAwMCBuDQowMDAwMDAwNjYyIDAwMDAwIG4NCjAwMDAwMDA3NTEgMDAwMDAgbg0KMDAwMDAwMDg0MCAwMDAwMCBuDQp0cmFpbGVyCjw8IC9TaXplIDkgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjkyOQolJUVPRgo="
+   },
+   "note": "a perforation seal across three pages",
+   "params": {
+    "seal": {
+     "image": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAKCAIAAAAsFXl4AAAAGklEQVR4nGI5wUArwARjjBo9avSo0cQYDRgA+AoA36EzgeAAAAAASUVORK5CYII=",
+     "width": 60
+    }
+   },
+   "source": "reference"
+  },
+  {
+   "file": {
+    "pages": [
+     {
+      "height": 792,
+      "images": [
+       {
+        "tolerance": 0.00001,
+        "x0": 0,
+        "x1": 30,
+        "y0": 100,
+        "y1": 120
+       }
+      ],
+      "rotate": 0,
+      "text": "Page A1",
+      "width": 612
+     },
+     {
+      "height": 792,
+      "rotate": 0,
+      "text": "Page A2",
+      "width": 612
+     },
+     {
+      "height": 792,
+      "images": [
+       {
+        "tolerance": 0.00001,
+        "x0": 0,
+        "x1": 30,
+        "y0": 100,
+        "y1": 120
+       }
+      ],
+      "rotate": 0,
+      "text": "Page A3",
+      "width": 612
+     }
+    ]
+   },
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFIgNCAwIFIgNSAwIFJdIC9Db3VudCAzID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA2IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4gPj4gPj4gL0NvbnRlbnRzIDcgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSA+PiA+PiA+PiAvQ29udGVudHMgOCAwIFIgID4+CmVuZG9iago2IDAgb2JqCjw8ICAvTGVuZ3RoIDM4ID4+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNzIgNzAwIFRkIChQYWdlIEExKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjcgMCBvYmoKPDwgIC9MZW5ndGggMzggPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MDAgVGQgKFBhZ2UgQTIpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKOCAwIG9iago8PCAgL0xlbmd0aCAzOCA+PgpzdHJlYW0KQlQgL0YxIDEyIFRmIDcyIDcwMCBUZCAoUGFnZSBBMykgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgOQowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTM0IDAwMDAwIG4NCjAwMDAwMDAzMTAgMDAwMDAgbg0KMDAwMDAwMDQ4NiAwMDAwMCBuDQowMDAwMDAwNjYyIDAwMDAwIG4NCjAwMDAwMDA3NTEgMDAwMDAgbg0KMDAwMDAwMDg0MCAwMDAwMCBuDQp0cmFpbGVyCjw8IC9TaXplIDkgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjkyOQolJUVPRgo="
+   },
+   "note": "a seal on the left edge of pages 1 and 3, its top at 100 pt",
+   "params": {
+    "seal": {
+     "image": "iVBORw0KGgoAAAANSUhEUgAAAB4AAAAKCAIAAAAsFXl4AAAAGklEQVR4nGI5wUArwARjjBo9avSo0cQYDRgA+AoA36EzgeAAAAAASUVORK5CYII=",
+     "pages": "1,3",
+     "side": "left",
+     "top": 100,
+     "width": 60
+    }
+   },
+   "source": "reference"
+  },
+  {
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFIgNCAwIFIgNSAwIFJdIC9Db3VudCAzID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA2IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4gPj4gPj4gL0NvbnRlbnRzIDcgMCBSICA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSA+PiA+PiA+PiAvQ29udGVudHMgOCAwIFIgID4+CmVuZG9iago2IDAgb2JqCjw8ICAvTGVuZ3RoIDM4ID4+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNzIgNzAwIFRkIChQYWdlIEExKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjcgMCBvYmoKPDwgIC9MZW5ndGggMzggPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MDAgVGQgKFBhZ2UgQTIpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKOCAwIG9iago8PCAgL0xlbmd0aCAzOCA+PgpzdHJlYW0KQlQgL0YxIDEyIFRmIDcyIDcwMCBUZCAoUGFnZSBBMykgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgOQowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTM0IDAwMDAwIG4NCjAwMDAwMDAzMTAgMDAwMDAgbg0KMDAwMDAwMDQ4NiAwMDAwMCBuDQowMDAwMDAwNjYyIDAwMDAwIG4NCjAwMDAwMDA3NTEgMDAwMDAgbg0KMDAwMDAwMDg0MCAwMDAwMCBuDQp0cmFpbGVyCjw8IC9TaXplIDkgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjkyOQolJUVPRgo="
+   },
+   "note": "an image that is not PNG or JPEG",
+   "params": {
+    "stamps": [
+     {
+      "image": "bm90IGFuIGltYWdl"
+     }
+    ]
+   },
+   "problems": [
+    "image"
+   ],
+   "source": "reference"
+  }
+ ]
+}

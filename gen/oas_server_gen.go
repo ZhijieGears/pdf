@@ -78,6 +78,23 @@ type Handler interface {
 	//
 	// POST /structure
 	ReadStructure(ctx context.Context, req *StructureRequest) (*ReadStructureOK, error)
+	// Stamp implements stamp operation.
+	//
+	// Paints each stamp on the pages it names, in order, on top of the page content or behind it. A text
+	// stamp is one or more lines ("\n") in one of the standard 14 Latin fonts, so its characters must be
+	// in WinAnsiEncoding (ISO 32000-1 annex D); {page} and {pages} become the page number and the page
+	// count, which makes headers and footers (position tc or bc). An image stamp paints a PNG or JPEG
+	// image width pt wide. position anchors the stamp to a corner, an edge's middle or the centre of the
+	// crop box; offset moves it (x to the right, y downwards), rotate turns it counterclockwise about its
+	// centre.
+	//
+	// seal cuts a seal image into as many vertical strips as there are pages it is put on and puts strip i
+	// on the i-th of those pages, flush with the page's right (or left) edge, so the strips make the whole
+	// seal when the pages are fanned out (a perforation seal). Each strip is width / pages wide; the
+	// seal's top is top pt from the top of the page (centred when not given).
+	//
+	// POST /stamp
+	Stamp(ctx context.Context, req *StampRequest) (*StampOK, error)
 	// NewError creates *ProblemStatusCode from error returned by handler.
 	//
 	// Used for common default response.

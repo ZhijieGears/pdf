@@ -77,4 +77,5 @@ func main() {
 	write(dir, e)
 	write(dir, d)
 	write(dir, imagesCases())
+	write(dir, stampCases())
 }

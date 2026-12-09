@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	gearkit "github.com/ZhijieGears/gearkit/go"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
@@ -175,6 +176,64 @@ func (g *Gear) ExtractImages(_ context.Context, req *gen.ImagesRequest) (*gen.Ex
 		out[i] = ops.ExtractImages(f.File, f.Password.Or(""), g.limits, req.Pages.Or(""), req.Content.Or(true))
 	}
 	return &gen.ExtractImagesOK{Results: out}, nil
+}
+
+func (g *Gear) Stamp(_ context.Context, req *gen.StampRequest) (*gen.StampOK, error) {
+	if len(req.Stamps) == 0 && !req.Seal.Set {
+		return nil, &ops.RequestError{Detail: "stamps or seal is required"}
+	}
+	specs := make([]ops.StampSpec, len(req.Stamps))
+	for i, st := range req.Stamps {
+		at := fmt.Sprintf("stamps[%d]", i)
+		s := ops.StampSpec{
+			Text: st.Text.Or(""), Font: string(st.Font.Or(gen.StampFontHelvetica)), Size: st.Size.Or(12), Color: st.Color.Or("#000000"),
+			Image: st.Image, Width: st.Width.Or(0), Pages: st.Pages.Or(""), Position: string(st.Position.Or(gen.StampPositionC)),
+			Rotate: st.Rotate.Or(0), Opacity: st.Opacity.Or(1), Behind: st.Behind.Or(false),
+		}
+		if o, ok := st.Offset.Get(); ok {
+			s.X, s.Y = o.X.Or(0), o.Y.Or(0)
+		}
+		switch {
+		case (s.Text == "") == (st.Image == nil):
+			return nil, &ops.RequestError{Detail: at + ": exactly one of text and image is required"}
+		case s.Text != "" && !ops.WinAnsi(s.Text):
+			return nil, &ops.RequestError{Detail: at + ".text: a character outside WinAnsiEncoding, which the standard 14 fonts cannot show"}
+		case s.Text != "" && strings.Contains(strings.NewReplacer("{page}", "", "{pages}", "").Replace(s.Text), "%"):
+			return nil, &ops.RequestError{Detail: at + ".text: % is not allowed"}
+		case !validColor(s.Color):
+			return nil, &ops.RequestError{Detail: at + ".color: not #RRGGBB"}
+		case st.Pages.Set && !ops.ValidPages(s.Pages):
+			return nil, &ops.RequestError{Detail: at + ".pages: not a page selection such as 1-3,7"}
+		}
+		specs[i] = s
+	}
+	var seal *ops.SealSpec
+	if sl, ok := req.Seal.Get(); ok {
+		seal = &ops.SealSpec{Image: sl.Image, Width: sl.Width, Pages: sl.Pages.Or(""), Left: sl.Side.Or(gen.SealSideRight) == gen.SealSideLeft}
+		if t, ok := sl.Top.Get(); ok {
+			seal.Top = &t
+		}
+		if sl.Pages.Set && !ops.ValidPages(seal.Pages) {
+			return nil, &ops.RequestError{Detail: "seal.pages: not a page selection such as 1-3,7"}
+		}
+	}
+	out := make([]gen.FileResult, len(req.Files))
+	for i, f := range req.Files {
+		out[i] = ops.Stamp(f.File, f.Password.Or(""), g.limits, specs, seal)
+	}
+	return &gen.StampOK{Results: out}, nil
+}
+
+func validColor(s string) bool {
+	if len(s) != 7 || s[0] != '#' {
+		return false
+	}
+	for _, c := range s[1:] {
+		if !strings.ContainsRune("0123456789abcdefABCDEF", c) {
+			return false
+		}
+	}
+	return true
 }
 
 func (g *Gear) NewError(ctx context.Context, err error) *gen.ProblemStatusCode {

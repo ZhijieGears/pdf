@@ -31,6 +31,58 @@ func (s *PageSource) setDefaults() {
 }
 
 // setDefaults set default value of fields.
+func (s *Seal) setDefaults() {
+	{
+		val := SealSide("right")
+		s.Side.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
+func (s *Stamp) setDefaults() {
+	{
+		val := StampFont("Helvetica")
+		s.Font.SetTo(val)
+	}
+	{
+		val := float64(12)
+		s.Size.SetTo(val)
+	}
+	{
+		val := string("#000000")
+		s.Color.SetTo(val)
+	}
+	{
+		val := StampPosition("c")
+		s.Position.SetTo(val)
+	}
+	{
+		val := float64(0)
+		s.Rotate.SetTo(val)
+	}
+	{
+		val := float64(1)
+		s.Opacity.SetTo(val)
+	}
+	{
+		val := bool(false)
+		s.Behind.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
+func (s *StampOffset) setDefaults() {
+	{
+		val := float64(0)
+		s.X.SetTo(val)
+	}
+	{
+		val := float64(0)
+		s.Y.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
 func (s *StructureRequest) setDefaults() {
 	{
 		val := bool(false)

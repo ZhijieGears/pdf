@@ -97,6 +97,23 @@ type Invoker interface {
 	//
 	// POST /structure
 	ReadStructure(ctx context.Context, request *StructureRequest) (*ReadStructureOK, error)
+	// Stamp invokes stamp operation.
+	//
+	// Paints each stamp on the pages it names, in order, on top of the page content or behind it. A text
+	// stamp is one or more lines ("\n") in one of the standard 14 Latin fonts, so its characters must be
+	// in WinAnsiEncoding (ISO 32000-1 annex D); {page} and {pages} become the page number and the page
+	// count, which makes headers and footers (position tc or bc). An image stamp paints a PNG or JPEG
+	// image width pt wide. position anchors the stamp to a corner, an edge's middle or the centre of the
+	// crop box; offset moves it (x to the right, y downwards), rotate turns it counterclockwise about its
+	// centre.
+	//
+	// seal cuts a seal image into as many vertical strips as there are pages it is put on and puts strip i
+	// on the i-th of those pages, flush with the page's right (or left) edge, so the strips make the whole
+	// seal when the pages are fanned out (a perforation seal). Each strip is width / pages wide; the
+	// seal's top is top pt from the top of the page (centred when not given).
+	//
+	// POST /stamp
+	Stamp(ctx context.Context, request *StampRequest) (*StampOK, error)
 }
 
 // Client implements OAS client.
@@ -663,6 +680,100 @@ func (c *Client) sendReadStructure(ctx context.Context, request *StructureReques
 
 	stage = "DecodeResponse"
 	result, err := decodeReadStructureResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// Stamp invokes stamp operation.
+//
+// Paints each stamp on the pages it names, in order, on top of the page content or behind it. A text
+// stamp is one or more lines ("\n") in one of the standard 14 Latin fonts, so its characters must be
+// in WinAnsiEncoding (ISO 32000-1 annex D); {page} and {pages} become the page number and the page
+// count, which makes headers and footers (position tc or bc). An image stamp paints a PNG or JPEG
+// image width pt wide. position anchors the stamp to a corner, an edge's middle or the centre of the
+// crop box; offset moves it (x to the right, y downwards), rotate turns it counterclockwise about its
+// centre.
+//
+// seal cuts a seal image into as many vertical strips as there are pages it is put on and puts strip i
+// on the i-th of those pages, flush with the page's right (or left) edge, so the strips make the whole
+// seal when the pages are fanned out (a perforation seal). Each strip is width / pages wide; the
+// seal's top is top pt from the top of the page (centred when not given).
+//
+// POST /stamp
+func (c *Client) Stamp(ctx context.Context, request *StampRequest) (*StampOK, error) {
+	res, err := c.sendStamp(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendStamp(ctx context.Context, request *StampRequest) (res *StampOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("stamp"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/stamp"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, StampOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/stamp"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeStampRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeStampResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
