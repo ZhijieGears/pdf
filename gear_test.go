@@ -443,7 +443,7 @@ func TestCasesOverHTTP(t *testing.T) {
 // unitCase names, for every load unit New registers, one case that uses it: the file in tests/cases and the case's
 // note (launchpad docs/platform/performance.md section 2: one case per unit).
 var unitCase = map[string]struct{ file, note string }{
-	"liberation": {"convertPdfA.json", "the bad file to PDF/A-2b: nothing left"},
+	"liberation":   {"convertPdfA.json", "the bad file to PDF/A-2b: nothing left"},
 	"hayro":        {"render.json", "both pages at 72 dpi"},
 	"noto-sans-sc": {"stamp.json", "a Chinese watermark in two lines on pages 1 and 2"},
 	"adobe-cmaps":  {"extractText.json", "the predefined CMap GBK-EUC-H, no ToUnicode"},
