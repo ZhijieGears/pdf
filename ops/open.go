@@ -98,6 +98,16 @@ func Open(b []byte, password string, l Limits) (d *Doc, p gen.FileProblem) {
 	if ctx.PageCount > l.Pages {
 		return nil, ProblemTooManyPages
 	}
+	// pdfcpu v0.16.4 leaves the objects of object streams undecoded in the table (types.LazyObjectStreamObject)
+	// until something dereferences them; the operations that walk every object (sanitize, removeHidden, the PDF/A
+	// check and conversion, repair) must see them as the dictionaries they are.
+	for n, e := range ctx.Table {
+		if _, lazy := e.Object.(types.LazyObjectStreamObject); lazy && !e.Free {
+			if _, err := ctx.Dereference(*types.NewIndirectRef(n, *e.Generation)); err != nil {
+				return nil, ProblemMalformed
+			}
+		}
+	}
 	return &Doc{Ctx: ctx, Pages: ctx.PageCount, l: l}, ""
 }
 

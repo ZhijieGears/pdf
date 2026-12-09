@@ -5,6 +5,14 @@ import "fmt"
 // riskyFile (contract/openapi.yaml sanitize) has a JavaScript open action, a JavaScript name tree, page and field additional actions, an XFA
 // form, a URI link, a launch link, a go-to link, a file attachment annotation and an EmbeddedFiles entry.
 func riskyFile() []byte {
+	p := riskyObjects()
+	return p.bytes("/Root 1 0 R")
+}
+
+// riskyCompressed is riskyFile with its dictionaries in an object stream (pdfw compressedBytes).
+func riskyCompressed() []byte { return riskyObjects().compressedBytes("/Root 1 0 R") }
+
+func riskyObjects() *pdfw {
 	p := newPDF()
 	root := p.reserve()
 	tree := p.reserve()
@@ -23,7 +31,7 @@ func riskyFile() []byte {
 	p.set(root, fmt.Sprintf("<< /Type /Catalog /Pages %s /OpenAction << /S /JavaScript /JS (app.alert(1)) >> "+
 		"/Names << /JavaScript << /Names [(init) << /S /JavaScript /JS (x) >>] >> /EmbeddedFiles << /Names [(a.txt) << /Type /Filespec /F (a.txt) /EF << /F %s >> >>] >> >> "+
 		"/AcroForm << /Fields [%s] /XFA %s >> >>", ref(tree), ref(data), ref(field), ref(xfa)))
-	return p.bytes("/Root " + ref(root))
+	return p
 }
 
 // hiddenFile (contract/openapi.yaml removeHidden) has two metadata entries, XMP, page PieceInfo, a layer turned off by default, invisible text, a
@@ -75,6 +83,11 @@ func cleanCases() (caseFile, caseFile) {
 			"pages": []obj{shown(612, 792, 0, "Risky")}, "fields": []obj{field},
 			"links": []obj{link(700, 720, nil), link(672, 692, nil), link(642, 662, obj{"target": 1})},
 		},
+	})
+	everything := san[0]
+	san = append(san, obj{
+		"note": "everything by default, the dictionaries in an object stream", "input": input(riskyCompressed()),
+		"removed": everything["removed"], "file": everything["file"],
 	})
 	san = append(san, obj{
 		"note": "scripts only", "input": input(risky), "params": obj{"remove": []string{"scripts"}},

@@ -88,6 +88,43 @@ func (p *pdfw) bytes(trailer string) []byte {
 	return b.Bytes()
 }
 
+// compressedBytes writes the file with every object that is not a stream in one object stream, unfiltered, and a
+// cross-reference stream (ISO 32000-1 7.5.7, 7.5.8; PDF 1.5): readers decode those objects only from the stream.
+func (p *pdfw) compressedBytes(trailer string) []byte {
+	var b bytes.Buffer
+	fmt.Fprintf(&b, "%%PDF-1.5\n%%\xe2\xe3\xcf\xd3\n")
+	n := len(p.objs)
+	stm, xrefObj := n+1, n+2
+	type entry struct{ kind, a, b int }
+	entries := make([]entry, n+3)
+	entries[0] = entry{0, 0, 65535}
+	var header, body bytes.Buffer
+	idx := 0
+	for i, o := range p.objs {
+		if strings.Contains(o, "\nstream\n") {
+			entries[i+1] = entry{1, b.Len(), 0}
+			fmt.Fprintf(&b, "%d 0 obj\n%s\nendobj\n", i+1, o)
+			continue
+		}
+		fmt.Fprintf(&header, "%d %d ", i+1, body.Len())
+		body.WriteString(o + "\n")
+		entries[i+1] = entry{2, stm, idx}
+		idx++
+	}
+	entries[stm] = entry{1, b.Len(), 0}
+	fmt.Fprintf(&b, "%d 0 obj\n<< /Type /ObjStm /N %d /First %d /Length %d >>\nstream\n%s%s\nendstream\nendobj\n",
+		stm, idx, header.Len(), header.Len()+body.Len(), header.Bytes(), body.Bytes())
+	entries[xrefObj] = entry{1, b.Len(), 0}
+	var rows bytes.Buffer
+	for _, e := range entries {
+		rows.Write([]byte{byte(e.kind), byte(e.a >> 24), byte(e.a >> 16), byte(e.a >> 8), byte(e.a), byte(e.b >> 8), byte(e.b)})
+	}
+	at := b.Len()
+	fmt.Fprintf(&b, "%d 0 obj\n<< /Type /XRef /Size %d /W [1 4 2] %s /Length %d >>\nstream\n%s\nendstream\nendobj\nstartxref\n%d\n%%%%EOF\n",
+		xrefObj, len(entries), trailer, rows.Len(), rows.Bytes(), at)
+	return b.Bytes()
+}
+
 type page struct {
 	media   string
 	extra   string

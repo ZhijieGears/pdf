@@ -82,6 +82,85 @@
   },
   {
    "file": {
+    "fields": [
+     {
+      "box": {
+       "tolerance": 0.00001,
+       "x0": 300,
+       "x1": 400,
+       "y0": 72,
+       "y1": 92
+      },
+      "name": "amount",
+      "page": 1,
+      "type": "text",
+      "value": "1"
+     }
+    ],
+    "links": [
+     {
+      "box": {
+       "tolerance": 0.00001,
+       "x0": 72,
+       "x1": 172,
+       "y0": 700,
+       "y1": 720
+      },
+      "page": 1
+     },
+     {
+      "box": {
+       "tolerance": 0.00001,
+       "x0": 72,
+       "x1": 172,
+       "y0": 672,
+       "y1": 692
+      },
+      "page": 1
+     },
+     {
+      "box": {
+       "tolerance": 0.00001,
+       "x0": 72,
+       "x1": 172,
+       "y0": 642,
+       "y1": 662
+      },
+      "page": 1,
+      "target": 1
+     }
+    ],
+    "pages": [
+     {
+      "height": 792,
+      "rotate": 0,
+      "text": "Risky",
+      "width": 612
+     }
+    ]
+   },
+   "input": {
+    "file": "JVBERi0xLjUKJeLjz9MKNCAwIG9iago8PCAgL0xlbmd0aCAzNiA+PgpzdHJlYW0KQlQgL0YxIDEyIFRmIDcyIDcwMCBUZCAoUmlza3kpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKOCAwIG9iago8PCAvVHlwZSAvRW1iZWRkZWRGaWxlIC9MZW5ndGggNyA+PgpzdHJlYW0KcGF5bG9hZAplbmRzdHJlYW0KZW5kb2JqCjExIDAgb2JqCjw8ICAvTGVuZ3RoIDQ3ID4+CnN0cmVhbQo8eGRwOnhkcCB4bWxuczp4ZHA9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGRwLyIvPgplbmRzdHJlYW0KZW5kb2JqCjEyIDAgb2JqCjw8IC9UeXBlIC9PYmpTdG0gL04gOCAvRmlyc3QgNDcgL0xlbmd0aCAxMTcxID4+CnN0cmVhbQoxIDAgMiAyOTcgMyAzMzkgNSA1ODIgNiA2ODIgNyA3NzMgOSA4NDkgMTAgOTY5IDw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiAvT3BlbkFjdGlvbiA8PCAvUyAvSmF2YVNjcmlwdCAvSlMgKGFwcC5hbGVydCgxKSkgPj4gL05hbWVzIDw8IC9KYXZhU2NyaXB0IDw8IC9OYW1lcyBbKGluaXQpIDw8IC9TIC9KYXZhU2NyaXB0IC9KUyAoeCkgPj5dID4+IC9FbWJlZGRlZEZpbGVzIDw8IC9OYW1lcyBbKGEudHh0KSA8PCAvVHlwZSAvRmlsZXNwZWMgL0YgKGEudHh0KSAvRUYgPDwgL0YgOCAwIFIgPj4gPj5dID4+ID4+IC9BY3JvRm9ybSA8PCAvRmllbGRzIFsxMCAwIFJdIC9YRkEgMTEgMCBSID4+ID4+Cjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+Cjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA0IDAgUiAvQUEgPDwgL08gPDwgL1MgL0phdmFTY3JpcHQgL0pTICh5KSA+PiA+PiAvQW5ub3RzIFs1IDAgUiA2IDAgUiA3IDAgUiA5IDAgUiAxMCAwIFJdID4+Cjw8IC9UeXBlIC9Bbm5vdCAvU3VidHlwZSAvTGluayAvUmVjdCBbNzIgNzIgMTcyIDkyXSAvQSA8PCAvUyAvVVJJIC9VUkkgKGh0dHBzOi8vZXhhbXBsZS5vcmcvKSA+PiA+Pgo8PCAvVHlwZSAvQW5ub3QgL1N1YnR5cGUgL0xpbmsgL1JlY3QgWzcyIDEwMCAxNzIgMTIwXSAvQSA8PCAvUyAvTGF1bmNoIC9GIChjYWxjLmV4ZSkgPj4gPj4KPDwgL1R5cGUgL0Fubm90IC9TdWJ0eXBlIC9MaW5rIC9SZWN0IFs3MiAxMzAgMTcyIDE1MF0gL0Rlc3QgWzMgMCBSIC9GaXRdID4+Cjw8IC9UeXBlIC9Bbm5vdCAvU3VidHlwZSAvRmlsZUF0dGFjaG1lbnQgL1JlY3QgWzEwIDEwIDMwIDMwXSAvRlMgPDwgL1R5cGUgL0ZpbGVzcGVjIC9GIChwLmJpbikgL0VGIDw8IC9GIDggMCBSID4+ID4+ID4+Cjw8IC9UeXBlIC9Bbm5vdCAvU3VidHlwZSAvV2lkZ2V0IC9UIChhbW91bnQpIC9GVCAvVHggL1YgKDEpIC9SZWN0IFszMDAgNzAwIDQwMCA3MjBdIC9QIDMgMCBSIC9BQSA8PCAvSyA8PCAvUyAvSmF2YVNjcmlwdCAvSlMgKEFGTnVtYmVyX0tleXN0cm9rZSkgPj4gPj4gPj4KCmVuZHN0cmVhbQplbmRvYmoKMTMgMCBvYmoKPDwgL1R5cGUgL1hSZWYgL1NpemUgMTQgL1cgWzEgNCAyXSAvUm9vdCAxIDAgUiAvTGVuZ3RoIDk4ID4+CnN0cmVhbQoAAAAAAP//AgAAAAwAAAIAAAAMAAECAAAADAACAQAAAA8AAAIAAAAMAAMCAAAADAAEAgAAAAwABQEAAABmAAACAAAADAAGAgAAAAwABwEAAACyAAABAAABFQAAAQAABfoAAAplbmRzdHJlYW0KZW5kb2JqCnN0YXJ0eHJlZgoxNTMwCiUlRU9GCg=="
+   },
+   "note": "everything by default, the dictionaries in an object stream",
+   "removed": [
+    {
+     "count": 2,
+     "kind": "actions"
+    },
+    {
+     "count": 2,
+     "kind": "embedded"
+    },
+    {
+     "count": 5,
+     "kind": "scripts"
+    }
+   ],
+   "source": "reference"
+  },
+  {
+   "file": {
     "annotations": [
      {
       "box": {
