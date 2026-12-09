@@ -535,3 +535,11 @@ func (g *Gear) AddTextLayer(_ context.Context, req *gen.TextLayerRequest) (*gen.
 	}
 	return &gen.AddTextLayerOK{Results: out}, nil
 }
+
+func (g *Gear) Repair(_ context.Context, req *gen.FilesRequest) (*gen.RepairOK, error) {
+	out := make([]gen.RepairResult, len(req.Files))
+	for i, f := range req.Files {
+		out[i] = ops.Repair(f.File, f.Password.Or(""), g.limits)
+	}
+	return &gen.RepairOK{Results: out}, nil
+}

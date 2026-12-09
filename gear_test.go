@@ -90,6 +90,7 @@ var batch = map[string]struct {
 	"fillForm":        {"files", []string{"input"}},
 	"addFields":       {"files", []string{"input"}},
 	"addTextLayer":    {"files", []string{"input"}},
+	"repair":          {"files", []string{"input"}},
 }
 
 // described replaces every file a result holds (file, documents) by what the Gear's readers find in it (https://github.com/ZhijieGears/pdf/blob/main/README.md): the
@@ -693,6 +694,40 @@ func TestTextWithoutAdobeCMaps(t *testing.T) {
 			t.Errorf("%s: %d %s, want data_missing", note, code, body)
 		case !needs && code != http.StatusOK:
 			t.Errorf("%s: %d %s", note, code, body)
+		}
+	}
+}
+
+// The values of each x-extensible-enum are constants in ops, since ogen generates none for them (launchpad
+// docs/platform/gears.md section 2.2); they must be the contract's.
+func TestExtensibleEnums(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("contract", "openapi.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Components struct {
+			Schemas map[string]struct {
+				Enum []string `yaml:"x-extensible-enum"`
+			}
+		}
+	}
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	strs := func(v any) []string {
+		var out []string
+		rv := reflect.ValueOf(v)
+		for i := range rv.Len() {
+			out = append(out, rv.Index(i).String())
+		}
+		return out
+	}
+	for schema, values := range map[string][]string{
+		"FileProblem": strs(ops.Problems), "FontMapping": strs(ops.FontMappings), "Repaired": strs(ops.Repairs),
+	} {
+		if want := doc.Components.Schemas[schema].Enum; !reflect.DeepEqual(values, want) {
+			t.Errorf("%s: ops has %v, the contract %v", schema, values, want)
 		}
 	}
 }

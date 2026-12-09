@@ -17,6 +17,9 @@ const (
 
 var Problems = []gen.FileProblem{ProblemNotPDF, ProblemTooLarge, ProblemTooManyPages, ProblemPassword, ProblemMalformed, ProblemPageRange, ProblemPermissions, ProblemImage, ProblemExtraction, ProblemFormValue}
 
+// Repairs are the values of Repaired (contract/openapi.yaml).
+var Repairs = []gen.Repaired{RepairXref, RepairStreamLength, RepairTruncated}
+
 var FontMappings = []gen.FontMapping{"to_unicode", "encoding", "identity", "collection", "none"}
 
 type RequestError struct{ Detail string }

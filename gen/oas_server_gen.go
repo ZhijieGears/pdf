@@ -165,6 +165,20 @@ type Handler interface {
 	//
 	// POST /remove-hidden
 	RemoveHidden(ctx context.Context, req *RemoveHiddenRequest) (*RemoveHiddenOK, error)
+	// Repair implements repair operation.
+	//
+	// Finds what is wrong with each file and writes it again from what can be read: xref (the
+	// cross-reference table or stream is missing, or points objects to the wrong places: it is rebuilt
+	// from the objects found by their "N G obj" keywords, the last definition of a number winning, with
+	// the objects of object streams), stream_length (a stream's Length disagrees with its endstream
+	// keyword: the data up to endstream is taken), truncated (the file ends inside an object or has no
+	// %%EOF: what is there is kept). The catalog is the last trailer's Root, else the last object typed
+	// Catalog. A file with nothing wrong is rewritten as it is (a full rewrite, which also drops earlier
+	// revisions); repaired is then empty. A file without a catalog to rebuild from is malformed. Compare
+	// qpdf's and PDFium's recovery: like them this recovers objects, not lost bytes.
+	//
+	// POST /repair
+	Repair(ctx context.Context, req *FilesRequest) (*RepairOK, error)
 	// Sanitize implements sanitize operation.
 	//
 	// Removes what can run or reach outside when the file is opened (remove, all three by default):

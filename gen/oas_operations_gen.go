@@ -18,6 +18,7 @@ const (
 	ReadAnnotationsOperation OperationName = "ReadAnnotations"
 	ReadStructureOperation   OperationName = "ReadStructure"
 	RemoveHiddenOperation    OperationName = "RemoveHidden"
+	RepairOperation          OperationName = "Repair"
 	SanitizeOperation        OperationName = "Sanitize"
 	StampOperation           OperationName = "Stamp"
 )

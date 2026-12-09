@@ -449,6 +449,37 @@ paths:
                     type: array
                     items: {$ref: '#/components/schemas/FileResult'}
         default: {$ref: '#/components/responses/Problem'}
+  /repair:
+    post:
+      operationId: repair
+      summary: Repair damaged PDF files
+      description: |
+        Finds what is wrong with each file and writes it again from what can be read: xref (the cross-reference
+        table or stream is missing, or points objects to the wrong places: it is rebuilt from the objects found by
+        their "N G obj" keywords, the last definition of a number winning, with the objects of object streams),
+        stream_length (a stream's Length disagrees with its endstream keyword: the data up to endstream is taken),
+        truncated (the file ends inside an object or has no %%EOF: what is there is kept). The catalog is the last
+        trailer's Root, else the last object typed Catalog. A file with nothing wrong is rewritten as it is (a full
+        rewrite, which also drops earlier revisions); repaired is then empty. A file without a catalog to rebuild
+        from is malformed. Compare qpdf's and PDFium's recovery: like them this recovers objects, not lost bytes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FilesRequest'}
+      responses:
+        '200':
+          description: One result per file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/RepairResult'}
+        default: {$ref: '#/components/responses/Problem'}
 components:
   responses:
     Problem:
@@ -932,6 +963,20 @@ components:
           minItems: 1
           maxItems: 10
           items: {$ref: '#/components/schemas/TextLayerInput'}
+    Repaired:
+      type: string
+      description: What was wrong (repair); callers show a value they do not know as it is.
+      x-extensible-enum: [xref, stream_length, truncated]
+    RepairResult:
+      type: object
+      properties:
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/FileProblem'}
+        file: {$ref: '#/components/schemas/File'}
+        repaired:
+          type: array
+          items: {$ref: '#/components/schemas/Repaired'}
     StructureRequest:
       type: object
       required: [files]

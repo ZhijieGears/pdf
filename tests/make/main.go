@@ -88,4 +88,5 @@ func main() {
 	write(dir, ff)
 	write(dir, af)
 	write(dir, textLayerCases())
+	write(dir, repairCases())
 }

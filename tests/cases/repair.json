@@ -1,0 +1,146 @@
+{
+ "operation": "repair",
+ "cases": [
+  {
+   "file": {
+    "pages": [
+     {
+      "height": 792,
+      "rotate": 0,
+      "text": "Hello Repair",
+      "width": 612
+     }
+    ]
+   },
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA0IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgIC9MZW5ndGggNDMgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MDAgVGQgKEhlbGxvIFJlcGFpcikgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNQowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTIyIDAwMDAwIG4NCjAwMDAwMDAyOTggMDAwMDAgbg0KdHJhaWxlcgo8PCAvU2l6ZSA1IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgozOTIKJSVFT0YK"
+   },
+   "note": "an intact file is rewritten, nothing repaired",
+   "repaired": [],
+   "source": "reference"
+  },
+  {
+   "file": {
+    "pages": [
+     {
+      "height": 792,
+      "rotate": 0,
+      "text": "Hello Repair",
+      "width": 612
+     }
+    ]
+   },
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA0IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgIC9MZW5ndGggNDMgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MDAgVGQgKEhlbGxvIFJlcGFpcikgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNQowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMjIgMDAwMDAgbg0KMDAwMDAwMDA3MiAwMDAwMCBuDQowMDAwMDAwMTI5IDAwMDAwIG4NCjAwMDAwMDAzMDUgMDAwMDAgbg0KdHJhaWxlcgo8PCAvU2l6ZSA1IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgozOTIKJSVFT0YK"
+   },
+   "note": "cross-reference offsets that miss their objects",
+   "repaired": [
+    "xref"
+   ],
+   "source": "reference"
+  },
+  {
+   "file": {
+    "pages": [
+     {
+      "height": 792,
+      "rotate": 0,
+      "text": "Hello Repair",
+      "width": 612
+     }
+    ]
+   },
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA0IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgIC9MZW5ndGggNDMgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MDAgVGQgKEhlbGxvIFJlcGFpcikgVGogRVQKZW5kc3RyZWFtCmVuZG9iago="
+   },
+   "note": "no cross-reference table, trailer or %%EOF",
+   "repaired": [
+    "truncated",
+    "xref"
+   ],
+   "source": "reference"
+  },
+  {
+   "file": {
+    "pages": [
+     {
+      "height": 792,
+      "rotate": 0,
+      "text": "Hello Repair",
+      "width": 612
+     }
+    ]
+   },
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA0IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgIC9MZW5ndGggMjAgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MDAgVGQgKEhlbGxvIFJlcGFpcikgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNQowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTIyIDAwMDAwIG4NCjAwMDAwMDAyOTggMDAwMDAgbg0KdHJhaWxlcgo8PCAvU2l6ZSA1IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgozOTIKJSVFT0YK"
+   },
+   "note": "a content stream whose Length is too short",
+   "repaired": [
+    "stream_length"
+   ],
+   "source": "reference"
+  },
+  {
+   "file": {
+    "pages": [
+     {
+      "height": 792,
+      "rotate": 0,
+      "text": "Hello Repair",
+      "width": 612
+     }
+    ]
+   },
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA0IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgIC9MZW5ndGggNDMgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MDAgVGQgKEhlbGxvIFJlcGFpcikgVGo="
+   },
+   "note": "a file cut inside its content stream",
+   "repaired": [
+    "stream_length",
+    "truncated",
+    "xref"
+   ],
+   "source": "reference"
+  },
+  {
+   "file": {
+    "pages": [
+     {
+      "height": 792,
+      "rotate": 0,
+      "text": "Hello Repair",
+      "width": 612
+     }
+    ]
+   },
+   "input": {
+    "file": "JVBERi0xLjcKMyAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSA+PiA+PiA+PiAvQ29udGVudHMgNCAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA0MyA+PgpzdHJlYW0KQlQgL0YxIDEyIFRmIDcyIDcwMCBUZCAoSGVsbG8gUmVwYWlyKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL09ialN0bSAvTiAyIC9GaXJzdCA5IC9MZW5ndGggODQgPj4Kc3RyZWFtCjEgMCAyIDM0IDw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiA+PiA8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL1hSZWYgL1NpemUgNyAvVyBbMSA0IDJdIC9Sb290IDEgMCBSIC9MZW5ndGggNDkgPj4Kc3RyZWFtCgAAAAAA//8CAAAABQAAAgAAAAUAAQEAAAAJAAABAAAAuAAAAQAAARUAAAEAAAG3AAAKZW5kc3RyZWFtCmVuZG9iagpzdGFydHhyZWYKOTk5OQolJUVPRgo="
+   },
+   "note": "an object stream behind a cross-reference stream that startxref misses",
+   "repaired": [
+    "xref"
+   ],
+   "source": "reference"
+  },
+  {
+   "input": {
+    "file": "JVBERi0xLjcKMSAwIG9iago8PCA+PgplbmRvYmoK"
+   },
+   "note": "a header and nothing to rebuild from",
+   "problems": [
+    "malformed"
+   ],
+   "source": "reference"
+  },
+  {
+   "input": {
+    "file": "bm9wZQ=="
+   },
+   "note": "not a PDF",
+   "problems": [
+    "not_pdf"
+   ],
+   "source": "reference"
+  }
+ ]
+}

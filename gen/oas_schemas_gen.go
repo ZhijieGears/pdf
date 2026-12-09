@@ -3788,6 +3788,59 @@ func (s *RemovedCount) SetCount(val int) {
 
 type RemovedKind string
 
+type RepairOK struct {
+	Results []RepairResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *RepairOK) GetResults() []RepairResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *RepairOK) SetResults(val []RepairResult) {
+	s.Results = val
+}
+
+// Ref: #/components/schemas/RepairResult
+type RepairResult struct {
+	Problems []FileProblem `json:"problems"`
+	File     File          `json:"file"`
+	Repaired []Repaired    `json:"repaired"`
+}
+
+// GetProblems returns the value of Problems.
+func (s *RepairResult) GetProblems() []FileProblem {
+	return s.Problems
+}
+
+// GetFile returns the value of File.
+func (s *RepairResult) GetFile() File {
+	return s.File
+}
+
+// GetRepaired returns the value of Repaired.
+func (s *RepairResult) GetRepaired() []Repaired {
+	return s.Repaired
+}
+
+// SetProblems sets the value of Problems.
+func (s *RepairResult) SetProblems(val []FileProblem) {
+	s.Problems = val
+}
+
+// SetFile sets the value of File.
+func (s *RepairResult) SetFile(val File) {
+	s.File = val
+}
+
+// SetRepaired sets the value of Repaired.
+func (s *RepairResult) SetRepaired(val []Repaired) {
+	s.Repaired = val
+}
+
+type Repaired string
+
 type SanitizeOK struct {
 	Results []CleanResult `json:"results"`
 }

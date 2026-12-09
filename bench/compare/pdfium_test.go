@@ -173,7 +173,7 @@ func TestPdfiumReadsWhatTheGearWrites(t *testing.T) {
 	}
 	s := httptest.NewServer(h)
 	defer s.Close()
-	paths := map[string]string{"editPages": "/pages", "encrypt": "/encrypt", "decrypt": "/decrypt", "stamp": "/stamp", "sanitize": "/sanitize", "removeHidden": "/remove-hidden", "annotate": "/annotate", "fillForm": "/form/fill", "addFields": "/form/fields", "addTextLayer": "/text-layer"}
+	paths := map[string]string{"editPages": "/pages", "encrypt": "/encrypt", "decrypt": "/decrypt", "stamp": "/stamp", "sanitize": "/sanitize", "removeHidden": "/remove-hidden", "annotate": "/annotate", "fillForm": "/form/fill", "addFields": "/form/fields", "addTextLayer": "/text-layer", "repair": "/repair"}
 	checked := 0
 	for op, path := range paths {
 		for _, c := range caseFile(t, op) {
@@ -342,4 +342,41 @@ func number(v any) (float64, error) {
 		return 0, fmt.Errorf("not a number: %v", v)
 	}
 	return n.Float64()
+}
+
+// TestPdfiumRecoversTheDamagedFiles (launchpad docs/platform/gears.md section 2.4): PDFium's own recovery reads each
+// damaged input of the repair cases to the text the case expects of the repaired file.
+// pdfiumCannotRecover are the damaged inputs PDFium (go-pdfium v1.21.6) does not open: without any trailer it
+// finds no catalog, where repair takes the object typed Catalog (contract/openapi.yaml repair).
+var pdfiumCannotRecover = map[string]bool{
+	"no cross-reference table, trailer or %%EOF": true,
+	"a file cut inside its content stream":       true,
+}
+
+func TestPdfiumRecoversTheDamagedFiles(t *testing.T) {
+	p := pdfiumInstance(t)
+	compared := 0
+	for _, c := range caseFile(t, "repair") {
+		note, _ := c["note"].(string)
+		f, ok := c["file"].(map[string]any)
+		if !ok || pdfiumCannotRecover[note] {
+			continue
+		}
+		file, pw := fileOf(t, c["input"])
+		pages, ok := readWithPdfium(t, p, file, pw)
+		if !ok {
+			t.Errorf("%s: PDFium cannot open it", note)
+			continue
+		}
+		want, _ := f["pages"].([]any)
+		for i, w := range want {
+			wm, _ := w.(map[string]any)
+			text, _ := wm["text"].(string)
+			if i >= len(pages) || squeeze(pages[i].text) != squeeze(text) {
+				t.Errorf("%s page %d: PDFium reads %v, the case expects %q", note, i+1, pages, text)
+			}
+		}
+		compared++
+	}
+	t.Logf("PDFium agrees on %d damaged files", compared)
 }

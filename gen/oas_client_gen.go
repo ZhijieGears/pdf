@@ -184,6 +184,20 @@ type Invoker interface {
 	//
 	// POST /remove-hidden
 	RemoveHidden(ctx context.Context, request *RemoveHiddenRequest) (*RemoveHiddenOK, error)
+	// Repair invokes repair operation.
+	//
+	// Finds what is wrong with each file and writes it again from what can be read: xref (the
+	// cross-reference table or stream is missing, or points objects to the wrong places: it is rebuilt
+	// from the objects found by their "N G obj" keywords, the last definition of a number winning, with
+	// the objects of object streams), stream_length (a stream's Length disagrees with its endstream
+	// keyword: the data up to endstream is taken), truncated (the file ends inside an object or has no
+	// %%EOF: what is there is kept). The catalog is the last trailer's Root, else the last object typed
+	// Catalog. A file with nothing wrong is rewritten as it is (a full rewrite, which also drops earlier
+	// revisions); repaired is then empty. A file without a catalog to rebuild from is malformed. Compare
+	// qpdf's and PDFium's recovery: like them this recovers objects, not lost bytes.
+	//
+	// POST /repair
+	Repair(ctx context.Context, request *FilesRequest) (*RepairOK, error)
 	// Sanitize invokes sanitize operation.
 	//
 	// Removes what can run or reach outside when the file is opened (remove, all three by default):
@@ -1329,6 +1343,97 @@ func (c *Client) sendRemoveHidden(ctx context.Context, request *RemoveHiddenRequ
 
 	stage = "DecodeResponse"
 	result, err := decodeRemoveHiddenResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// Repair invokes repair operation.
+//
+// Finds what is wrong with each file and writes it again from what can be read: xref (the
+// cross-reference table or stream is missing, or points objects to the wrong places: it is rebuilt
+// from the objects found by their "N G obj" keywords, the last definition of a number winning, with
+// the objects of object streams), stream_length (a stream's Length disagrees with its endstream
+// keyword: the data up to endstream is taken), truncated (the file ends inside an object or has no
+// %%EOF: what is there is kept). The catalog is the last trailer's Root, else the last object typed
+// Catalog. A file with nothing wrong is rewritten as it is (a full rewrite, which also drops earlier
+// revisions); repaired is then empty. A file without a catalog to rebuild from is malformed. Compare
+// qpdf's and PDFium's recovery: like them this recovers objects, not lost bytes.
+//
+// POST /repair
+func (c *Client) Repair(ctx context.Context, request *FilesRequest) (*RepairOK, error) {
+	res, err := c.sendRepair(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendRepair(ctx context.Context, request *FilesRequest) (res *RepairOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("repair"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/repair"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, RepairOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/repair"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeRepairRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeRepairResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
