@@ -4,6 +4,7 @@ package casein
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"sync"
@@ -60,3 +61,50 @@ var Gear = sync.OnceValues(func() (*pdf.Gear, error) {
 	g, _, err := pdf.New(dir, gearkit.LoadModes()["lazy"])
 	return g, err
 })
+
+// Request decodes the request a case makes into the operation's request type: the batch's params with the case's
+// input as the one file (gear_test.go batch).
+func Request(c map[string]any, req interface{ UnmarshalJSON([]byte) error }) {
+	m := map[string]any{}
+	if p, ok := c["params"].(map[string]any); ok {
+		for k, v := range p {
+			m[k] = v
+		}
+	}
+	m["files"] = []any{c["input"]}
+	b, err := json.Marshal(m)
+	if err != nil {
+		panic(err)
+	}
+	if err := req.UnmarshalJSON(b); err != nil {
+		panic(err)
+	}
+}
+
+// NotoSansSC is the font file of the raw file noto-sans-sc the Gear installs (gear.yaml), for the candidates that
+// set Chinese text with it.
+var NotoSansSC = sync.OnceValue(func() []byte {
+	if _, err := Gear(); err != nil {
+		panic(err)
+	}
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		panic(err)
+	}
+	b, err := os.ReadFile(filepath.Join(cache, "gears", "load", "pdf", "noto-sans-sc.tar"))
+	if err != nil {
+		panic(err)
+	}
+	ttf, err := ops.TarEntry(b, "NotoSansSC-Regular.ttf")
+	if err != nil {
+		panic(err)
+	}
+	return ttf
+})
+
+// Annotates reports whether a case of the annotations part is one of annotate (it adds or removes) rather than
+// of readAnnotations.
+func Annotates(c map[string]any) bool {
+	p, _ := c["params"].(map[string]any)
+	return p["add"] != nil || p["remove"] != nil
+}

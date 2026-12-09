@@ -1,6 +1,7 @@
 package compare
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/ZhijieGears/pdf/bench/adapt/seehuhn"
 	"github.com/ZhijieGears/pdf/bench/cases"
 	"github.com/ZhijieGears/pdf/internal/casejson"
+	"github.com/ZhijieGears/pdf/internal/describe"
 )
 
 const Own = "自己写"
@@ -43,6 +45,31 @@ var Parts = []Part{
 			{Name: Own, Footprint: "own-text", Prepare: own.PrepareText, Run: own.RunText},
 			{Name: "seehuhn go-pdf", Footprint: "seehuhn-text", Prepare: seehuhn.PrepareText, Run: seehuhn.RunText},
 		},
+	},
+	{
+		Name:  "表单填写与扁平化",
+		Input: []string{"input"},
+		Candidates: []Candidate{
+			{Name: Own, Prepare: own.PrepareFill, Run: own.RunFill},
+			{Name: "seehuhn go-pdf", Prepare: seehuhn.PrepareFill, Run: seehuhn.RunFill},
+		},
+		Check: described,
+	},
+	{
+		Name:  "注释读取与写入",
+		Input: []string{"input"},
+		Candidates: []Candidate{
+			{Name: Own, Prepare: own.PrepareAnnotations, Run: own.RunAnnotations},
+		},
+		Check: described,
+	},
+	{
+		Name:  "PDF 表单生成",
+		Input: []string{"input"},
+		Candidates: []Candidate{
+			{Name: Own, Prepare: own.PrepareFields, Run: own.RunFields},
+		},
+		Check: described,
 	},
 	{
 		Name:  "结构读取",
@@ -103,4 +130,21 @@ func (p Part) Passes(c Candidate, in any, k map[string]any, echo []string) (pass
 		return p.Check(c.Run(in), k)
 	}
 	return casejson.Matches(c.Run(in), k, p.Input, echo)
+}
+
+// described compares a result that holds a written file by what the Gear's readers find in the file
+// (internal/describe), as gear_test.go does.
+func described(got any, k map[string]any) bool {
+	b, err := json.Marshal(got)
+	if err != nil {
+		return false
+	}
+	var m map[string]any
+	if err := casejson.Decode(b, &m); err != nil {
+		return false
+	}
+	if err := describe.Results(m, describe.Passwords(k)); err != nil {
+		return false
+	}
+	return casejson.Matches(m, k, []string{"input"}, nil)
 }

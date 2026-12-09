@@ -4,8 +4,8 @@ import "fmt"
 
 // formFile (contract/openapi.yaml fillForm) has on its Letter page the text "Form" and the fields name (text, auto
 // size, MaxLen 10), agree (check box), choice (radio buttons A and B), country (combo box ES, CN) and sig
-// (signature).
-func formFile() []byte {
+// (signature); with outline, also a bookmark to the page and the title Application.
+func formFile(outline bool) []byte {
 	p := newPDF()
 	root := p.reserve()
 	tree := p.reserve()
@@ -27,13 +27,21 @@ func formFile() []byte {
 	p.set(page, fmt.Sprintf("<< /Type /Page /Parent %s /MediaBox [0 0 612 792] /Resources << %s >> /Contents %s /Annots [%s %s %s %s %s %s] >>",
 		ref(tree), helvRes, ref(c), ref(name), ref(agree), ref(ra), ref(rb), ref(country), ref(sig)))
 	p.set(tree, fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count 1 >>", ref(page)))
-	p.set(root, fmt.Sprintf("<< /Type /Catalog /Pages %s /AcroForm << /Fields [%s %s %s %s %s] /DA (/Helv 0 Tf 0 g) /NeedAppearances true >> >>",
-		ref(tree), ref(name), ref(agree), ref(choice), ref(country), ref(sig)))
-	return p.bytes("/Root " + ref(root))
+	extra, trailer := "", ""
+	if outline {
+		o := p.reserve()
+		item := p.add(fmt.Sprintf("<< /Title (Form) /Parent %s /Dest [%s /Fit] >>", ref(o), ref(page)))
+		p.set(o, fmt.Sprintf("<< /Type /Outlines /First %s /Last %s /Count 1 >>", ref(item), ref(item)))
+		extra = " /Outlines " + ref(o)
+		trailer = fmt.Sprintf(" /Info %s", ref(p.add("<< /Title (Application) >>")))
+	}
+	p.set(root, fmt.Sprintf("<< /Type /Catalog /Pages %s /AcroForm << /Fields [%s %s %s %s %s] /DA (/Helv 0 Tf 0 g) /NeedAppearances true >>%s >>",
+		ref(tree), ref(name), ref(agree), ref(choice), ref(country), ref(sig), extra))
+	return p.bytes("/Root " + ref(root) + trailer)
 }
 
 func formsCases() (caseFile, caseFile) {
-	file := formFile()
+	file := formFile(false)
 	// The fields as readStructure gives them (y as displayed is 792 - y) (contract/openapi.yaml).
 	field := func(name, typ, value string, options []string, b obj) obj {
 		o := obj{"name": name, "type": typ, "page": 1, "box": b}
@@ -70,6 +78,11 @@ func formsCases() (caseFile, caseFile) {
 		{
 			"note": "fill and flatten", "input": input(file), "params": obj{"values": values, "flatten": true},
 			"file": obj{"pages": page("Form\nBob\nES")},
+		},
+		// Flattening changes only the form: the document's bookmarks and information stay.
+		{
+			"note": "fill and flatten keep the bookmark and the title", "input": input(formFile(true)), "params": obj{"values": values, "flatten": true},
+			"file": obj{"pages": page("Form\nBob\nES"), "bookmarks": []obj{{"title": "Form", "page": 1}}, "metadata": obj{"title": "Application", "xmp": false}},
 		},
 		{"note": "a field the file does not have", "input": input(file), "params": obj{"values": []obj{{"name": "nope", "value": "x"}}}, "problems": []string{"form_value"}},
 		{"note": "a check box state it does not have", "input": input(file), "params": obj{"values": []obj{{"name": "agree", "value": "Maybe"}}}, "problems": []string{"form_value"}},
