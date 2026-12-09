@@ -12,5 +12,7 @@ const (
 	ExtractImagesOperation OperationName = "ExtractImages"
 	ExtractTextOperation   OperationName = "ExtractText"
 	ReadStructureOperation OperationName = "ReadStructure"
+	RemoveHiddenOperation  OperationName = "RemoveHidden"
+	SanitizeOperation      OperationName = "Sanitize"
 	StampOperation         OperationName = "Stamp"
 )

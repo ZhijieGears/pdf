@@ -11,6 +11,8 @@ operations:
   decrypt: {call: request}
   extractImages: {call: request}
   stamp: {call: request}
+  sanitize: {call: request}
+  removeHidden: {call: request}
 config:
   type: object
   additionalProperties: false

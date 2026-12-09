@@ -83,6 +83,8 @@ var batch = map[string]struct {
 	"decrypt":       {"files", []string{"input"}},
 	"extractImages": {"files", []string{"input"}},
 	"stamp":         {"files", []string{"input"}},
+	"sanitize":      {"files", []string{"input"}},
+	"removeHidden":  {"files", []string{"input"}},
 }
 
 // described replaces every file a result holds (file, documents) by what the Gear's readers find in it: the
@@ -613,6 +615,8 @@ var rejected = []struct {
 	{"stamp text outside WinAnsiEncoding", "/stamp", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "stamps": []any{map[string]any{"text": "机密"}}}},
 	{"stamp with text and image", "/stamp", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "stamps": []any{map[string]any{"text": "a", "image": "UEs="}}}},
 	{"stamp colour not #RRGGBB", "/stamp", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "stamps": []any{map[string]any{"text": "a", "color": "red"}}}},
+	{"sanitize unknown kind", "/sanitize", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "remove": []string{"macros"}}},
+	{"remove-hidden nothing to remove", "/remove-hidden", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "remove": []string{}}},
 	{"nothing to stamp", "/stamp", map[string]any{"files": []any{map[string]any{"file": "UEs="}}}},
 }
 

@@ -78,6 +78,31 @@ type Handler interface {
 	//
 	// POST /structure
 	ReadStructure(ctx context.Context, req *StructureRequest) (*ReadStructureOK, error)
+	// RemoveHidden implements removeHidden operation.
+	//
+	// Removes information a reader of the pages does not see (remove; by default metadata, hidden_layers,
+	// comments and thumbnails): metadata (every entry of the document information dictionary, XMP metadata
+	// on the catalog and on any object, and the private data of the applications that wrote the file,
+	// PieceInfo), hidden_layers (content, XObjects and annotations of optional content groups the default
+	// configuration turns off), invisible_text (text shown with rendering mode 3 or 7: an OCR layer is
+	// such text, so it goes only when asked), comments (annotations other than links, form widgets,
+	// printer's marks, trap networks and watermarks) and thumbnails (page thumbnail images). removed
+	// counts what went, per kind.
+	//
+	// POST /remove-hidden
+	RemoveHidden(ctx context.Context, req *RemoveHiddenRequest) (*RemoveHiddenOK, error)
+	// Sanitize implements sanitize operation.
+	//
+	// Removes what can run or reach outside when the file is opened (remove, all three by default):
+	// scripts (JavaScript actions wherever they are: the document's open action, additional actions of the
+	// document, pages, annotations and fields, action chains, the JavaScript name tree; and XFA forms,
+	// which carry scripts; AcroForm fields stay), actions (launch, URI, remote and embedded go-to,
+	// submit-form, import-data, rich media, movie, sound and rendition actions: links keep their place but
+	// lose the action) and embedded (the EmbeddedFiles name tree, a portable collection, file attachment,
+	// rich media, screen, movie, sound and 3D annotations). removed counts what went, per kind.
+	//
+	// POST /sanitize
+	Sanitize(ctx context.Context, req *SanitizeRequest) (*SanitizeOK, error)
 	// Stamp implements stamp operation.
 	//
 	// Paints each stamp on the pages it names, in order, on top of the page content or behind it. A text

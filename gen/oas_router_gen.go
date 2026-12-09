@@ -23,7 +23,13 @@ var (
 	rn3AllowedHeaders = map[string]string{
 		"POST": "Content-Type",
 	}
-	rn9AllowedHeaders = map[string]string{
+	rn8AllowedHeaders = map[string]string{
+		"POST": "Content-Type",
+	}
+	rn10AllowedHeaders = map[string]string{
+		"POST": "Content-Type",
+	}
+	rn12AllowedHeaders = map[string]string{
 		"POST": "Content-Type",
 	}
 	rn7AllowedHeaders = map[string]string{
@@ -184,9 +190,34 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 
-			case 's': // Prefix: "st"
+			case 'r': // Prefix: "remove-hidden"
 
-				if l := len("st"); len(elem) >= l && elem[0:l] == "st" {
+				if l := len("remove-hidden"); len(elem) >= l && elem[0:l] == "remove-hidden" {
+					elem = elem[l:]
+				} else {
+					break
+				}
+
+				if len(elem) == 0 {
+					// Leaf node.
+					switch r.Method {
+					case "POST":
+						s.handleRemoveHiddenRequest([0]string{}, elemIsEscaped, w, r)
+					default:
+						s.notAllowed(w, r, notAllowedParams{
+							allowedMethods: "POST",
+							allowedHeaders: rn8AllowedHeaders,
+							acceptPost:     "application/json",
+							acceptPatch:    "",
+						})
+					}
+
+					return
+				}
+
+			case 's': // Prefix: "s"
+
+				if l := len("s"); len(elem) >= l && elem[0:l] == "s" {
 					elem = elem[l:]
 				} else {
 					break
@@ -196,9 +227,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					break
 				}
 				switch elem[0] {
-				case 'a': // Prefix: "amp"
+				case 'a': // Prefix: "anitize"
 
-					if l := len("amp"); len(elem) >= l && elem[0:l] == "amp" {
+					if l := len("anitize"); len(elem) >= l && elem[0:l] == "anitize" {
 						elem = elem[l:]
 					} else {
 						break
@@ -208,11 +239,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 						// Leaf node.
 						switch r.Method {
 						case "POST":
-							s.handleStampRequest([0]string{}, elemIsEscaped, w, r)
+							s.handleSanitizeRequest([0]string{}, elemIsEscaped, w, r)
 						default:
 							s.notAllowed(w, r, notAllowedParams{
 								allowedMethods: "POST",
-								allowedHeaders: rn9AllowedHeaders,
+								allowedHeaders: rn10AllowedHeaders,
 								acceptPost:     "application/json",
 								acceptPatch:    "",
 							})
@@ -221,29 +252,68 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 						return
 					}
 
-				case 'r': // Prefix: "ructure"
+				case 't': // Prefix: "t"
 
-					if l := len("ructure"); len(elem) >= l && elem[0:l] == "ructure" {
+					if l := len("t"); len(elem) >= l && elem[0:l] == "t" {
 						elem = elem[l:]
 					} else {
 						break
 					}
 
 					if len(elem) == 0 {
-						// Leaf node.
-						switch r.Method {
-						case "POST":
-							s.handleReadStructureRequest([0]string{}, elemIsEscaped, w, r)
-						default:
-							s.notAllowed(w, r, notAllowedParams{
-								allowedMethods: "POST",
-								allowedHeaders: rn7AllowedHeaders,
-								acceptPost:     "application/json",
-								acceptPatch:    "",
-							})
+						break
+					}
+					switch elem[0] {
+					case 'a': // Prefix: "amp"
+
+						if l := len("amp"); len(elem) >= l && elem[0:l] == "amp" {
+							elem = elem[l:]
+						} else {
+							break
 						}
 
-						return
+						if len(elem) == 0 {
+							// Leaf node.
+							switch r.Method {
+							case "POST":
+								s.handleStampRequest([0]string{}, elemIsEscaped, w, r)
+							default:
+								s.notAllowed(w, r, notAllowedParams{
+									allowedMethods: "POST",
+									allowedHeaders: rn12AllowedHeaders,
+									acceptPost:     "application/json",
+									acceptPatch:    "",
+								})
+							}
+
+							return
+						}
+
+					case 'r': // Prefix: "ructure"
+
+						if l := len("ructure"); len(elem) >= l && elem[0:l] == "ructure" {
+							elem = elem[l:]
+						} else {
+							break
+						}
+
+						if len(elem) == 0 {
+							// Leaf node.
+							switch r.Method {
+							case "POST":
+								s.handleReadStructureRequest([0]string{}, elemIsEscaped, w, r)
+							default:
+								s.notAllowed(w, r, notAllowedParams{
+									allowedMethods: "POST",
+									allowedHeaders: rn7AllowedHeaders,
+									acceptPost:     "application/json",
+									acceptPatch:    "",
+								})
+							}
+
+							return
+						}
+
 					}
 
 				}
@@ -473,9 +543,34 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 					}
 				}
 
-			case 's': // Prefix: "st"
+			case 'r': // Prefix: "remove-hidden"
 
-				if l := len("st"); len(elem) >= l && elem[0:l] == "st" {
+				if l := len("remove-hidden"); len(elem) >= l && elem[0:l] == "remove-hidden" {
+					elem = elem[l:]
+				} else {
+					break
+				}
+
+				if len(elem) == 0 {
+					// Leaf node.
+					switch method {
+					case "POST":
+						r.name = RemoveHiddenOperation
+						r.summary = "Remove metadata, hidden layers, invisible text, comments and thumbnails"
+						r.operationID = "removeHidden"
+						r.operationGroup = ""
+						r.pathPattern = "/remove-hidden"
+						r.args = args
+						r.count = 0
+						return r, true
+					default:
+						return
+					}
+				}
+
+			case 's': // Prefix: "s"
+
+				if l := len("s"); len(elem) >= l && elem[0:l] == "s" {
 					elem = elem[l:]
 				} else {
 					break
@@ -485,9 +580,9 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 					break
 				}
 				switch elem[0] {
-				case 'a': // Prefix: "amp"
+				case 'a': // Prefix: "anitize"
 
-					if l := len("amp"); len(elem) >= l && elem[0:l] == "amp" {
+					if l := len("anitize"); len(elem) >= l && elem[0:l] == "anitize" {
 						elem = elem[l:]
 					} else {
 						break
@@ -497,11 +592,11 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 						// Leaf node.
 						switch method {
 						case "POST":
-							r.name = StampOperation
-							r.summary = "Visible watermarks, headers and footers, and a seal across the page edges"
-							r.operationID = "stamp"
+							r.name = SanitizeOperation
+							r.summary = "Remove scripts, external actions and embedded files"
+							r.operationID = "sanitize"
 							r.operationGroup = ""
-							r.pathPattern = "/stamp"
+							r.pathPattern = "/sanitize"
 							r.args = args
 							r.count = 0
 							return r, true
@@ -510,29 +605,68 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 						}
 					}
 
-				case 'r': // Prefix: "ructure"
+				case 't': // Prefix: "t"
 
-					if l := len("ructure"); len(elem) >= l && elem[0:l] == "ructure" {
+					if l := len("t"); len(elem) >= l && elem[0:l] == "t" {
 						elem = elem[l:]
 					} else {
 						break
 					}
 
 					if len(elem) == 0 {
-						// Leaf node.
-						switch method {
-						case "POST":
-							r.name = ReadStructureOperation
-							r.summary = "Pages, metadata, bookmarks, links, attachments, form fields and encryption of PDF files"
-							r.operationID = "readStructure"
-							r.operationGroup = ""
-							r.pathPattern = "/structure"
-							r.args = args
-							r.count = 0
-							return r, true
-						default:
-							return
+						break
+					}
+					switch elem[0] {
+					case 'a': // Prefix: "amp"
+
+						if l := len("amp"); len(elem) >= l && elem[0:l] == "amp" {
+							elem = elem[l:]
+						} else {
+							break
 						}
+
+						if len(elem) == 0 {
+							// Leaf node.
+							switch method {
+							case "POST":
+								r.name = StampOperation
+								r.summary = "Visible watermarks, headers and footers, and a seal across the page edges"
+								r.operationID = "stamp"
+								r.operationGroup = ""
+								r.pathPattern = "/stamp"
+								r.args = args
+								r.count = 0
+								return r, true
+							default:
+								return
+							}
+						}
+
+					case 'r': // Prefix: "ructure"
+
+						if l := len("ructure"); len(elem) >= l && elem[0:l] == "ructure" {
+							elem = elem[l:]
+						} else {
+							break
+						}
+
+						if len(elem) == 0 {
+							// Leaf node.
+							switch method {
+							case "POST":
+								r.name = ReadStructureOperation
+								r.summary = "Pages, metadata, bookmarks, links, attachments, form fields and encryption of PDF files"
+								r.operationID = "readStructure"
+								r.operationGroup = ""
+								r.pathPattern = "/structure"
+								r.args = args
+								r.count = 0
+								return r, true
+							default:
+								return
+							}
+						}
+
 					}
 
 				}

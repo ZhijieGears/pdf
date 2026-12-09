@@ -97,6 +97,31 @@ type Invoker interface {
 	//
 	// POST /structure
 	ReadStructure(ctx context.Context, request *StructureRequest) (*ReadStructureOK, error)
+	// RemoveHidden invokes removeHidden operation.
+	//
+	// Removes information a reader of the pages does not see (remove; by default metadata, hidden_layers,
+	// comments and thumbnails): metadata (every entry of the document information dictionary, XMP metadata
+	// on the catalog and on any object, and the private data of the applications that wrote the file,
+	// PieceInfo), hidden_layers (content, XObjects and annotations of optional content groups the default
+	// configuration turns off), invisible_text (text shown with rendering mode 3 or 7: an OCR layer is
+	// such text, so it goes only when asked), comments (annotations other than links, form widgets,
+	// printer's marks, trap networks and watermarks) and thumbnails (page thumbnail images). removed
+	// counts what went, per kind.
+	//
+	// POST /remove-hidden
+	RemoveHidden(ctx context.Context, request *RemoveHiddenRequest) (*RemoveHiddenOK, error)
+	// Sanitize invokes sanitize operation.
+	//
+	// Removes what can run or reach outside when the file is opened (remove, all three by default):
+	// scripts (JavaScript actions wherever they are: the document's open action, additional actions of the
+	// document, pages, annotations and fields, action chains, the JavaScript name tree; and XFA forms,
+	// which carry scripts; AcroForm fields stay), actions (launch, URI, remote and embedded go-to,
+	// submit-form, import-data, rich media, movie, sound and rendition actions: links keep their place but
+	// lose the action) and embedded (the EmbeddedFiles name tree, a portable collection, file attachment,
+	// rich media, screen, movie, sound and 3D annotations). removed counts what went, per kind.
+	//
+	// POST /sanitize
+	Sanitize(ctx context.Context, request *SanitizeRequest) (*SanitizeOK, error)
 	// Stamp invokes stamp operation.
 	//
 	// Paints each stamp on the pages it names, in order, on top of the page content or behind it. A text
@@ -680,6 +705,185 @@ func (c *Client) sendReadStructure(ctx context.Context, request *StructureReques
 
 	stage = "DecodeResponse"
 	result, err := decodeReadStructureResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// RemoveHidden invokes removeHidden operation.
+//
+// Removes information a reader of the pages does not see (remove; by default metadata, hidden_layers,
+// comments and thumbnails): metadata (every entry of the document information dictionary, XMP metadata
+// on the catalog and on any object, and the private data of the applications that wrote the file,
+// PieceInfo), hidden_layers (content, XObjects and annotations of optional content groups the default
+// configuration turns off), invisible_text (text shown with rendering mode 3 or 7: an OCR layer is
+// such text, so it goes only when asked), comments (annotations other than links, form widgets,
+// printer's marks, trap networks and watermarks) and thumbnails (page thumbnail images). removed
+// counts what went, per kind.
+//
+// POST /remove-hidden
+func (c *Client) RemoveHidden(ctx context.Context, request *RemoveHiddenRequest) (*RemoveHiddenOK, error) {
+	res, err := c.sendRemoveHidden(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendRemoveHidden(ctx context.Context, request *RemoveHiddenRequest) (res *RemoveHiddenOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("removeHidden"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/remove-hidden"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, RemoveHiddenOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/remove-hidden"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeRemoveHiddenRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeRemoveHiddenResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// Sanitize invokes sanitize operation.
+//
+// Removes what can run or reach outside when the file is opened (remove, all three by default):
+// scripts (JavaScript actions wherever they are: the document's open action, additional actions of the
+// document, pages, annotations and fields, action chains, the JavaScript name tree; and XFA forms,
+// which carry scripts; AcroForm fields stay), actions (launch, URI, remote and embedded go-to,
+// submit-form, import-data, rich media, movie, sound and rendition actions: links keep their place but
+// lose the action) and embedded (the EmbeddedFiles name tree, a portable collection, file attachment,
+// rich media, screen, movie, sound and 3D annotations). removed counts what went, per kind.
+//
+// POST /sanitize
+func (c *Client) Sanitize(ctx context.Context, request *SanitizeRequest) (*SanitizeOK, error) {
+	res, err := c.sendSanitize(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendSanitize(ctx context.Context, request *SanitizeRequest) (res *SanitizeOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("sanitize"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/sanitize"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, SanitizeOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/sanitize"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeSanitizeRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeSanitizeResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

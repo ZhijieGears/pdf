@@ -186,6 +186,44 @@ func (s *Box) SetY1(val float64) {
 	s.Y1 = val
 }
 
+// Ref: #/components/schemas/CleanResult
+type CleanResult struct {
+	Problems []FileProblem `json:"problems"`
+	File     File          `json:"file"`
+	// What went, per kind, in the order of kind names; kinds of which nothing went are left out.
+	Removed []RemovedCount `json:"removed"`
+}
+
+// GetProblems returns the value of Problems.
+func (s *CleanResult) GetProblems() []FileProblem {
+	return s.Problems
+}
+
+// GetFile returns the value of File.
+func (s *CleanResult) GetFile() File {
+	return s.File
+}
+
+// GetRemoved returns the value of Removed.
+func (s *CleanResult) GetRemoved() []RemovedCount {
+	return s.Removed
+}
+
+// SetProblems sets the value of Problems.
+func (s *CleanResult) SetProblems(val []FileProblem) {
+	s.Problems = val
+}
+
+// SetFile sets the value of File.
+func (s *CleanResult) SetFile(val File) {
+	s.File = val
+}
+
+// SetRemoved sets the value of Removed.
+func (s *CleanResult) SetRemoved(val []RemovedCount) {
+	s.Removed = val
+}
+
 type DecryptOK struct {
 	Results []FileResult `json:"results"`
 }
@@ -2634,6 +2672,224 @@ func (s *ReadStructureOK) GetResults() []StructureResult {
 // SetResults sets the value of Results.
 func (s *ReadStructureOK) SetResults(val []StructureResult) {
 	s.Results = val
+}
+
+type RemoveHiddenOK struct {
+	Results []CleanResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *RemoveHiddenOK) GetResults() []CleanResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *RemoveHiddenOK) SetResults(val []CleanResult) {
+	s.Results = val
+}
+
+// Ref: #/components/schemas/RemoveHiddenRequest
+type RemoveHiddenRequest struct {
+	Files  []Input                         `json:"files"`
+	Remove []RemoveHiddenRequestRemoveItem `json:"remove"`
+}
+
+// GetFiles returns the value of Files.
+func (s *RemoveHiddenRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// GetRemove returns the value of Remove.
+func (s *RemoveHiddenRequest) GetRemove() []RemoveHiddenRequestRemoveItem {
+	return s.Remove
+}
+
+// SetFiles sets the value of Files.
+func (s *RemoveHiddenRequest) SetFiles(val []Input) {
+	s.Files = val
+}
+
+// SetRemove sets the value of Remove.
+func (s *RemoveHiddenRequest) SetRemove(val []RemoveHiddenRequestRemoveItem) {
+	s.Remove = val
+}
+
+type RemoveHiddenRequestRemoveItem string
+
+const (
+	RemoveHiddenRequestRemoveItemMetadata      RemoveHiddenRequestRemoveItem = "metadata"
+	RemoveHiddenRequestRemoveItemHiddenLayers  RemoveHiddenRequestRemoveItem = "hidden_layers"
+	RemoveHiddenRequestRemoveItemInvisibleText RemoveHiddenRequestRemoveItem = "invisible_text"
+	RemoveHiddenRequestRemoveItemComments      RemoveHiddenRequestRemoveItem = "comments"
+	RemoveHiddenRequestRemoveItemThumbnails    RemoveHiddenRequestRemoveItem = "thumbnails"
+)
+
+// AllValues returns all RemoveHiddenRequestRemoveItem values.
+func (RemoveHiddenRequestRemoveItem) AllValues() []RemoveHiddenRequestRemoveItem {
+	return []RemoveHiddenRequestRemoveItem{
+		RemoveHiddenRequestRemoveItemMetadata,
+		RemoveHiddenRequestRemoveItemHiddenLayers,
+		RemoveHiddenRequestRemoveItemInvisibleText,
+		RemoveHiddenRequestRemoveItemComments,
+		RemoveHiddenRequestRemoveItemThumbnails,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s RemoveHiddenRequestRemoveItem) MarshalText() ([]byte, error) {
+	switch s {
+	case RemoveHiddenRequestRemoveItemMetadata:
+		return []byte(s), nil
+	case RemoveHiddenRequestRemoveItemHiddenLayers:
+		return []byte(s), nil
+	case RemoveHiddenRequestRemoveItemInvisibleText:
+		return []byte(s), nil
+	case RemoveHiddenRequestRemoveItemComments:
+		return []byte(s), nil
+	case RemoveHiddenRequestRemoveItemThumbnails:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *RemoveHiddenRequestRemoveItem) UnmarshalText(data []byte) error {
+	switch RemoveHiddenRequestRemoveItem(data) {
+	case RemoveHiddenRequestRemoveItemMetadata:
+		*s = RemoveHiddenRequestRemoveItemMetadata
+		return nil
+	case RemoveHiddenRequestRemoveItemHiddenLayers:
+		*s = RemoveHiddenRequestRemoveItemHiddenLayers
+		return nil
+	case RemoveHiddenRequestRemoveItemInvisibleText:
+		*s = RemoveHiddenRequestRemoveItemInvisibleText
+		return nil
+	case RemoveHiddenRequestRemoveItemComments:
+		*s = RemoveHiddenRequestRemoveItemComments
+		return nil
+	case RemoveHiddenRequestRemoveItemThumbnails:
+		*s = RemoveHiddenRequestRemoveItemThumbnails
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/RemovedCount
+type RemovedCount struct {
+	Kind  RemovedKind `json:"kind"`
+	Count int         `json:"count"`
+}
+
+// GetKind returns the value of Kind.
+func (s *RemovedCount) GetKind() RemovedKind {
+	return s.Kind
+}
+
+// GetCount returns the value of Count.
+func (s *RemovedCount) GetCount() int {
+	return s.Count
+}
+
+// SetKind sets the value of Kind.
+func (s *RemovedCount) SetKind(val RemovedKind) {
+	s.Kind = val
+}
+
+// SetCount sets the value of Count.
+func (s *RemovedCount) SetCount(val int) {
+	s.Count = val
+}
+
+type RemovedKind string
+
+type SanitizeOK struct {
+	Results []CleanResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *SanitizeOK) GetResults() []CleanResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *SanitizeOK) SetResults(val []CleanResult) {
+	s.Results = val
+}
+
+// Ref: #/components/schemas/SanitizeRequest
+type SanitizeRequest struct {
+	Files  []Input                     `json:"files"`
+	Remove []SanitizeRequestRemoveItem `json:"remove"`
+}
+
+// GetFiles returns the value of Files.
+func (s *SanitizeRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// GetRemove returns the value of Remove.
+func (s *SanitizeRequest) GetRemove() []SanitizeRequestRemoveItem {
+	return s.Remove
+}
+
+// SetFiles sets the value of Files.
+func (s *SanitizeRequest) SetFiles(val []Input) {
+	s.Files = val
+}
+
+// SetRemove sets the value of Remove.
+func (s *SanitizeRequest) SetRemove(val []SanitizeRequestRemoveItem) {
+	s.Remove = val
+}
+
+type SanitizeRequestRemoveItem string
+
+const (
+	SanitizeRequestRemoveItemScripts  SanitizeRequestRemoveItem = "scripts"
+	SanitizeRequestRemoveItemActions  SanitizeRequestRemoveItem = "actions"
+	SanitizeRequestRemoveItemEmbedded SanitizeRequestRemoveItem = "embedded"
+)
+
+// AllValues returns all SanitizeRequestRemoveItem values.
+func (SanitizeRequestRemoveItem) AllValues() []SanitizeRequestRemoveItem {
+	return []SanitizeRequestRemoveItem{
+		SanitizeRequestRemoveItemScripts,
+		SanitizeRequestRemoveItemActions,
+		SanitizeRequestRemoveItemEmbedded,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s SanitizeRequestRemoveItem) MarshalText() ([]byte, error) {
+	switch s {
+	case SanitizeRequestRemoveItemScripts:
+		return []byte(s), nil
+	case SanitizeRequestRemoveItemActions:
+		return []byte(s), nil
+	case SanitizeRequestRemoveItemEmbedded:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *SanitizeRequestRemoveItem) UnmarshalText(data []byte) error {
+	switch SanitizeRequestRemoveItem(data) {
+	case SanitizeRequestRemoveItemScripts:
+		*s = SanitizeRequestRemoveItemScripts
+		return nil
+	case SanitizeRequestRemoveItemActions:
+		*s = SanitizeRequestRemoveItemActions
+		return nil
+	case SanitizeRequestRemoveItemEmbedded:
+		*s = SanitizeRequestRemoveItemEmbedded
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 // Ref: #/components/schemas/Seal

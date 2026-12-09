@@ -236,6 +236,36 @@ func validColor(s string) bool {
 	return true
 }
 
+func (g *Gear) Sanitize(_ context.Context, req *gen.SanitizeRequest) (*gen.SanitizeOK, error) {
+	kinds := []string{ops.KindScripts, ops.KindActions, ops.KindEmbedded}
+	if req.Remove != nil {
+		kinds = kinds[:0]
+		for _, k := range req.Remove {
+			kinds = append(kinds, string(k))
+		}
+	}
+	out := make([]gen.CleanResult, len(req.Files))
+	for i, f := range req.Files {
+		out[i] = ops.Sanitize(f.File, f.Password.Or(""), g.limits, kinds)
+	}
+	return &gen.SanitizeOK{Results: out}, nil
+}
+
+func (g *Gear) RemoveHidden(_ context.Context, req *gen.RemoveHiddenRequest) (*gen.RemoveHiddenOK, error) {
+	kinds := []string{ops.KindMetadata, ops.KindHiddenLayers, ops.KindComments, ops.KindThumbnails}
+	if req.Remove != nil {
+		kinds = kinds[:0]
+		for _, k := range req.Remove {
+			kinds = append(kinds, string(k))
+		}
+	}
+	out := make([]gen.CleanResult, len(req.Files))
+	for i, f := range req.Files {
+		out[i] = ops.RemoveHidden(f.File, f.Password.Or(""), g.limits, kinds)
+	}
+	return &gen.RemoveHiddenOK{Results: out}, nil
+}
+
 func (g *Gear) NewError(ctx context.Context, err error) *gen.ProblemStatusCode {
 	var p gearkit.Problem
 	if re := (*ops.RequestError)(nil); errors.As(err, &re) {

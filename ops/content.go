@@ -283,9 +283,25 @@ func (l *lexer) skipInlineImage() {
 }
 
 func eachOp(content []byte, f func(op string, args []tok) bool) {
+	stop := false
+	eachOpSpan(content, func(op string, args []tok, _ []byte) {
+		if !stop && !f(op, args) {
+			stop = true
+		}
+	})
+}
+
+// eachOpSpan calls f with every operator, its operands and the bytes they were read from; an inline image comes
+// as one operator BI whose bytes run to its EI.
+func eachOpSpan(content []byte, f func(op string, args []tok, span []byte)) {
 	l := &lexer{b: content}
 	var args []tok
+	start := -1
 	for {
+		l.skipSpace()
+		if start < 0 {
+			start = l.pos
+		}
 		t, ok := l.next(0)
 		if !ok {
 			return
@@ -298,7 +314,6 @@ func eachOp(content []byte, f func(op string, args []tok) bool) {
 		}
 		op := string(t.str)
 		if op == "BI" {
-			args = args[:0]
 			for {
 				k, ok := l.next(0)
 				if !ok || (k.kind == tokOp && string(k.str) == "ID") {
@@ -306,11 +321,9 @@ func eachOp(content []byte, f func(op string, args []tok) bool) {
 				}
 			}
 			l.skipInlineImage()
-			continue
 		}
-		if !f(op, args) {
-			return
-		}
+		f(op, args, content[start:l.pos])
 		args = args[:0]
+		start = -1
 	}
 }
