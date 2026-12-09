@@ -380,3 +380,61 @@ func TestPdfiumRecoversTheDamagedFiles(t *testing.T) {
 	}
 	t.Logf("PDFium agrees on %d damaged files", compared)
 }
+
+// TestPdfiumRendersTheRenderCases (launchpad docs/platform/gears.md section 2.4): PDFium renders each page of the
+// render cases with the size and ink box the case expects (white pixels for transparent ones; the ink box as
+// gear_test.go inkBox computes it).
+func TestPdfiumRendersTheRenderCases(t *testing.T) {
+	p := pdfiumInstance(t)
+	compared := 0
+	for _, c := range caseFile(t, "render") {
+		note, _ := c["note"].(string)
+		want, ok := c["pages"].([]any)
+		if !ok {
+			continue
+		}
+		file, pw := fileOf(t, c["input"])
+		params, _ := c["params"].(map[string]any)
+		dpi, _ := number(params["dpi"])
+		req := &requests.OpenDocument{File: &file}
+		if pw != "" {
+			req.Password = &pw
+		}
+		doc, err := p.OpenDocument(req)
+		if err != nil {
+			t.Errorf("%s: PDFium cannot open it", note)
+			continue
+		}
+		for _, w := range want {
+			wm, _ := w.(map[string]any)
+			n, _ := number(wm["page"])
+			r, err := p.RenderPageInDPI(&requests.RenderPageInDPI{DPI: int(dpi), Page: requests.Page{ByIndex: &requests.PageByIndex{Document: doc.Document, Index: int(n) - 1}}})
+			if err != nil {
+				t.Errorf("%s page %.0f: %v", note, n, err)
+				continue
+			}
+			img := r.Result.Image
+			b := img.Bounds()
+			x0, y0, x1, y1 := b.Max.X, b.Max.Y, b.Min.X, b.Min.Y
+			for y := b.Min.Y; y < b.Max.Y; y++ {
+				for x := b.Min.X; x < b.Max.X; x++ {
+					px := img.RGBAAt(x, y)
+					a := int(px.A)
+					// PDFium leaves the page transparent; on white, a pixel is c + (255 - a).
+					if (int(px.R)+int(px.G)+int(px.B)+3*(255-a))/3 < 128 {
+						x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x+1), max(y1, y+1)
+					}
+				}
+			}
+			got := fmt.Sprintf("%dx%d %v", b.Dx(), b.Dy(), []int{x0, y0, x1, y1})
+			wantS := fmt.Sprintf("%vx%v %v", wm["width"], wm["height"], wm["ink"])
+			if got != wantS {
+				t.Errorf("%s page %.0f: PDFium renders %s, the case expects %s", note, n, got, wantS)
+			}
+			r.Cleanup()
+		}
+		_, _ = p.FPDF_CloseDocument(&requests.FPDF_CloseDocument{Document: doc.Document})
+		compared++
+	}
+	t.Logf("PDFium agrees on %d render cases", compared)
+}
