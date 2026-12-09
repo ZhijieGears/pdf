@@ -82,6 +82,19 @@
   },
   {
    "file": {
+    "annotations": [
+     {
+      "box": {
+       "tolerance": 0.00001,
+       "x0": 10,
+       "x1": 30,
+       "y0": 762,
+       "y1": 782
+      },
+      "page": 1,
+      "type": "FileAttachment"
+     }
+    ],
     "attachments": [
      {
       "name": "p.bin",

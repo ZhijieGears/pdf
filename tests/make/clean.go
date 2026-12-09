@@ -83,6 +83,8 @@ func cleanCases() (caseFile, caseFile) {
 			"pages": []obj{shown(612, 792, 0, "Risky")}, "fields": []obj{field},
 			"links":       []obj{link(700, 720, obj{"uri": "https://example.org/"}), link(672, 692, obj{"file": "calc.exe"}), link(642, 662, obj{"target": 1})},
 			"attachments": []obj{{"name": "p.bin", "size": 7, "page": 1}, {"name": "a.txt", "size": 7}},
+			// The file attachment annotation stays with its file (Rect 10 10 30 30: y as displayed 762 to 782).
+			"annotations": []obj{{"page": 1, "type": "FileAttachment", "box": box(10, 762, 30, 782)}},
 		},
 	})
 	san = append(san, obj{"note": "not a PDF", "input": input([]byte("x")), "problems": []string{"not_pdf"}})
@@ -100,7 +102,8 @@ func cleanCases() (caseFile, caseFile) {
 		"removed": removed("invisible_text", 1),
 		"file": obj{
 			"pages": []obj{shown(612, 792, 0, "Visible\nHidden layer")}, "links": keptLink,
-			"metadata": obj{"title": "Draft", "author": "Ann", "xmp": true},
+			"metadata":    obj{"title": "Draft", "author": "Ann", "xmp": true},
+			"annotations": []obj{{"page": 1, "type": "Text", "box": box(10, 762, 30, 782), "contents": "reviewer's note"}},
 		},
 	})
 	hid = append(hid, obj{"note": "a wrong password", "input": inputPW(rc4File("user", "owner"), "x"), "problems": []string{"password"}})

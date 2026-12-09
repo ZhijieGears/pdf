@@ -51,6 +51,20 @@
   },
   {
    "file": {
+    "annotations": [
+     {
+      "box": {
+       "tolerance": 0.00001,
+       "x0": 10,
+       "x1": 30,
+       "y0": 762,
+       "y1": 782
+      },
+      "contents": "reviewer's note",
+      "page": 1,
+      "type": "Text"
+     }
+    ],
     "links": [
      {
       "box": {

@@ -13,6 +13,280 @@ func (s *ProblemStatusCode) Error() string {
 	return fmt.Sprintf("code %d: %+v", s.StatusCode, s.Response)
 }
 
+type AnnotateOK struct {
+	Results []FileResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *AnnotateOK) GetResults() []FileResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *AnnotateOK) SetResults(val []FileResult) {
+	s.Results = val
+}
+
+// Ref: #/components/schemas/AnnotateRequest
+type AnnotateRequest struct {
+	Files []Input `json:"files"`
+	// Subtypes to remove, as written (Text, Highlight, Link…); Widget and Popup are not removed this way.
+	Remove []string        `json:"remove"`
+	Add    []NewAnnotation `json:"add"`
+}
+
+// GetFiles returns the value of Files.
+func (s *AnnotateRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// GetRemove returns the value of Remove.
+func (s *AnnotateRequest) GetRemove() []string {
+	return s.Remove
+}
+
+// GetAdd returns the value of Add.
+func (s *AnnotateRequest) GetAdd() []NewAnnotation {
+	return s.Add
+}
+
+// SetFiles sets the value of Files.
+func (s *AnnotateRequest) SetFiles(val []Input) {
+	s.Files = val
+}
+
+// SetRemove sets the value of Remove.
+func (s *AnnotateRequest) SetRemove(val []string) {
+	s.Remove = val
+}
+
+// SetAdd sets the value of Add.
+func (s *AnnotateRequest) SetAdd(val []NewAnnotation) {
+	s.Add = val
+}
+
+// Ref: #/components/schemas/Annotation
+type Annotation struct {
+	Page int `json:"page"`
+	// The Subtype as written: Text, Highlight, Square, FreeText, Link, Ink, Stamp….
+	Type     string    `json:"type"`
+	Box      Box       `json:"box"`
+	Contents OptString `json:"contents"`
+	// T.
+	Author OptString `json:"author"`
+	// Subj.
+	Subject OptString `json:"subject"`
+	// M as RFC 3339 when it parses, else as written.
+	Modified OptString `json:"modified"`
+	// C as #RRGGBB (gray and CMYK converted).
+	Color OptString `json:"color"`
+	// NM.
+	Name OptString `json:"name"`
+	// The index in this result of the annotation it replies to (IRT).
+	ReplyTo OptInt `json:"reply_to"`
+	// The State of a reply: Accepted, Rejected, Cancelled, Completed, None, Marked, Unmarked.
+	State OptString `json:"state"`
+	// Text markup: the box of each quadrilateral of QuadPoints.
+	Quads []Box `json:"quads"`
+	// Links: where a URI action goes.
+	URI OptString `json:"uri"`
+	// Links: the page a go-to goes to.
+	Target OptInt `json:"target"`
+}
+
+// GetPage returns the value of Page.
+func (s *Annotation) GetPage() int {
+	return s.Page
+}
+
+// GetType returns the value of Type.
+func (s *Annotation) GetType() string {
+	return s.Type
+}
+
+// GetBox returns the value of Box.
+func (s *Annotation) GetBox() Box {
+	return s.Box
+}
+
+// GetContents returns the value of Contents.
+func (s *Annotation) GetContents() OptString {
+	return s.Contents
+}
+
+// GetAuthor returns the value of Author.
+func (s *Annotation) GetAuthor() OptString {
+	return s.Author
+}
+
+// GetSubject returns the value of Subject.
+func (s *Annotation) GetSubject() OptString {
+	return s.Subject
+}
+
+// GetModified returns the value of Modified.
+func (s *Annotation) GetModified() OptString {
+	return s.Modified
+}
+
+// GetColor returns the value of Color.
+func (s *Annotation) GetColor() OptString {
+	return s.Color
+}
+
+// GetName returns the value of Name.
+func (s *Annotation) GetName() OptString {
+	return s.Name
+}
+
+// GetReplyTo returns the value of ReplyTo.
+func (s *Annotation) GetReplyTo() OptInt {
+	return s.ReplyTo
+}
+
+// GetState returns the value of State.
+func (s *Annotation) GetState() OptString {
+	return s.State
+}
+
+// GetQuads returns the value of Quads.
+func (s *Annotation) GetQuads() []Box {
+	return s.Quads
+}
+
+// GetURI returns the value of URI.
+func (s *Annotation) GetURI() OptString {
+	return s.URI
+}
+
+// GetTarget returns the value of Target.
+func (s *Annotation) GetTarget() OptInt {
+	return s.Target
+}
+
+// SetPage sets the value of Page.
+func (s *Annotation) SetPage(val int) {
+	s.Page = val
+}
+
+// SetType sets the value of Type.
+func (s *Annotation) SetType(val string) {
+	s.Type = val
+}
+
+// SetBox sets the value of Box.
+func (s *Annotation) SetBox(val Box) {
+	s.Box = val
+}
+
+// SetContents sets the value of Contents.
+func (s *Annotation) SetContents(val OptString) {
+	s.Contents = val
+}
+
+// SetAuthor sets the value of Author.
+func (s *Annotation) SetAuthor(val OptString) {
+	s.Author = val
+}
+
+// SetSubject sets the value of Subject.
+func (s *Annotation) SetSubject(val OptString) {
+	s.Subject = val
+}
+
+// SetModified sets the value of Modified.
+func (s *Annotation) SetModified(val OptString) {
+	s.Modified = val
+}
+
+// SetColor sets the value of Color.
+func (s *Annotation) SetColor(val OptString) {
+	s.Color = val
+}
+
+// SetName sets the value of Name.
+func (s *Annotation) SetName(val OptString) {
+	s.Name = val
+}
+
+// SetReplyTo sets the value of ReplyTo.
+func (s *Annotation) SetReplyTo(val OptInt) {
+	s.ReplyTo = val
+}
+
+// SetState sets the value of State.
+func (s *Annotation) SetState(val OptString) {
+	s.State = val
+}
+
+// SetQuads sets the value of Quads.
+func (s *Annotation) SetQuads(val []Box) {
+	s.Quads = val
+}
+
+// SetURI sets the value of URI.
+func (s *Annotation) SetURI(val OptString) {
+	s.URI = val
+}
+
+// SetTarget sets the value of Target.
+func (s *Annotation) SetTarget(val OptInt) {
+	s.Target = val
+}
+
+// Ref: #/components/schemas/AnnotationsRequest
+type AnnotationsRequest struct {
+	Files []Input `json:"files"`
+	// Pages to read, as 1-3,7 (all when not given); pages past the end are left out.
+	Pages OptString `json:"pages"`
+}
+
+// GetFiles returns the value of Files.
+func (s *AnnotationsRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// GetPages returns the value of Pages.
+func (s *AnnotationsRequest) GetPages() OptString {
+	return s.Pages
+}
+
+// SetFiles sets the value of Files.
+func (s *AnnotationsRequest) SetFiles(val []Input) {
+	s.Files = val
+}
+
+// SetPages sets the value of Pages.
+func (s *AnnotationsRequest) SetPages(val OptString) {
+	s.Pages = val
+}
+
+// Ref: #/components/schemas/AnnotationsResult
+type AnnotationsResult struct {
+	Problems    []FileProblem `json:"problems"`
+	Annotations []Annotation  `json:"annotations"`
+}
+
+// GetProblems returns the value of Problems.
+func (s *AnnotationsResult) GetProblems() []FileProblem {
+	return s.Problems
+}
+
+// GetAnnotations returns the value of Annotations.
+func (s *AnnotationsResult) GetAnnotations() []Annotation {
+	return s.Annotations
+}
+
+// SetProblems sets the value of Problems.
+func (s *AnnotationsResult) SetProblems(val []FileProblem) {
+	s.Problems = val
+}
+
+// SetAnnotations sets the value of Annotations.
+func (s *AnnotationsResult) SetAnnotations(val []Annotation) {
+	s.Annotations = val
+}
+
 // Ref: #/components/schemas/Attachment
 type Attachment struct {
 	// The file name (UF.
@@ -1439,6 +1713,281 @@ func (s *Metadata) SetXmp(val OptBool) {
 	s.Xmp = val
 }
 
+// Ref: #/components/schemas/NewAnnotation
+type NewAnnotation struct {
+	Page int               `json:"page"`
+	Type NewAnnotationType `json:"type"`
+	Box  Box               `json:"box"`
+	// The note's text; free_text shows it.
+	Contents OptString `json:"contents"`
+	Author   OptString `json:"author"`
+	Subject  OptString `json:"subject"`
+	// #RRGGBB.
+	Color OptString `json:"color"`
+	// Text markup: the boxes it covers; the box alone when not given.
+	Quads []Box `json:"quads"`
+	// Free_text: Helvetica (characters in WinAnsiEncoding) or noto_sans_sc.
+	Font OptNewAnnotationFont `json:"font"`
+	// Free_text: the font size in pt.
+	Size OptFloat64 `json:"size"`
+	// Link: a URI to go to.
+	URI OptString `json:"uri"`
+	// Link: a page of the file to go to.
+	Target OptInt `json:"target"`
+}
+
+// GetPage returns the value of Page.
+func (s *NewAnnotation) GetPage() int {
+	return s.Page
+}
+
+// GetType returns the value of Type.
+func (s *NewAnnotation) GetType() NewAnnotationType {
+	return s.Type
+}
+
+// GetBox returns the value of Box.
+func (s *NewAnnotation) GetBox() Box {
+	return s.Box
+}
+
+// GetContents returns the value of Contents.
+func (s *NewAnnotation) GetContents() OptString {
+	return s.Contents
+}
+
+// GetAuthor returns the value of Author.
+func (s *NewAnnotation) GetAuthor() OptString {
+	return s.Author
+}
+
+// GetSubject returns the value of Subject.
+func (s *NewAnnotation) GetSubject() OptString {
+	return s.Subject
+}
+
+// GetColor returns the value of Color.
+func (s *NewAnnotation) GetColor() OptString {
+	return s.Color
+}
+
+// GetQuads returns the value of Quads.
+func (s *NewAnnotation) GetQuads() []Box {
+	return s.Quads
+}
+
+// GetFont returns the value of Font.
+func (s *NewAnnotation) GetFont() OptNewAnnotationFont {
+	return s.Font
+}
+
+// GetSize returns the value of Size.
+func (s *NewAnnotation) GetSize() OptFloat64 {
+	return s.Size
+}
+
+// GetURI returns the value of URI.
+func (s *NewAnnotation) GetURI() OptString {
+	return s.URI
+}
+
+// GetTarget returns the value of Target.
+func (s *NewAnnotation) GetTarget() OptInt {
+	return s.Target
+}
+
+// SetPage sets the value of Page.
+func (s *NewAnnotation) SetPage(val int) {
+	s.Page = val
+}
+
+// SetType sets the value of Type.
+func (s *NewAnnotation) SetType(val NewAnnotationType) {
+	s.Type = val
+}
+
+// SetBox sets the value of Box.
+func (s *NewAnnotation) SetBox(val Box) {
+	s.Box = val
+}
+
+// SetContents sets the value of Contents.
+func (s *NewAnnotation) SetContents(val OptString) {
+	s.Contents = val
+}
+
+// SetAuthor sets the value of Author.
+func (s *NewAnnotation) SetAuthor(val OptString) {
+	s.Author = val
+}
+
+// SetSubject sets the value of Subject.
+func (s *NewAnnotation) SetSubject(val OptString) {
+	s.Subject = val
+}
+
+// SetColor sets the value of Color.
+func (s *NewAnnotation) SetColor(val OptString) {
+	s.Color = val
+}
+
+// SetQuads sets the value of Quads.
+func (s *NewAnnotation) SetQuads(val []Box) {
+	s.Quads = val
+}
+
+// SetFont sets the value of Font.
+func (s *NewAnnotation) SetFont(val OptNewAnnotationFont) {
+	s.Font = val
+}
+
+// SetSize sets the value of Size.
+func (s *NewAnnotation) SetSize(val OptFloat64) {
+	s.Size = val
+}
+
+// SetURI sets the value of URI.
+func (s *NewAnnotation) SetURI(val OptString) {
+	s.URI = val
+}
+
+// SetTarget sets the value of Target.
+func (s *NewAnnotation) SetTarget(val OptInt) {
+	s.Target = val
+}
+
+// Free_text: Helvetica (characters in WinAnsiEncoding) or noto_sans_sc.
+type NewAnnotationFont string
+
+const (
+	NewAnnotationFontHelvetica  NewAnnotationFont = "Helvetica"
+	NewAnnotationFontNotoSansSc NewAnnotationFont = "noto_sans_sc"
+)
+
+// AllValues returns all NewAnnotationFont values.
+func (NewAnnotationFont) AllValues() []NewAnnotationFont {
+	return []NewAnnotationFont{
+		NewAnnotationFontHelvetica,
+		NewAnnotationFontNotoSansSc,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s NewAnnotationFont) MarshalText() ([]byte, error) {
+	switch s {
+	case NewAnnotationFontHelvetica:
+		return []byte(s), nil
+	case NewAnnotationFontNotoSansSc:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *NewAnnotationFont) UnmarshalText(data []byte) error {
+	switch NewAnnotationFont(data) {
+	case NewAnnotationFontHelvetica:
+		*s = NewAnnotationFontHelvetica
+		return nil
+	case NewAnnotationFontNotoSansSc:
+		*s = NewAnnotationFontNotoSansSc
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type NewAnnotationType string
+
+const (
+	NewAnnotationTypeText      NewAnnotationType = "text"
+	NewAnnotationTypeHighlight NewAnnotationType = "highlight"
+	NewAnnotationTypeUnderline NewAnnotationType = "underline"
+	NewAnnotationTypeStrikeOut NewAnnotationType = "strike_out"
+	NewAnnotationTypeSquiggly  NewAnnotationType = "squiggly"
+	NewAnnotationTypeSquare    NewAnnotationType = "square"
+	NewAnnotationTypeCircle    NewAnnotationType = "circle"
+	NewAnnotationTypeFreeText  NewAnnotationType = "free_text"
+	NewAnnotationTypeLink      NewAnnotationType = "link"
+)
+
+// AllValues returns all NewAnnotationType values.
+func (NewAnnotationType) AllValues() []NewAnnotationType {
+	return []NewAnnotationType{
+		NewAnnotationTypeText,
+		NewAnnotationTypeHighlight,
+		NewAnnotationTypeUnderline,
+		NewAnnotationTypeStrikeOut,
+		NewAnnotationTypeSquiggly,
+		NewAnnotationTypeSquare,
+		NewAnnotationTypeCircle,
+		NewAnnotationTypeFreeText,
+		NewAnnotationTypeLink,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s NewAnnotationType) MarshalText() ([]byte, error) {
+	switch s {
+	case NewAnnotationTypeText:
+		return []byte(s), nil
+	case NewAnnotationTypeHighlight:
+		return []byte(s), nil
+	case NewAnnotationTypeUnderline:
+		return []byte(s), nil
+	case NewAnnotationTypeStrikeOut:
+		return []byte(s), nil
+	case NewAnnotationTypeSquiggly:
+		return []byte(s), nil
+	case NewAnnotationTypeSquare:
+		return []byte(s), nil
+	case NewAnnotationTypeCircle:
+		return []byte(s), nil
+	case NewAnnotationTypeFreeText:
+		return []byte(s), nil
+	case NewAnnotationTypeLink:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *NewAnnotationType) UnmarshalText(data []byte) error {
+	switch NewAnnotationType(data) {
+	case NewAnnotationTypeText:
+		*s = NewAnnotationTypeText
+		return nil
+	case NewAnnotationTypeHighlight:
+		*s = NewAnnotationTypeHighlight
+		return nil
+	case NewAnnotationTypeUnderline:
+		*s = NewAnnotationTypeUnderline
+		return nil
+	case NewAnnotationTypeStrikeOut:
+		*s = NewAnnotationTypeStrikeOut
+		return nil
+	case NewAnnotationTypeSquiggly:
+		*s = NewAnnotationTypeSquiggly
+		return nil
+	case NewAnnotationTypeSquare:
+		*s = NewAnnotationTypeSquare
+		return nil
+	case NewAnnotationTypeCircle:
+		*s = NewAnnotationTypeCircle
+		return nil
+	case NewAnnotationTypeFreeText:
+		*s = NewAnnotationTypeFreeText
+		return nil
+	case NewAnnotationTypeLink:
+		*s = NewAnnotationTypeLink
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 // NewOptBool returns new OptBool with value set to v.
 func NewOptBool(v bool) OptBool {
 	return OptBool{
@@ -1847,6 +2396,52 @@ func (o OptMetadata) Get() (v Metadata, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptMetadata) Or(d Metadata) Metadata {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNewAnnotationFont returns new OptNewAnnotationFont with value set to v.
+func NewOptNewAnnotationFont(v NewAnnotationFont) OptNewAnnotationFont {
+	return OptNewAnnotationFont{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNewAnnotationFont is optional NewAnnotationFont.
+type OptNewAnnotationFont struct {
+	Value NewAnnotationFont
+	Set   bool
+}
+
+// IsSet returns true if OptNewAnnotationFont was set.
+func (o OptNewAnnotationFont) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNewAnnotationFont) Reset() {
+	var v NewAnnotationFont
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptNewAnnotationFont) SetTo(v NewAnnotationFont) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNewAnnotationFont) Get() (v NewAnnotationFont, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNewAnnotationFont) Or(d NewAnnotationFont) NewAnnotationFont {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -2671,6 +3266,20 @@ func (s *ProblemStatusCode) SetStatusCode(val int) {
 // SetResponse sets the value of Response.
 func (s *ProblemStatusCode) SetResponse(val Problem) {
 	s.Response = val
+}
+
+type ReadAnnotationsOK struct {
+	Results []AnnotationsResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *ReadAnnotationsOK) GetResults() []AnnotationsResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *ReadAnnotationsOK) SetResults(val []AnnotationsResult) {
+	s.Results = val
 }
 
 type ReadStructureOK struct {

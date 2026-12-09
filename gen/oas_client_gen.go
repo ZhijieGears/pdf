@@ -27,6 +27,19 @@ func trimTrailingSlashes(u *url.URL) {
 
 // Invoker invokes operations described by OpenAPI v3 specification.
 type Invoker interface {
+	// Annotate invokes annotate operation.
+	//
+	// Removes the annotations of the types in remove from every page (widgets and the pop-ups of removed
+	// annotations with them; replies to a removed annotation go too), then adds the annotations in add,
+	// each with an appearance stream (ISO 32000-1 12.5.5) so every reader shows it the same way: a text
+	// note (an icon at the box's top left), highlight, underline, strike-out and squiggly over the boxes
+	// of quads (the box when quads is not given), a square or circle on the box, free text in the box (its
+	// text in font at size), a link to a URI or to a page. Boxes are on the page as displayed (contract
+	// coordinates). Free text in noto_sans_sc embeds a subset of the raw file noto-sans-sc and fails the
+	// request with data_missing when it is not installed.
+	//
+	// POST /annotate
+	Annotate(ctx context.Context, request *AnnotateRequest) (*AnnotateOK, error)
 	// Decrypt invokes decrypt operation.
 	//
 	// Writes each file without encryption, opened with its password. The owner password is needed, or the
@@ -97,6 +110,16 @@ type Invoker interface {
 	//
 	// POST /text
 	ExtractText(ctx context.Context, request *TextRequest) (*ExtractTextOK, error)
+	// ReadAnnotations invokes readAnnotations operation.
+	//
+	// Every annotation of the pages (ISO 32000-1 12.5) except widgets (the form fields readStructure
+	// gives) and pop-ups (shown with the annotation they belong to), in page order and, within a page, in
+	// the order of the page's Annots: its type as written (Subtype), box, text (Contents), author (T),
+	// subject, modification date, colour, name (NM), the annotation it replies to, the boxes of text
+	// markup (QuadPoints), the target of a link, and the state of a reply (State).
+	//
+	// POST /annotations
+	ReadAnnotations(ctx context.Context, request *AnnotationsRequest) (*ReadAnnotationsOK, error)
 	// ReadStructure invokes readStructure operation.
 	//
 	// The pages with their boxes and rotation; the document information dictionary and whether there is
@@ -189,6 +212,96 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 		return c.serverURL
 	}
 	return u
+}
+
+// Annotate invokes annotate operation.
+//
+// Removes the annotations of the types in remove from every page (widgets and the pop-ups of removed
+// annotations with them; replies to a removed annotation go too), then adds the annotations in add,
+// each with an appearance stream (ISO 32000-1 12.5.5) so every reader shows it the same way: a text
+// note (an icon at the box's top left), highlight, underline, strike-out and squiggly over the boxes
+// of quads (the box when quads is not given), a square or circle on the box, free text in the box (its
+// text in font at size), a link to a URI or to a page. Boxes are on the page as displayed (contract
+// coordinates). Free text in noto_sans_sc embeds a subset of the raw file noto-sans-sc and fails the
+// request with data_missing when it is not installed.
+//
+// POST /annotate
+func (c *Client) Annotate(ctx context.Context, request *AnnotateRequest) (*AnnotateOK, error) {
+	res, err := c.sendAnnotate(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendAnnotate(ctx context.Context, request *AnnotateRequest) (res *AnnotateOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("annotate"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/annotate"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, AnnotateOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/annotate"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeAnnotateRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeAnnotateResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
 }
 
 // Decrypt invokes decrypt operation.
@@ -639,6 +752,93 @@ func (c *Client) sendExtractText(ctx context.Context, request *TextRequest) (res
 
 	stage = "DecodeResponse"
 	result, err := decodeExtractTextResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// ReadAnnotations invokes readAnnotations operation.
+//
+// Every annotation of the pages (ISO 32000-1 12.5) except widgets (the form fields readStructure
+// gives) and pop-ups (shown with the annotation they belong to), in page order and, within a page, in
+// the order of the page's Annots: its type as written (Subtype), box, text (Contents), author (T),
+// subject, modification date, colour, name (NM), the annotation it replies to, the boxes of text
+// markup (QuadPoints), the target of a link, and the state of a reply (State).
+//
+// POST /annotations
+func (c *Client) ReadAnnotations(ctx context.Context, request *AnnotationsRequest) (*ReadAnnotationsOK, error) {
+	res, err := c.sendReadAnnotations(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendReadAnnotations(ctx context.Context, request *AnnotationsRequest) (res *ReadAnnotationsOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("readAnnotations"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/annotations"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ReadAnnotationsOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/annotations"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeReadAnnotationsRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeReadAnnotationsResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

@@ -27,6 +27,22 @@ func (s *ImagesRequest) setDefaults() {
 }
 
 // setDefaults set default value of fields.
+func (s *NewAnnotation) setDefaults() {
+	{
+		val := string("#FFFF00")
+		s.Color.SetTo(val)
+	}
+	{
+		val := NewAnnotationFont("Helvetica")
+		s.Font.SetTo(val)
+	}
+	{
+		val := float64(12)
+		s.Size.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
 func (s *PageSource) setDefaults() {
 	{
 		val := PageSourceRotate(0)

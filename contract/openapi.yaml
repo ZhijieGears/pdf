@@ -299,6 +299,64 @@ paths:
                     type: array
                     items: {$ref: '#/components/schemas/CleanResult'}
         default: {$ref: '#/components/responses/Problem'}
+  /annotations:
+    post:
+      operationId: readAnnotations
+      summary: The annotations of PDF files, page by page
+      description: |
+        Every annotation of the pages (ISO 32000-1 12.5) except widgets (the form fields readStructure gives) and
+        pop-ups (shown with the annotation they belong to), in page order and, within a page, in the order of the
+        page's Annots: its type as written (Subtype), box, text (Contents), author (T), subject, modification date,
+        colour, name (NM), the annotation it replies to, the boxes of text markup (QuadPoints), the target of a
+        link, and the state of a reply (State).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AnnotationsRequest'}
+      responses:
+        '200':
+          description: One result per file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/AnnotationsResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /annotate:
+    post:
+      operationId: annotate
+      summary: Add annotations to PDF files and remove them by type
+      description: |
+        Removes the annotations of the types in remove from every page (widgets and the pop-ups of removed
+        annotations with them; replies to a removed annotation go too), then adds the annotations in add, each with
+        an appearance stream (ISO 32000-1 12.5.5) so every reader shows it the same way: a text note (an icon at the
+        box's top left), highlight, underline, strike-out and squiggly over the boxes of quads (the box when quads is
+        not given), a square or circle on the box, free text in the box (its text in font at size), a link to a URI
+        or to a page. Boxes are on the page as displayed (contract coordinates). Free text in noto_sans_sc embeds a
+        subset of the raw file noto-sans-sc and fails the request with data_missing when it is not installed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AnnotateRequest'}
+      responses:
+        '200':
+          description: One result per file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/FileResult'}
+        default: {$ref: '#/components/responses/Problem'}
 components:
   responses:
     Problem:
@@ -595,6 +653,93 @@ components:
           type: array
           description: What went, per kind, in the order of kind names; kinds of which nothing went are left out
           items: {$ref: '#/components/schemas/RemovedCount'}
+    AnnotationsRequest:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: {$ref: '#/components/schemas/Input'}
+        pages:
+          type: string
+          maxLength: 1000
+          description: Pages to read, as 1-3,7 (all when not given); pages past the end are left out
+    Annotation:
+      type: object
+      required: [page, type, box]
+      properties:
+        page: {type: integer, minimum: 1}
+        type: {type: string, description: 'The Subtype as written: Text, Highlight, Square, FreeText, Link, Ink, Stamp…'}
+        box: {$ref: '#/components/schemas/Box'}
+        contents: {type: string}
+        author: {type: string, description: T}
+        subject: {type: string, description: Subj}
+        modified: {type: string, description: 'M as RFC 3339 when it parses, else as written'}
+        color: {type: string, description: 'C as #RRGGBB (gray and CMYK converted)'}
+        name: {type: string, description: NM, the annotation's name}
+        reply_to: {type: integer, minimum: 0, description: The index in this result of the annotation it replies to (IRT)}
+        state: {type: string, description: 'The State of a reply: Accepted, Rejected, Cancelled, Completed, None, Marked, Unmarked'}
+        quads:
+          type: array
+          items: {$ref: '#/components/schemas/Box'}
+          description: 'Text markup: the box of each quadrilateral of QuadPoints'
+        uri: {type: string, description: 'Links: where a URI action goes'}
+        target: {type: integer, minimum: 1, description: 'Links: the page a go-to goes to'}
+    AnnotationsResult:
+      type: object
+      properties:
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/FileProblem'}
+        annotations:
+          type: array
+          items: {$ref: '#/components/schemas/Annotation'}
+    NewAnnotation:
+      type: object
+      required: [page, type, box]
+      properties:
+        page: {type: integer, minimum: 1}
+        type:
+          type: string
+          enum: [text, highlight, underline, strike_out, squiggly, square, circle, free_text, link]
+        box: {$ref: '#/components/schemas/Box'}
+        contents: {type: string, maxLength: 10000, description: The note's text; free_text shows it}
+        author: {type: string, maxLength: 200}
+        subject: {type: string, maxLength: 200}
+        color: {type: string, maxLength: 7, default: '#FFFF00', description: '#RRGGBB'}
+        quads:
+          type: array
+          maxItems: 1000
+          items: {$ref: '#/components/schemas/Box'}
+          description: 'Text markup: the boxes it covers; the box alone when not given'
+        font:
+          type: string
+          enum: [Helvetica, noto_sans_sc]
+          default: Helvetica
+          description: 'free_text: Helvetica (characters in WinAnsiEncoding) or noto_sans_sc'
+        size: {type: number, minimum: 1, maximum: 200, default: 12, description: 'free_text: the font size in pt'}
+        uri: {type: string, maxLength: 2000, description: 'link: a URI to go to'}
+        target: {type: integer, minimum: 1, description: 'link: a page of the file to go to'}
+    AnnotateRequest:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: {$ref: '#/components/schemas/Input'}
+        remove:
+          type: array
+          maxItems: 50
+          items: {type: string, maxLength: 50}
+          description: 'Subtypes to remove, as written (Text, Highlight, Link…); Widget and Popup are not removed this way'
+        add:
+          type: array
+          maxItems: 1000
+          items: {$ref: '#/components/schemas/NewAnnotation'}
     StructureRequest:
       type: object
       required: [files]

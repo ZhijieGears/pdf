@@ -356,3 +356,77 @@ func (g *Gear) NewError(ctx context.Context, err error) *gen.ProblemStatusCode {
 		Detail: gen.NewOptString(p.Detail),
 	}}
 }
+
+func (g *Gear) ReadAnnotations(_ context.Context, req *gen.AnnotationsRequest) (*gen.ReadAnnotationsOK, error) {
+	if req.Pages.Set && !ops.ValidPages(req.Pages.Value) {
+		return nil, &ops.RequestError{Detail: "pages: not a page selection such as 1-3,7"}
+	}
+	out := make([]gen.AnnotationsResult, len(req.Files))
+	for i, f := range req.Files {
+		out[i] = ops.ReadAnnotations(f.File, f.Password.Or(""), g.limits, req.Pages.Or(""))
+	}
+	return &gen.ReadAnnotationsOK{Results: out}, nil
+}
+
+func validBox(b gen.Box) bool { return b.X1 > b.X0 && b.Y1 > b.Y0 }
+
+func (g *Gear) Annotate(_ context.Context, req *gen.AnnotateRequest) (*gen.AnnotateOK, error) {
+	if len(req.Add) == 0 && len(req.Remove) == 0 {
+		return nil, &ops.RequestError{Detail: "add or remove is required"}
+	}
+	add := make([]ops.NewAnnotation, len(req.Add))
+	for i, a := range req.Add {
+		at := fmt.Sprintf("add[%d]", i)
+		n := ops.NewAnnotation{
+			Page: a.Page, Type: string(a.Type), Box: a.Box, Contents: a.Contents.Or(""), Author: a.Author.Or(""),
+			Subject: a.Subject.Or(""), Color: a.Color.Or("#FFFF00"), Quads: a.Quads, Font: string(a.Font.Or(gen.NewAnnotationFontHelvetica)),
+			Size: a.Size.Or(12), URI: a.URI.Or(""), Target: a.Target.Or(0),
+		}
+		markup := a.Type == gen.NewAnnotationTypeHighlight || a.Type == gen.NewAnnotationTypeUnderline || a.Type == gen.NewAnnotationTypeStrikeOut || a.Type == gen.NewAnnotationTypeSquiggly
+		switch {
+		case !validBox(a.Box):
+			return nil, &ops.RequestError{Detail: at + ".box: x1 must be past x0 and y1 past y0"}
+		case !validColor(n.Color):
+			return nil, &ops.RequestError{Detail: at + ".color: not #RRGGBB"}
+		case len(a.Quads) > 0 && !markup:
+			return nil, &ops.RequestError{Detail: at + ".quads: only for highlight, underline, strike_out and squiggly"}
+		case a.Type == gen.NewAnnotationTypeLink && (a.URI.Set == a.Target.Set):
+			return nil, &ops.RequestError{Detail: at + ": a link takes exactly one of uri and target"}
+		case a.Type != gen.NewAnnotationTypeLink && (a.URI.Set || a.Target.Set):
+			return nil, &ops.RequestError{Detail: at + ": uri and target are for links"}
+		case a.Type == gen.NewAnnotationTypeFreeText && n.Contents == "":
+			return nil, &ops.RequestError{Detail: at + ".contents: free text needs its text"}
+		case a.Type == gen.NewAnnotationTypeFreeText && n.Font != ops.FontNotoSansSC && !ops.WinAnsi(n.Contents):
+			return nil, &ops.RequestError{Detail: at + ".contents: a character outside WinAnsiEncoding, which Helvetica cannot show; font noto_sans_sc shows Chinese"}
+		}
+		for k, q := range a.Quads {
+			if !validBox(q) {
+				return nil, &ops.RequestError{Detail: fmt.Sprintf("%s.quads[%d]: x1 must be past x0 and y1 past y0", at, k)}
+			}
+		}
+		if a.Type == gen.NewAnnotationTypeFreeText && n.Font == ops.FontNotoSansSC {
+			f, err := g.fonts.Get(n.Font)
+			if err != nil {
+				return nil, err
+			}
+			if missing := ops.MissingRunes(f, n.Contents); len(missing) > 0 {
+				return nil, &ops.RequestError{Detail: fmt.Sprintf("%s.contents: the font %s has no glyph for %q", at, n.Font, string(missing))}
+			}
+		}
+		add[i] = n
+	}
+	for i, t := range req.Remove {
+		if t == "Widget" || t == "Popup" {
+			return nil, &ops.RequestError{Detail: fmt.Sprintf("remove[%d]: %s is not removed this way", i, t)}
+		}
+	}
+	out := make([]gen.FileResult, len(req.Files))
+	for i, f := range req.Files {
+		r, err := ops.Annotate(f.File, f.Password.Or(""), g.limits, req.Remove, add, g.fonts)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = r
+	}
+	return &gen.AnnotateOK{Results: out}, nil
+}

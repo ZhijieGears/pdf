@@ -13,6 +13,8 @@ operations:
   stamp: {call: request}
   sanitize: {call: request}
   removeHidden: {call: request}
+  readAnnotations: {call: request}
+  annotate: {call: request}
 config:
   type: object
   additionalProperties: false

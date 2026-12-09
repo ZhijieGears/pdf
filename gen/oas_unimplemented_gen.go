@@ -13,6 +13,22 @@ type UnimplementedHandler struct{}
 
 var _ Handler = UnimplementedHandler{}
 
+// Annotate implements annotate operation.
+//
+// Removes the annotations of the types in remove from every page (widgets and the pop-ups of removed
+// annotations with them; replies to a removed annotation go too), then adds the annotations in add,
+// each with an appearance stream (ISO 32000-1 12.5.5) so every reader shows it the same way: a text
+// note (an icon at the box's top left), highlight, underline, strike-out and squiggly over the boxes
+// of quads (the box when quads is not given), a square or circle on the box, free text in the box (its
+// text in font at size), a link to a URI or to a page. Boxes are on the page as displayed (contract
+// coordinates). Free text in noto_sans_sc embeds a subset of the raw file noto-sans-sc and fails the
+// request with data_missing when it is not installed.
+//
+// POST /annotate
+func (UnimplementedHandler) Annotate(ctx context.Context, req *AnnotateRequest) (r *AnnotateOK, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // Decrypt implements decrypt operation.
 //
 // Writes each file without encryption, opened with its password. The owner password is needed, or the
@@ -95,6 +111,19 @@ func (UnimplementedHandler) ExtractImages(ctx context.Context, req *ImagesReques
 //
 // POST /text
 func (UnimplementedHandler) ExtractText(ctx context.Context, req *TextRequest) (r *ExtractTextOK, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ReadAnnotations implements readAnnotations operation.
+//
+// Every annotation of the pages (ISO 32000-1 12.5) except widgets (the form fields readStructure
+// gives) and pop-ups (shown with the annotation they belong to), in page order and, within a page, in
+// the order of the page's Annots: its type as written (Subtype), box, text (Contents), author (T),
+// subject, modification date, colour, name (NM), the annotation it replies to, the boxes of text
+// markup (QuadPoints), the target of a link, and the state of a reply (State).
+//
+// POST /annotations
+func (UnimplementedHandler) ReadAnnotations(ctx context.Context, req *AnnotationsRequest) (r *ReadAnnotationsOK, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

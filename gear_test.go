@@ -76,15 +76,17 @@ var batch = map[string]struct {
 	field string
 	item  []string
 }{
-	"readStructure": {"files", []string{"input"}},
-	"extractText":   {"files", []string{"input"}},
-	"editPages":     {"", nil},
-	"encrypt":       {"files", []string{"input"}},
-	"decrypt":       {"files", []string{"input"}},
-	"extractImages": {"files", []string{"input"}},
-	"stamp":         {"files", []string{"input"}},
-	"sanitize":      {"files", []string{"input"}},
-	"removeHidden":  {"files", []string{"input"}},
+	"readStructure":   {"files", []string{"input"}},
+	"extractText":     {"files", []string{"input"}},
+	"editPages":       {"", nil},
+	"encrypt":         {"files", []string{"input"}},
+	"decrypt":         {"files", []string{"input"}},
+	"extractImages":   {"files", []string{"input"}},
+	"stamp":           {"files", []string{"input"}},
+	"sanitize":        {"files", []string{"input"}},
+	"removeHidden":    {"files", []string{"input"}},
+	"readAnnotations": {"files", []string{"input"}},
+	"annotate":        {"files", []string{"input"}},
 }
 
 // described replaces every file a result holds (file, documents) by what the Gear's readers find in it (https://github.com/ZhijieGears/pdf/blob/main/README.md): the
@@ -202,6 +204,25 @@ func describe(file string, passwords []string) (map[string]any, error) {
 		pm["images"] = append(list, map[string]any{"x0": im.Box.X0, "y0": im.Box.Y0, "x1": im.Box.X1, "y1": im.Box.Y1})
 	}
 	out["pages"] = pages
+	// Annotations other than links, which links describes (contract/openapi.yaml readAnnotations).
+	var annots []any
+	for _, an := range ops.ReadAnnotations(data, pw, l, "").Annotations {
+		if an.Type == "Link" {
+			continue
+		}
+		b, err := an.MarshalJSON()
+		if err != nil {
+			return nil, err
+		}
+		var m map[string]any
+		if err := casejson.Decode(b, &m); err != nil {
+			return nil, err
+		}
+		annots = append(annots, m)
+	}
+	if len(annots) > 0 {
+		out["annotations"] = annots
+	}
 	for _, k := range []string{"bookmarks", "links", "attachments", "fields"} {
 		if v, ok := got[k].([]any); ok && len(v) > 0 {
 			out[k] = v
@@ -626,6 +647,12 @@ var rejected = []struct {
 	{"sanitize unknown kind", "/sanitize", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "remove": []string{"macros"}}},
 	{"remove-hidden nothing to remove", "/remove-hidden", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "remove": []string{}}},
 	{"nothing to stamp", "/stamp", map[string]any{"files": []any{map[string]any{"file": "UEs="}}}},
+	{"nothing to annotate", "/annotate", map[string]any{"files": []any{map[string]any{"file": "UEs="}}}},
+	{"a link with neither uri nor target", "/annotate", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "add": []any{map[string]any{"page": 1, "type": "link", "box": map[string]any{"x0": 1, "y0": 1, "x1": 2, "y1": 2}}}}},
+	{"quads on a square", "/annotate", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "add": []any{map[string]any{"page": 1, "type": "square", "box": map[string]any{"x0": 1, "y0": 1, "x1": 2, "y1": 2}, "quads": []any{map[string]any{"x0": 1, "y0": 1, "x1": 2, "y1": 2}}}}}},
+	{"an empty annotation box", "/annotate", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "add": []any{map[string]any{"page": 1, "type": "square", "box": map[string]any{"x0": 2, "y0": 1, "x1": 2, "y1": 2}}}}},
+	{"free text outside WinAnsiEncoding in Helvetica", "/annotate", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "add": []any{map[string]any{"page": 1, "type": "free_text", "contents": "同意", "box": map[string]any{"x0": 1, "y0": 1, "x1": 2, "y1": 2}}}}},
+	{"remove widgets", "/annotate", map[string]any{"files": []any{map[string]any{"file": "UEs="}}, "remove": []string{"Widget"}}},
 }
 
 func TestRejectedRequests(t *testing.T) {

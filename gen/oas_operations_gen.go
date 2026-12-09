@@ -6,13 +6,15 @@ package gen
 type OperationName = string
 
 const (
-	DecryptOperation       OperationName = "Decrypt"
-	EditPagesOperation     OperationName = "EditPages"
-	EncryptOperation       OperationName = "Encrypt"
-	ExtractImagesOperation OperationName = "ExtractImages"
-	ExtractTextOperation   OperationName = "ExtractText"
-	ReadStructureOperation OperationName = "ReadStructure"
-	RemoveHiddenOperation  OperationName = "RemoveHidden"
-	SanitizeOperation      OperationName = "Sanitize"
-	StampOperation         OperationName = "Stamp"
+	AnnotateOperation        OperationName = "Annotate"
+	DecryptOperation         OperationName = "Decrypt"
+	EditPagesOperation       OperationName = "EditPages"
+	EncryptOperation         OperationName = "Encrypt"
+	ExtractImagesOperation   OperationName = "ExtractImages"
+	ExtractTextOperation     OperationName = "ExtractText"
+	ReadAnnotationsOperation OperationName = "ReadAnnotations"
+	ReadStructureOperation   OperationName = "ReadStructure"
+	RemoveHiddenOperation    OperationName = "RemoveHidden"
+	SanitizeOperation        OperationName = "Sanitize"
+	StampOperation           OperationName = "Stamp"
 )

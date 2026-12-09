@@ -81,4 +81,7 @@ func main() {
 	s, h := cleanCases()
 	write(dir, s)
 	write(dir, h)
+	ra, an := annotsCases()
+	write(dir, ra)
+	write(dir, an)
 }
