@@ -1,0 +1,51 @@
+# power profile: performance (was performance)
+# go version go1.27.4 linux/amd64; 12th Gen Intel(R) Core(TM) i5-12450H; 7.0.0-42-generic
+# commit 08804c4; 2026-12-09T21:11:22Z
+# parts: 文本与坐标提取, 结构读取, 注释读取与写入, PDF 表单生成; load: true; round 2 of 2
+goos: linux
+goarch: amd64
+pkg: github.com/ZhijieGears/pdf/bench/compare
+cpu: 12th Gen Intel(R) Core(TM) i5-12450H
+BenchmarkParts/文本与坐标提取/c0-12                    	     610	    104310 B/value	       603.8 allocs/value	    196824 cpu-ns/value	    114560 ns/value
+BenchmarkParts/文本与坐标提取/c0-12                    	     624	    104309 B/value	       603.8 allocs/value	    200788 cpu-ns/value	    116752 ns/value
+BenchmarkParts/文本与坐标提取/c0-12                    	     595	    104309 B/value	       603.8 allocs/value	    198354 cpu-ns/value	    114745 ns/value
+BenchmarkParts/文本与坐标提取/c0-12                    	     619	    104308 B/value	       603.8 allocs/value	    200004 cpu-ns/value	    115251 ns/value
+BenchmarkParts/文本与坐标提取/c0-12                    	     558	    104307 B/value	       603.8 allocs/value	    200204 cpu-ns/value	    117135 ns/value
+BenchmarkParts/文本与坐标提取/c1-12                    	     656	    142504 B/value	       819.5 allocs/value	    207521 cpu-ns/value	    108094 ns/value
+BenchmarkParts/文本与坐标提取/c1-12                    	     658	    142541 B/value	       819.5 allocs/value	    205901 cpu-ns/value	    105888 ns/value
+BenchmarkParts/文本与坐标提取/c1-12                    	     668	    142412 B/value	       819.5 allocs/value	    207149 cpu-ns/value	    106305 ns/value
+BenchmarkParts/文本与坐标提取/c1-12                    	     700	    142512 B/value	       819.5 allocs/value	    206683 cpu-ns/value	    104993 ns/value
+BenchmarkParts/文本与坐标提取/c1-12                    	     655	    142515 B/value	       819.5 allocs/value	    208152 cpu-ns/value	    106446 ns/value
+BenchmarkParts/结构读取/c0-12                       	    1088	    153641 B/value	       705.4 allocs/value	    246820 cpu-ns/value	    137127 ns/value
+BenchmarkParts/结构读取/c0-12                       	    1128	    153640 B/value	       705.4 allocs/value	    241246 cpu-ns/value	    133544 ns/value
+BenchmarkParts/结构读取/c0-12                       	    1118	    153640 B/value	       705.4 allocs/value	    242846 cpu-ns/value	    134417 ns/value
+BenchmarkParts/结构读取/c0-12                       	    1112	    153640 B/value	       705.4 allocs/value	    243555 cpu-ns/value	    136315 ns/value
+BenchmarkParts/结构读取/c0-12                       	    1142	    153641 B/value	       705.5 allocs/value	    242965 cpu-ns/value	    134621 ns/value
+BenchmarkParts/结构读取/c1-12                       	     729	    228876 B/value	      1390 allocs/value	    364639 cpu-ns/value	    203130 ns/value
+BenchmarkParts/结构读取/c1-12                       	     746	    228874 B/value	      1390 allocs/value	    369728 cpu-ns/value	    207772 ns/value
+BenchmarkParts/结构读取/c1-12                       	     754	    228875 B/value	      1390 allocs/value	    366407 cpu-ns/value	    202182 ns/value
+BenchmarkParts/结构读取/c1-12                       	     739	    228874 B/value	      1390 allocs/value	    367337 cpu-ns/value	    203699 ns/value
+BenchmarkParts/结构读取/c1-12                       	     753	    228873 B/value	      1390 allocs/value	    363069 cpu-ns/value	    201774 ns/value
+BenchmarkParts/注释读取与写入/c0-12                    	     915	    157544 B/value	      1012 allocs/value	    183252 cpu-ns/value	    146790 ns/value
+BenchmarkParts/注释读取与写入/c0-12                    	     878	    157778 B/value	      1012 allocs/value	    179690 cpu-ns/value	    143169 ns/value
+BenchmarkParts/注释读取与写入/c0-12                    	     934	    157683 B/value	      1012 allocs/value	    180972 cpu-ns/value	    144628 ns/value
+BenchmarkParts/注释读取与写入/c0-12                    	     829	    158646 B/value	      1012 allocs/value	    183329 cpu-ns/value	    146490 ns/value
+BenchmarkParts/注释读取与写入/c0-12                    	     885	    158086 B/value	      1012 allocs/value	    183030 cpu-ns/value	    146482 ns/value
+BenchmarkParts/注释读取与写入/c1-12                    	      75	   1270128 B/value	      2740 allocs/value	   1983010 cpu-ns/value	   1736417 ns/value
+BenchmarkParts/注释读取与写入/c1-12                    	      79	   1257702 B/value	      2739 allocs/value	   1938785 cpu-ns/value	   1702884 ns/value
+BenchmarkParts/注释读取与写入/c1-12                    	      76	   1269572 B/value	      2740 allocs/value	   1973091 cpu-ns/value	   1737119 ns/value
+BenchmarkParts/注释读取与写入/c1-12                    	      75	   1268344 B/value	      2740 allocs/value	   1945221 cpu-ns/value	   1712503 ns/value
+BenchmarkParts/注释读取与写入/c1-12                    	      81	   1276571 B/value	      2740 allocs/value	   1940202 cpu-ns/value	   1698815 ns/value
+BenchmarkParts/PDF_表单生成/c0-12                   	    1488	    195574 B/value	      1420 allocs/value	    228738 cpu-ns/value	    185235 ns/value
+BenchmarkParts/PDF_表单生成/c0-12                   	    1635	    195849 B/value	      1420 allocs/value	    228913 cpu-ns/value	    183700 ns/value
+BenchmarkParts/PDF_表单生成/c0-12                   	    1550	    195359 B/value	      1420 allocs/value	    228897 cpu-ns/value	    183850 ns/value
+BenchmarkParts/PDF_表单生成/c0-12                   	    1576	    195200 B/value	      1420 allocs/value	    229043 cpu-ns/value	    183269 ns/value
+BenchmarkParts/PDF_表单生成/c0-12                   	    1581	    194660 B/value	      1420 allocs/value	    230792 cpu-ns/value	    185337 ns/value
+BenchmarkParts/PDF_表单生成/c1-12                   	      76	   2630315 B/value	      4790 allocs/value	   4300691 cpu-ns/value	   3792230 ns/value
+BenchmarkParts/PDF_表单生成/c1-12                   	      79	   2630622 B/value	      4790 allocs/value	   4245430 cpu-ns/value	   3753253 ns/value
+BenchmarkParts/PDF_表单生成/c1-12                   	      76	   2642015 B/value	      4790 allocs/value	   4233322 cpu-ns/value	   3733420 ns/value
+BenchmarkParts/PDF_表单生成/c1-12                   	      86	   2645384 B/value	      4791 allocs/value	   4269503 cpu-ns/value	   3744788 ns/value
+BenchmarkParts/PDF_表单生成/c1-12                   	      72	   2639408 B/value	      4790 allocs/value	   4447979 cpu-ns/value	   3932893 ns/value
+PASS
+ok  	github.com/ZhijieGears/pdf/bench/compare	47.924s
+# other programs used 1.50 cores during the round
