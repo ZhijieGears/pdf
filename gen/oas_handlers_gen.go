@@ -528,6 +528,177 @@ func (s *Server) handleAnnotateRequest(args [0]string, argsEscaped bool, w http.
 	}
 }
 
+// handleCheckPdfARequest handles checkPdfA operation.
+//
+// Checks each file against the part of ISO 19005 asked for (part), or the part its XMP metadata claims
+// (pdfaid:part) when not asked: a file that neither is asked about nor claims a part gives its claim
+// (none) and no part checked. The requirements checked are a subset of the level B ones (the rules
+// listed below, under the rule ids of veraPDF's validation profiles PDFA-1B, PDFA-2B and PDFA-3B):
+// compliant is true when none of them fails, which does not prove conformance; veraPDF checks the
+// whole profile. Each failure gives the rule, what it requires and how many objects break it.
+//
+// Checked: header and binary comment (6.1.2), trailer ID and no encryption (6.1.3), no LZW (and from
+// part 2 no Crypt) filter, no EmbeddedFiles and no optional content in part 1, device colours only
+// with a PDF/A output intent, embedded fonts, no transparency in part 1 (soft masks, transparency
+// groups, CA below 1), forbidden annotation types, annotation flags, forbidden actions, additional
+// actions, the XMP metadata stream and its pdfaid part and conformance, NeedAppearances, XFA, and
+// embedded files in parts 2 and 3.
+//
+// POST /pdfa/check
+func (s *Server) handleCheckPdfARequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/pdfa/check"
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("checkPdfA"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.HTTPRouteKey.String("/pdfa/check"),
+	}
+	// Add attributes from config.
+	otelAttrs = append(otelAttrs, s.cfg.Attributes...)
+
+	// Start a span for this request.
+	ctx, span := s.cfg.Tracer.Start(r.Context(), CheckPdfAOperation,
+		trace.WithAttributes(otelAttrs...),
+		serverSpanKind,
+	)
+	defer span.End()
+
+	// Add Labeler to context.
+	labeler := &Labeler{attrs: otelAttrs}
+	ctx = contextWithLabeler(ctx, labeler)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		elapsedDuration := time.Since(startTime)
+
+		attrSet := labeler.AttributeSet()
+		attrs := attrSet.ToSlice()
+		code := statusWriter.status
+		if code != 0 {
+			codeAttr := semconv.HTTPResponseStatusCode(code)
+			attrs = append(attrs, codeAttr)
+			span.SetAttributes(attrs...)
+		}
+		attrOpt := metric.WithAttributes(attrs...)
+
+		// Increment request counter.
+		s.requests.Add(ctx, 1, attrOpt)
+
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		s.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), attrOpt)
+	}()
+
+	var (
+		recordError = func(stage string, err error) {
+			span.RecordError(err)
+
+			// https://opentelemetry.io/docs/specs/semconv/http/http-spans/#status
+			// Span Status MUST be left unset if HTTP status code was in the 1xx, 2xx or 3xx ranges,
+			// unless there was another error (e.g., network error receiving the response body; or 3xx codes with
+			// max redirects exceeded), in which case status MUST be set to Error.
+			code := statusWriter.status
+			if code < 100 || code >= 500 {
+				span.SetStatus(codes.Error, stage)
+			}
+
+			attrSet := labeler.AttributeSet()
+			attrs := attrSet.ToSlice()
+			if code != 0 {
+				attrs = append(attrs, semconv.HTTPResponseStatusCode(code))
+			}
+
+			s.errors.Add(ctx, 1, metric.WithAttributes(attrs...))
+		}
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: CheckPdfAOperation,
+			ID:   "checkPdfA",
+		}
+	)
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeCheckPdfARequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeRequest", err)
+		}
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response *CheckPdfAOK
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    CheckPdfAOperation,
+			OperationSummary: "Check PDF files against the machine-checkable requirements of PDF/A-1, 2 and 3 (level B)",
+			OperationID:      "checkPdfA",
+			Body:             request,
+			RawBody:          rawBody,
+			Params:           middleware.Parameters{},
+			ParamsStruct:     nil,
+			Raw:              r,
+		}
+
+		type (
+			Request  = *PdfaRequest
+			Params   = struct{}
+			Response = *CheckPdfAOK
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			nil,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.CheckPdfA(ctx, request)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.CheckPdfA(ctx, request)
+	}
+	if err != nil {
+		if errRes, ok := errors.Into[*ProblemStatusCode](err); ok {
+			if err := encodeErrorResponse(errRes, w, span); err != nil {
+				defer recordError("Internal", err)
+			}
+			return
+		}
+		if errors.Is(err, ht.ErrNotImplemented) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+			return
+		}
+		if err := encodeErrorResponse(s.h.NewError(ctx, err), w, span); err != nil {
+			defer recordError("Internal", err)
+		}
+		return
+	}
+
+	if err := encodeCheckPdfAResponse(response, w, span); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleCompareLayoutRequest handles compareLayout operation.
 //
 // Renders both files at dpi (as render does) and compares page n of a with page n of b pixel by pixel:

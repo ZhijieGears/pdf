@@ -58,6 +58,27 @@ func (UnimplementedHandler) Annotate(ctx context.Context, req *AnnotateRequest) 
 	return r, ht.ErrNotImplemented
 }
 
+// CheckPdfA implements checkPdfA operation.
+//
+// Checks each file against the part of ISO 19005 asked for (part), or the part its XMP metadata claims
+// (pdfaid:part) when not asked: a file that neither is asked about nor claims a part gives its claim
+// (none) and no part checked. The requirements checked are a subset of the level B ones (the rules
+// listed below, under the rule ids of veraPDF's validation profiles PDFA-1B, PDFA-2B and PDFA-3B):
+// compliant is true when none of them fails, which does not prove conformance; veraPDF checks the
+// whole profile. Each failure gives the rule, what it requires and how many objects break it.
+//
+// Checked: header and binary comment (6.1.2), trailer ID and no encryption (6.1.3), no LZW (and from
+// part 2 no Crypt) filter, no EmbeddedFiles and no optional content in part 1, device colours only
+// with a PDF/A output intent, embedded fonts, no transparency in part 1 (soft masks, transparency
+// groups, CA below 1), forbidden annotation types, annotation flags, forbidden actions, additional
+// actions, the XMP metadata stream and its pdfaid part and conformance, NeedAppearances, XFA, and
+// embedded files in parts 2 and 3.
+//
+// POST /pdfa/check
+func (UnimplementedHandler) CheckPdfA(ctx context.Context, req *PdfaRequest) (r *CheckPdfAOK, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // CompareLayout implements compareLayout operation.
 //
 // Renders both files at dpi (as render does) and compares page n of a with page n of b pixel by pixel:

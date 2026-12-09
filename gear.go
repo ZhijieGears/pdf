@@ -621,3 +621,12 @@ func (g *Gear) CompareLayout(ctx context.Context, req *gen.CompareRequest) (*gen
 	}
 	return &r, nil
 }
+
+func (g *Gear) CheckPdfA(_ context.Context, req *gen.PdfaRequest) (*gen.CheckPdfAOK, error) {
+	o := ops.PDFAOptions{Part: req.Part.Or(0)}
+	out := make([]gen.PdfaResult, len(req.Files))
+	for i, f := range req.Files {
+		out[i] = ops.CheckPDFA(f.File, f.Password.Or(""), g.limits, o)
+	}
+	return &gen.CheckPdfAOK{Results: out}, nil
+}

@@ -63,6 +63,24 @@ type Invoker interface {
 	//
 	// POST /annotate
 	Annotate(ctx context.Context, request *AnnotateRequest) (*AnnotateOK, error)
+	// CheckPdfA invokes checkPdfA operation.
+	//
+	// Checks each file against the part of ISO 19005 asked for (part), or the part its XMP metadata claims
+	// (pdfaid:part) when not asked: a file that neither is asked about nor claims a part gives its claim
+	// (none) and no part checked. The requirements checked are a subset of the level B ones (the rules
+	// listed below, under the rule ids of veraPDF's validation profiles PDFA-1B, PDFA-2B and PDFA-3B):
+	// compliant is true when none of them fails, which does not prove conformance; veraPDF checks the
+	// whole profile. Each failure gives the rule, what it requires and how many objects break it.
+	//
+	// Checked: header and binary comment (6.1.2), trailer ID and no encryption (6.1.3), no LZW (and from
+	// part 2 no Crypt) filter, no EmbeddedFiles and no optional content in part 1, device colours only
+	// with a PDF/A output intent, embedded fonts, no transparency in part 1 (soft masks, transparency
+	// groups, CA below 1), forbidden annotation types, annotation flags, forbidden actions, additional
+	// actions, the XMP metadata stream and its pdfaid part and conformance, NeedAppearances, XFA, and
+	// embedded files in parts 2 and 3.
+	//
+	// POST /pdfa/check
+	CheckPdfA(ctx context.Context, request *PdfaRequest) (*CheckPdfAOK, error)
 	// CompareLayout invokes compareLayout operation.
 	//
 	// Renders both files at dpi (as render does) and compares page n of a with page n of b pixel by pixel:
@@ -575,6 +593,101 @@ func (c *Client) sendAnnotate(ctx context.Context, request *AnnotateRequest) (re
 
 	stage = "DecodeResponse"
 	result, err := decodeAnnotateResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// CheckPdfA invokes checkPdfA operation.
+//
+// Checks each file against the part of ISO 19005 asked for (part), or the part its XMP metadata claims
+// (pdfaid:part) when not asked: a file that neither is asked about nor claims a part gives its claim
+// (none) and no part checked. The requirements checked are a subset of the level B ones (the rules
+// listed below, under the rule ids of veraPDF's validation profiles PDFA-1B, PDFA-2B and PDFA-3B):
+// compliant is true when none of them fails, which does not prove conformance; veraPDF checks the
+// whole profile. Each failure gives the rule, what it requires and how many objects break it.
+//
+// Checked: header and binary comment (6.1.2), trailer ID and no encryption (6.1.3), no LZW (and from
+// part 2 no Crypt) filter, no EmbeddedFiles and no optional content in part 1, device colours only
+// with a PDF/A output intent, embedded fonts, no transparency in part 1 (soft masks, transparency
+// groups, CA below 1), forbidden annotation types, annotation flags, forbidden actions, additional
+// actions, the XMP metadata stream and its pdfaid part and conformance, NeedAppearances, XFA, and
+// embedded files in parts 2 and 3.
+//
+// POST /pdfa/check
+func (c *Client) CheckPdfA(ctx context.Context, request *PdfaRequest) (*CheckPdfAOK, error) {
+	res, err := c.sendCheckPdfA(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendCheckPdfA(ctx context.Context, request *PdfaRequest) (res *CheckPdfAOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("checkPdfA"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/pdfa/check"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, CheckPdfAOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/pdfa/check"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeCheckPdfARequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeCheckPdfAResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

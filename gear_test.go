@@ -95,6 +95,7 @@ var batch = map[string]struct {
 	"extractTables":   {"files", []string{"input"}},
 	"render":          {"files", []string{"input"}},
 	"compareLayout":   {"", nil},
+	"checkPdfA":       {"files", []string{"input"}},
 }
 
 // described replaces every file a result holds (file, documents) by what the Gear's readers find in it (https://github.com/ZhijieGears/pdf/blob/main/README.md): the

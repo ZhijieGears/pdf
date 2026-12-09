@@ -9,6 +9,7 @@ const (
 	AddFieldsOperation       OperationName = "AddFields"
 	AddTextLayerOperation    OperationName = "AddTextLayer"
 	AnnotateOperation        OperationName = "Annotate"
+	CheckPdfAOperation       OperationName = "CheckPdfA"
 	CompareLayoutOperation   OperationName = "CompareLayout"
 	DecryptOperation         OperationName = "Decrypt"
 	EditPagesOperation       OperationName = "EditPages"

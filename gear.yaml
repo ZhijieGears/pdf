@@ -23,6 +23,7 @@ operations:
   extractTables: {call: request}
   render: {call: request}
   compareLayout: {call: request}
+  checkPdfA: {call: request}
 config:
   type: object
   additionalProperties: false

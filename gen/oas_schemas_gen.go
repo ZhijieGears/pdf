@@ -514,6 +514,20 @@ func (s *Box) SetY1(val float64) {
 	s.Y1 = val
 }
 
+type CheckPdfAOK struct {
+	Results []PdfaResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *CheckPdfAOK) GetResults() []PdfaResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *CheckPdfAOK) SetResults(val []PdfaResult) {
+	s.Results = val
+}
+
 // Ref: #/components/schemas/CleanResult
 type CleanResult struct {
 	Problems []FileProblem `json:"problems"`
@@ -3024,6 +3038,52 @@ func (o OptPageSourceRotate) Or(d PageSourceRotate) PageSourceRotate {
 	return d
 }
 
+// NewOptPdfaClaim returns new OptPdfaClaim with value set to v.
+func NewOptPdfaClaim(v PdfaClaim) OptPdfaClaim {
+	return OptPdfaClaim{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptPdfaClaim is optional PdfaClaim.
+type OptPdfaClaim struct {
+	Value PdfaClaim
+	Set   bool
+}
+
+// IsSet returns true if OptPdfaClaim was set.
+func (o OptPdfaClaim) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptPdfaClaim) Reset() {
+	var v PdfaClaim
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptPdfaClaim) SetTo(v PdfaClaim) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptPdfaClaim) Get() (v PdfaClaim, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptPdfaClaim) Or(d PdfaClaim) PdfaClaim {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptSeal returns new OptSeal with value set to v.
 func NewOptSeal(v Seal) OptSeal {
 	return OptSeal{
@@ -3743,6 +3803,160 @@ func (s *PagesResult) SetProblems(val []InputProblem) {
 // SetDocuments sets the value of Documents.
 func (s *PagesResult) SetDocuments(val []File) {
 	s.Documents = val
+}
+
+// Ref: #/components/schemas/PdfaClaim
+type PdfaClaim struct {
+	Part int `json:"part"`
+	// A.
+	Conformance OptString `json:"conformance"`
+}
+
+// GetPart returns the value of Part.
+func (s *PdfaClaim) GetPart() int {
+	return s.Part
+}
+
+// GetConformance returns the value of Conformance.
+func (s *PdfaClaim) GetConformance() OptString {
+	return s.Conformance
+}
+
+// SetPart sets the value of Part.
+func (s *PdfaClaim) SetPart(val int) {
+	s.Part = val
+}
+
+// SetConformance sets the value of Conformance.
+func (s *PdfaClaim) SetConformance(val OptString) {
+	s.Conformance = val
+}
+
+// Ref: #/components/schemas/PdfaFailure
+type PdfaFailure struct {
+	// The rule id of veraPDF's profile: clause and test number, such as 6.3.4-1.
+	Rule string `json:"rule"`
+	Text string `json:"text"`
+	// How many objects break it.
+	Count int `json:"count"`
+}
+
+// GetRule returns the value of Rule.
+func (s *PdfaFailure) GetRule() string {
+	return s.Rule
+}
+
+// GetText returns the value of Text.
+func (s *PdfaFailure) GetText() string {
+	return s.Text
+}
+
+// GetCount returns the value of Count.
+func (s *PdfaFailure) GetCount() int {
+	return s.Count
+}
+
+// SetRule sets the value of Rule.
+func (s *PdfaFailure) SetRule(val string) {
+	s.Rule = val
+}
+
+// SetText sets the value of Text.
+func (s *PdfaFailure) SetText(val string) {
+	s.Text = val
+}
+
+// SetCount sets the value of Count.
+func (s *PdfaFailure) SetCount(val int) {
+	s.Count = val
+}
+
+// Ref: #/components/schemas/PdfaRequest
+type PdfaRequest struct {
+	Files []Input `json:"files"`
+	// The part of ISO 19005 to check; the one the file claims when not given.
+	Part OptInt `json:"part"`
+}
+
+// GetFiles returns the value of Files.
+func (s *PdfaRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// GetPart returns the value of Part.
+func (s *PdfaRequest) GetPart() OptInt {
+	return s.Part
+}
+
+// SetFiles sets the value of Files.
+func (s *PdfaRequest) SetFiles(val []Input) {
+	s.Files = val
+}
+
+// SetPart sets the value of Part.
+func (s *PdfaRequest) SetPart(val OptInt) {
+	s.Part = val
+}
+
+// Ref: #/components/schemas/PdfaResult
+type PdfaResult struct {
+	Problems []FileProblem `json:"problems"`
+	Claimed  OptPdfaClaim  `json:"claimed"`
+	// The part checked.
+	Part OptInt `json:"part"`
+	// No checked requirement fails.
+	Compliant OptBool       `json:"compliant"`
+	Failures  []PdfaFailure `json:"failures"`
+}
+
+// GetProblems returns the value of Problems.
+func (s *PdfaResult) GetProblems() []FileProblem {
+	return s.Problems
+}
+
+// GetClaimed returns the value of Claimed.
+func (s *PdfaResult) GetClaimed() OptPdfaClaim {
+	return s.Claimed
+}
+
+// GetPart returns the value of Part.
+func (s *PdfaResult) GetPart() OptInt {
+	return s.Part
+}
+
+// GetCompliant returns the value of Compliant.
+func (s *PdfaResult) GetCompliant() OptBool {
+	return s.Compliant
+}
+
+// GetFailures returns the value of Failures.
+func (s *PdfaResult) GetFailures() []PdfaFailure {
+	return s.Failures
+}
+
+// SetProblems sets the value of Problems.
+func (s *PdfaResult) SetProblems(val []FileProblem) {
+	s.Problems = val
+}
+
+// SetClaimed sets the value of Claimed.
+func (s *PdfaResult) SetClaimed(val OptPdfaClaim) {
+	s.Claimed = val
+}
+
+// SetPart sets the value of Part.
+func (s *PdfaResult) SetPart(val OptInt) {
+	s.Part = val
+}
+
+// SetCompliant sets the value of Compliant.
+func (s *PdfaResult) SetCompliant(val OptBool) {
+	s.Compliant = val
+}
+
+// SetFailures sets the value of Failures.
+func (s *PdfaResult) SetFailures(val []PdfaFailure) {
+	s.Failures = val
 }
 
 // The user access permissions (ISO 32000-1 table 22).

@@ -93,4 +93,5 @@ func main() {
 	write(dir, tablesCases())
 	write(dir, renderCases())
 	write(dir, compareCases())
+	write(dir, pdfaCases())
 }
