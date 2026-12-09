@@ -57,6 +57,6 @@ var Gear = sync.OnceValues(func() (*pdf.Gear, error) {
 	if err := datapack.Install(dir, pdf.Manifest); err != nil {
 		return nil, err
 	}
-	g, _, err := pdf.New(dir, gearkit.Config{})
+	g, _, err := pdf.New(dir, gearkit.LoadModes()["lazy"])
 	return g, err
 })
