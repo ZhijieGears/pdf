@@ -13,6 +13,17 @@ type UnimplementedHandler struct{}
 
 var _ Handler = UnimplementedHandler{}
 
+// Decrypt implements decrypt operation.
+//
+// Writes each file without encryption, opened with its password. The owner password is needed, or the
+// user password of a file whose permissions allow changing it (modify, or assemble in revision 3 and
+// later): otherwise the problem is permissions. A file that is not encrypted comes back unchanged.
+//
+// POST /decrypt
+func (UnimplementedHandler) Decrypt(ctx context.Context, req *FilesRequest) (r *DecryptOK, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // EditPages implements editPages operation.
 //
 // Builds each document of documents from the pages listed, in order: page ranges of the input files (a
@@ -26,6 +37,19 @@ var _ Handler = UnimplementedHandler{}
 //
 // POST /pages
 func (UnimplementedHandler) EditPages(ctx context.Context, req *PagesRequest) (r *PagesResult, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// Encrypt implements encrypt operation.
+//
+// Encrypts each file with the standard security handler: AES-256 (ISO 32000-2, revision 6) by default,
+// or AES-128 (revision 4) for readers before PDF 2.0. RC4 is not offered (deprecated by ISO 32000-2).
+// A file that is already encrypted is opened with its password and encrypted again with the new ones.
+// The owner password is required; with an empty user password anyone can open the file and the
+// permissions are what a reader is asked to respect. Permissions not given are granted.
+//
+// POST /encrypt
+func (UnimplementedHandler) Encrypt(ctx context.Context, req *EncryptRequest) (r *EncryptOK, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

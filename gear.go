@@ -133,6 +133,39 @@ func (g *Gear) EditPages(_ context.Context, req *gen.PagesRequest) (*gen.PagesRe
 	return &r, nil
 }
 
+func (g *Gear) Encrypt(_ context.Context, req *gen.EncryptRequest) (*gen.EncryptOK, error) {
+	o := ops.EncryptOptions{User: req.UserPassword.Or(""), Owner: req.OwnerPassword, AES128: req.Method.Or(gen.EncryptRequestMethodAes256) == gen.EncryptRequestMethodAes128, Deny: map[string]bool{}}
+	if o.User == o.Owner {
+		return nil, &ops.RequestError{Detail: "owner_password: must differ from user_password"}
+	}
+	if p, ok := req.Permissions.Get(); ok {
+		for name, v := range map[string]gen.OptBool{
+			"print": p.Print, "modify": p.Modify, "copy": p.Copy, "annotate": p.Annotate, "fill_forms": p.FillForms,
+			"accessibility": p.Accessibility, "assemble": p.Assemble, "print_high": p.PrintHigh,
+		} {
+			o.Deny[name] = v.Set && !v.Value
+		}
+	}
+	out := make([]gen.FileResult, len(req.Files))
+	for i, f := range req.Files {
+		out[i] = ops.Encrypt(f.File, f.Password.Or(""), g.limits, o)
+	}
+	return &gen.EncryptOK{Results: out}, nil
+}
+
+func (g *Gear) Decrypt(_ context.Context, req *gen.FilesRequest) (*gen.DecryptOK, error) {
+	out := make([]gen.FileResult, len(req.Files))
+	for i, f := range req.Files {
+		b, p := ops.Decrypt(f.File, f.Password.Or(""), g.limits)
+		if p != "" {
+			out[i] = gen.FileResult{Problems: []gen.FileProblem{p}}
+		} else {
+			out[i] = gen.FileResult{File: b}
+		}
+	}
+	return &gen.DecryptOK{Results: out}, nil
+}
+
 func (g *Gear) NewError(ctx context.Context, err error) *gen.ProblemStatusCode {
 	var p gearkit.Problem
 	if re := (*ops.RequestError)(nil); errors.As(err, &re) {

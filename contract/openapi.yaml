@@ -113,6 +113,60 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/PagesResult'}
         default: {$ref: '#/components/responses/Problem'}
+  /encrypt:
+    post:
+      operationId: encrypt
+      summary: Encrypt PDF files with passwords and permissions
+      description: |
+        Encrypts each file with the standard security handler: AES-256 (ISO 32000-2, revision 6) by default, or
+        AES-128 (revision 4) for readers before PDF 2.0. RC4 is not offered (deprecated by ISO 32000-2). A file
+        that is already encrypted is opened with its password and encrypted again with the new ones. The owner
+        password is required; with an empty user password anyone can open the file and the permissions are what
+        a reader is asked to respect. Permissions not given are granted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EncryptRequest'}
+      responses:
+        '200':
+          description: One result per file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/FileResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /decrypt:
+    post:
+      operationId: decrypt
+      summary: Remove the encryption of PDF files
+      description: |
+        Writes each file without encryption, opened with its password. The owner password is needed, or the
+        user password of a file whose permissions allow changing it (modify, or assemble in revision 3 and
+        later): otherwise the problem is permissions. A file that is not encrypted comes back unchanged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FilesRequest'}
+      responses:
+        '200':
+          description: One result per file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/FileResult'}
+        default: {$ref: '#/components/responses/Problem'}
 components:
   responses:
     Problem:
@@ -154,8 +208,10 @@ components:
         not_pdf: no %PDF- header in the first 1024 bytes. too_large: past a limit (file_bytes, decoded_bytes).
         too_many_pages: more pages than the pages limit. password: encrypted and the password is missing or wrong.
         malformed: not readable as PDF even after reconstructing the cross-reference table. page_range: a page
-        asked for is past the file's last page. Callers treat a value they do not know as malformed.
-      x-extensible-enum: [not_pdf, too_large, too_many_pages, password, malformed, page_range]
+        asked for is past the file's last page. permissions: opened with the user password, and the file's
+        permissions do not allow the change; the owner password allows it. Callers treat a value they do not
+        know as malformed.
+      x-extensible-enum: [not_pdf, too_large, too_many_pages, password, malformed, page_range, permissions]
     Box:
       type: object
       required: [x0, y0, x1, y1]
@@ -217,6 +273,46 @@ components:
         documents:
           type: array
           items: {$ref: '#/components/schemas/File'}
+    FilesRequest:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: {$ref: '#/components/schemas/Input'}
+    FileResult:
+      type: object
+      properties:
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/FileProblem'}
+        file: {$ref: '#/components/schemas/File'}
+    EncryptRequest:
+      type: object
+      required: [files, owner_password]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: {$ref: '#/components/schemas/Input'}
+        user_password: {type: string, maxLength: 127, default: '', description: Needed to open the file; empty opens it without one}
+        owner_password: {type: string, minLength: 1, maxLength: 127, description: Gives full access; must differ from the user password}
+        method: {type: string, enum: [aes256, aes128], default: aes256}
+        permissions:
+          type: object
+          description: What a reader opening the file with the user password may do; each not given is granted
+          properties:
+            print: {type: boolean}
+            modify: {type: boolean}
+            copy: {type: boolean}
+            annotate: {type: boolean}
+            fill_forms: {type: boolean}
+            accessibility: {type: boolean}
+            assemble: {type: boolean}
+            print_high: {type: boolean}
     StructureRequest:
       type: object
       required: [files]

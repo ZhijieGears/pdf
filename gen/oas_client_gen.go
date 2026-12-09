@@ -27,6 +27,14 @@ func trimTrailingSlashes(u *url.URL) {
 
 // Invoker invokes operations described by OpenAPI v3 specification.
 type Invoker interface {
+	// Decrypt invokes decrypt operation.
+	//
+	// Writes each file without encryption, opened with its password. The owner password is needed, or the
+	// user password of a file whose permissions allow changing it (modify, or assemble in revision 3 and
+	// later): otherwise the problem is permissions. A file that is not encrypted comes back unchanged.
+	//
+	// POST /decrypt
+	Decrypt(ctx context.Context, request *FilesRequest) (*DecryptOK, error)
 	// EditPages invokes editPages operation.
 	//
 	// Builds each document of documents from the pages listed, in order: page ranges of the input files (a
@@ -40,6 +48,16 @@ type Invoker interface {
 	//
 	// POST /pages
 	EditPages(ctx context.Context, request *PagesRequest) (*PagesResult, error)
+	// Encrypt invokes encrypt operation.
+	//
+	// Encrypts each file with the standard security handler: AES-256 (ISO 32000-2, revision 6) by default,
+	// or AES-128 (revision 4) for readers before PDF 2.0. RC4 is not offered (deprecated by ISO 32000-2).
+	// A file that is already encrypted is opened with its password and encrypted again with the new ones.
+	// The owner password is required; with an empty user password anyone can open the file and the
+	// permissions are what a reader is asked to respect. Permissions not given are granted.
+	//
+	// POST /encrypt
+	Encrypt(ctx context.Context, request *EncryptRequest) (*EncryptOK, error)
 	// ExtractText invokes extractText operation.
 	//
 	// Runs each page's content stream (and the form XObjects it paints) and turns every glyph shown into
@@ -108,6 +126,91 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 		return c.serverURL
 	}
 	return u
+}
+
+// Decrypt invokes decrypt operation.
+//
+// Writes each file without encryption, opened with its password. The owner password is needed, or the
+// user password of a file whose permissions allow changing it (modify, or assemble in revision 3 and
+// later): otherwise the problem is permissions. A file that is not encrypted comes back unchanged.
+//
+// POST /decrypt
+func (c *Client) Decrypt(ctx context.Context, request *FilesRequest) (*DecryptOK, error) {
+	res, err := c.sendDecrypt(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendDecrypt(ctx context.Context, request *FilesRequest) (res *DecryptOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("decrypt"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/decrypt"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DecryptOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/decrypt"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeDecryptRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeDecryptResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
 }
 
 // EditPages invokes editPages operation.
@@ -193,6 +296,93 @@ func (c *Client) sendEditPages(ctx context.Context, request *PagesRequest) (res 
 
 	stage = "DecodeResponse"
 	result, err := decodeEditPagesResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// Encrypt invokes encrypt operation.
+//
+// Encrypts each file with the standard security handler: AES-256 (ISO 32000-2, revision 6) by default,
+// or AES-128 (revision 4) for readers before PDF 2.0. RC4 is not offered (deprecated by ISO 32000-2).
+// A file that is already encrypted is opened with its password and encrypted again with the new ones.
+// The owner password is required; with an empty user password anyone can open the file and the
+// permissions are what a reader is asked to respect. Permissions not given are granted.
+//
+// POST /encrypt
+func (c *Client) Encrypt(ctx context.Context, request *EncryptRequest) (*EncryptOK, error) {
+	res, err := c.sendEncrypt(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendEncrypt(ctx context.Context, request *EncryptRequest) (res *EncryptOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("encrypt"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/encrypt"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, EncryptOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/encrypt"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeEncryptRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeEncryptResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

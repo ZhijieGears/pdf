@@ -88,6 +88,8 @@ func problemOf(err error) gen.FileProblem {
 	switch {
 	case errors.Is(err, pdfcpu.ErrWrongPassword):
 		return ProblemPassword
+	case errors.Is(err, pdfcpu.ErrPermissionDenied):
+		return ProblemPermissions
 	case strings.Contains(err.Error(), "limit"):
 		return ProblemTooLarge
 	}

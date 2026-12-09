@@ -122,15 +122,7 @@ func structureCases() caseFile {
 		})
 	}
 
-	encrypted := func(user, owner string) []byte {
-		p := newPDF()
-		p.crypt = newRC4(user, owner, -3132)
-		root, _ := p.doc("", page{content: ""})
-		info := p.reserve()
-		p.set(info, fmt.Sprintf("<< /Title %s >>", p.crypt.str(info, "Secret")))
-		enc := p.add(p.crypt.dict())
-		return p.bytes(fmt.Sprintf("/Root %s /Info %s /Encrypt %s %s", ref(root), ref(info), ref(enc), p.crypt.trailerID()))
-	}
+	encrypted := rc4File
 	perms := permissions(true, false, false, false, true, true, false, false)
 	secret := func(userPW bool) obj {
 		return obj{
@@ -147,4 +139,16 @@ func structureCases() caseFile {
 	add("RC4 128 with only an owner password opens without one", input(encrypted("", "owner")), nil, secret(false))
 	add("not a PDF", input([]byte("hello")), nil, obj{"problems": []string{"not_pdf"}})
 	return caseFile{Operation: "readStructure", Cases: cases}
+}
+
+// rc4File is one empty Letter page titled Secret, encrypted with RC4 128 (revision 3) and permissions print,
+// fill forms and accessibility (P = 0xFFFFF0C0 | bits 3, 9, 10 of ISO 32000-1 table 22).
+func rc4File(user, owner string) []byte {
+	p := newPDF()
+	p.crypt = newRC4(user, owner, -3132)
+	root, _ := p.doc("", page{content: ""})
+	info := p.reserve()
+	p.set(info, fmt.Sprintf("<< /Title %s >>", p.crypt.str(info, "Secret")))
+	enc := p.add(p.crypt.dict())
+	return p.bytes(fmt.Sprintf("/Root %s /Info %s /Encrypt %s %s", ref(root), ref(info), ref(enc), p.crypt.trailerID()))
 }

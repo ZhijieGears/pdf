@@ -73,4 +73,7 @@ func main() {
 	write(dir, textCases())
 	write(dir, structureCases())
 	write(dir, pagesCases())
+	e, d := cryptCases()
+	write(dir, e)
+	write(dir, d)
 }

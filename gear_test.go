@@ -76,6 +76,8 @@ var batch = map[string]struct {
 	"readStructure": {"files", []string{"input"}},
 	"extractText":   {"files", []string{"input"}},
 	"editPages":     {"", nil},
+	"encrypt":       {"files", []string{"input"}},
+	"decrypt":       {"files", []string{"input"}},
 }
 
 // described replaces every file a result holds (file, documents) by what the Gear's readers find in it: the

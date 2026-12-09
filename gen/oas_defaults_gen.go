@@ -3,6 +3,18 @@
 package gen
 
 // setDefaults set default value of fields.
+func (s *EncryptRequest) setDefaults() {
+	{
+		val := string("")
+		s.UserPassword.SetTo(val)
+	}
+	{
+		val := EncryptRequestMethod("aes256")
+		s.Method.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
 func (s *PageSource) setDefaults() {
 	{
 		val := PageSourceRotate(0)

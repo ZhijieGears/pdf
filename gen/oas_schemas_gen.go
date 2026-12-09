@@ -186,7 +186,230 @@ func (s *Box) SetY1(val float64) {
 	s.Y1 = val
 }
 
+type DecryptOK struct {
+	Results []FileResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *DecryptOK) GetResults() []FileResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *DecryptOK) SetResults(val []FileResult) {
+	s.Results = val
+}
+
 type Document docstruct.Document
+
+type EncryptOK struct {
+	Results []FileResult `json:"results"`
+}
+
+// GetResults returns the value of Results.
+func (s *EncryptOK) GetResults() []FileResult {
+	return s.Results
+}
+
+// SetResults sets the value of Results.
+func (s *EncryptOK) SetResults(val []FileResult) {
+	s.Results = val
+}
+
+// Ref: #/components/schemas/EncryptRequest
+type EncryptRequest struct {
+	Files []Input `json:"files"`
+	// Needed to open the file; empty opens it without one.
+	UserPassword OptString `json:"user_password"`
+	// Gives full access; must differ from the user password.
+	OwnerPassword string                  `json:"owner_password"`
+	Method        OptEncryptRequestMethod `json:"method"`
+	// What a reader opening the file with the user password may do; each not given is granted.
+	Permissions OptEncryptRequestPermissions `json:"permissions"`
+}
+
+// GetFiles returns the value of Files.
+func (s *EncryptRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// GetUserPassword returns the value of UserPassword.
+func (s *EncryptRequest) GetUserPassword() OptString {
+	return s.UserPassword
+}
+
+// GetOwnerPassword returns the value of OwnerPassword.
+func (s *EncryptRequest) GetOwnerPassword() string {
+	return s.OwnerPassword
+}
+
+// GetMethod returns the value of Method.
+func (s *EncryptRequest) GetMethod() OptEncryptRequestMethod {
+	return s.Method
+}
+
+// GetPermissions returns the value of Permissions.
+func (s *EncryptRequest) GetPermissions() OptEncryptRequestPermissions {
+	return s.Permissions
+}
+
+// SetFiles sets the value of Files.
+func (s *EncryptRequest) SetFiles(val []Input) {
+	s.Files = val
+}
+
+// SetUserPassword sets the value of UserPassword.
+func (s *EncryptRequest) SetUserPassword(val OptString) {
+	s.UserPassword = val
+}
+
+// SetOwnerPassword sets the value of OwnerPassword.
+func (s *EncryptRequest) SetOwnerPassword(val string) {
+	s.OwnerPassword = val
+}
+
+// SetMethod sets the value of Method.
+func (s *EncryptRequest) SetMethod(val OptEncryptRequestMethod) {
+	s.Method = val
+}
+
+// SetPermissions sets the value of Permissions.
+func (s *EncryptRequest) SetPermissions(val OptEncryptRequestPermissions) {
+	s.Permissions = val
+}
+
+type EncryptRequestMethod string
+
+const (
+	EncryptRequestMethodAes256 EncryptRequestMethod = "aes256"
+	EncryptRequestMethodAes128 EncryptRequestMethod = "aes128"
+)
+
+// AllValues returns all EncryptRequestMethod values.
+func (EncryptRequestMethod) AllValues() []EncryptRequestMethod {
+	return []EncryptRequestMethod{
+		EncryptRequestMethodAes256,
+		EncryptRequestMethodAes128,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s EncryptRequestMethod) MarshalText() ([]byte, error) {
+	switch s {
+	case EncryptRequestMethodAes256:
+		return []byte(s), nil
+	case EncryptRequestMethodAes128:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *EncryptRequestMethod) UnmarshalText(data []byte) error {
+	switch EncryptRequestMethod(data) {
+	case EncryptRequestMethodAes256:
+		*s = EncryptRequestMethodAes256
+		return nil
+	case EncryptRequestMethodAes128:
+		*s = EncryptRequestMethodAes128
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// What a reader opening the file with the user password may do; each not given is granted.
+type EncryptRequestPermissions struct {
+	Print         OptBool `json:"print"`
+	Modify        OptBool `json:"modify"`
+	Copy          OptBool `json:"copy"`
+	Annotate      OptBool `json:"annotate"`
+	FillForms     OptBool `json:"fill_forms"`
+	Accessibility OptBool `json:"accessibility"`
+	Assemble      OptBool `json:"assemble"`
+	PrintHigh     OptBool `json:"print_high"`
+}
+
+// GetPrint returns the value of Print.
+func (s *EncryptRequestPermissions) GetPrint() OptBool {
+	return s.Print
+}
+
+// GetModify returns the value of Modify.
+func (s *EncryptRequestPermissions) GetModify() OptBool {
+	return s.Modify
+}
+
+// GetCopy returns the value of Copy.
+func (s *EncryptRequestPermissions) GetCopy() OptBool {
+	return s.Copy
+}
+
+// GetAnnotate returns the value of Annotate.
+func (s *EncryptRequestPermissions) GetAnnotate() OptBool {
+	return s.Annotate
+}
+
+// GetFillForms returns the value of FillForms.
+func (s *EncryptRequestPermissions) GetFillForms() OptBool {
+	return s.FillForms
+}
+
+// GetAccessibility returns the value of Accessibility.
+func (s *EncryptRequestPermissions) GetAccessibility() OptBool {
+	return s.Accessibility
+}
+
+// GetAssemble returns the value of Assemble.
+func (s *EncryptRequestPermissions) GetAssemble() OptBool {
+	return s.Assemble
+}
+
+// GetPrintHigh returns the value of PrintHigh.
+func (s *EncryptRequestPermissions) GetPrintHigh() OptBool {
+	return s.PrintHigh
+}
+
+// SetPrint sets the value of Print.
+func (s *EncryptRequestPermissions) SetPrint(val OptBool) {
+	s.Print = val
+}
+
+// SetModify sets the value of Modify.
+func (s *EncryptRequestPermissions) SetModify(val OptBool) {
+	s.Modify = val
+}
+
+// SetCopy sets the value of Copy.
+func (s *EncryptRequestPermissions) SetCopy(val OptBool) {
+	s.Copy = val
+}
+
+// SetAnnotate sets the value of Annotate.
+func (s *EncryptRequestPermissions) SetAnnotate(val OptBool) {
+	s.Annotate = val
+}
+
+// SetFillForms sets the value of FillForms.
+func (s *EncryptRequestPermissions) SetFillForms(val OptBool) {
+	s.FillForms = val
+}
+
+// SetAccessibility sets the value of Accessibility.
+func (s *EncryptRequestPermissions) SetAccessibility(val OptBool) {
+	s.Accessibility = val
+}
+
+// SetAssemble sets the value of Assemble.
+func (s *EncryptRequestPermissions) SetAssemble(val OptBool) {
+	s.Assemble = val
+}
+
+// SetPrintHigh sets the value of PrintHigh.
+func (s *EncryptRequestPermissions) SetPrintHigh(val OptBool) {
+	s.PrintHigh = val
+}
 
 // Ref: #/components/schemas/Encryption
 type Encryption struct {
@@ -519,6 +742,47 @@ func (s *FieldType) UnmarshalText(data []byte) error {
 type File []byte
 
 type FileProblem string
+
+// Ref: #/components/schemas/FileResult
+type FileResult struct {
+	Problems []FileProblem `json:"problems"`
+	File     File          `json:"file"`
+}
+
+// GetProblems returns the value of Problems.
+func (s *FileResult) GetProblems() []FileProblem {
+	return s.Problems
+}
+
+// GetFile returns the value of File.
+func (s *FileResult) GetFile() File {
+	return s.File
+}
+
+// SetProblems sets the value of Problems.
+func (s *FileResult) SetProblems(val []FileProblem) {
+	s.Problems = val
+}
+
+// SetFile sets the value of File.
+func (s *FileResult) SetFile(val File) {
+	s.File = val
+}
+
+// Ref: #/components/schemas/FilesRequest
+type FilesRequest struct {
+	Files []Input `json:"files"`
+}
+
+// GetFiles returns the value of Files.
+func (s *FilesRequest) GetFiles() []Input {
+	return s.Files
+}
+
+// SetFiles sets the value of Files.
+func (s *FilesRequest) SetFiles(val []Input) {
+	s.Files = val
+}
 
 // Ref: #/components/schemas/Font
 type Font struct {
@@ -1055,6 +1319,98 @@ func (o OptDocument) Get() (v Document, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptDocument) Or(d Document) Document {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptEncryptRequestMethod returns new OptEncryptRequestMethod with value set to v.
+func NewOptEncryptRequestMethod(v EncryptRequestMethod) OptEncryptRequestMethod {
+	return OptEncryptRequestMethod{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptEncryptRequestMethod is optional EncryptRequestMethod.
+type OptEncryptRequestMethod struct {
+	Value EncryptRequestMethod
+	Set   bool
+}
+
+// IsSet returns true if OptEncryptRequestMethod was set.
+func (o OptEncryptRequestMethod) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptEncryptRequestMethod) Reset() {
+	var v EncryptRequestMethod
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptEncryptRequestMethod) SetTo(v EncryptRequestMethod) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptEncryptRequestMethod) Get() (v EncryptRequestMethod, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptEncryptRequestMethod) Or(d EncryptRequestMethod) EncryptRequestMethod {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptEncryptRequestPermissions returns new OptEncryptRequestPermissions with value set to v.
+func NewOptEncryptRequestPermissions(v EncryptRequestPermissions) OptEncryptRequestPermissions {
+	return OptEncryptRequestPermissions{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptEncryptRequestPermissions is optional EncryptRequestPermissions.
+type OptEncryptRequestPermissions struct {
+	Value EncryptRequestPermissions
+	Set   bool
+}
+
+// IsSet returns true if OptEncryptRequestPermissions was set.
+func (o OptEncryptRequestPermissions) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptEncryptRequestPermissions) Reset() {
+	var v EncryptRequestPermissions
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptEncryptRequestPermissions) SetTo(v EncryptRequestPermissions) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptEncryptRequestPermissions) Get() (v EncryptRequestPermissions, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptEncryptRequestPermissions) Or(d EncryptRequestPermissions) EncryptRequestPermissions {
 	if v, ok := o.Get(); ok {
 		return v
 	}

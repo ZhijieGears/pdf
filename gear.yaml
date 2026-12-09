@@ -7,6 +7,8 @@ operations:
   readStructure: {call: request}
   extractText: {call: request}
   editPages: {call: request}
+  encrypt: {call: request}
+  decrypt: {call: request}
 config:
   type: object
   additionalProperties: false
