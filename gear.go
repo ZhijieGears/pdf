@@ -122,7 +122,7 @@ func (g *Gear) ReadStructure(_ context.Context, req *gen.StructureRequest) (*gen
 }
 
 func (g *Gear) ExtractText(_ context.Context, req *gen.TextRequest) (*gen.ExtractTextOK, error) {
-	o := ops.TextOptions{Pages: req.Pages.Or(""), Words: req.Words.Or(false), CMaps: g.cmaps}
+	o := ops.TextOptions{Pages: req.Pages.Or(""), Words: req.Words.Or(false), IgnorePermissions: req.IgnorePermissions.Or(false), CMaps: g.cmaps}
 	if req.Pages.Set && !ops.ValidPages(o.Pages) {
 		return nil, &ops.RequestError{Detail: "pages: not a page selection such as 1-3,7"}
 	}
@@ -207,7 +207,7 @@ func (g *Gear) ExtractImages(_ context.Context, req *gen.ImagesRequest) (*gen.Ex
 	}
 	out := make([]gen.ImagesResult, len(req.Files))
 	for i, f := range req.Files {
-		out[i] = ops.ExtractImages(f.File, f.Password.Or(""), g.limits, req.Pages.Or(""), req.Content.Or(true))
+		out[i] = ops.ExtractImages(f.File, f.Password.Or(""), g.limits, ops.ImagesOptions{Pages: req.Pages.Or(""), Content: req.Content.Or(true), IgnorePermissions: req.IgnorePermissions.Or(false)})
 	}
 	return &gen.ExtractImagesOK{Results: out}, nil
 }

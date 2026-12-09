@@ -135,6 +135,19 @@ func textCases() caseFile {
 			"fonts":    []obj{helvFont()},
 		})
 	}
+	{
+		// rc4Page forbids extracting text (ISO 32000-1 table 22, bit 5): the user password alone does not allow it.
+		file := rc4Page("u", "o", helvRes, "BT /F1 12 Tf 72 700 Td (Hello World) Tj ET")
+		l := hline{h: 792, x: 72, y: 700, size: 12, asc: helvAscent, desc: helvDescent, text: "Hello World", width: helvetica, font: "Helvetica"}
+		text := obj{
+			"document": document([]obj{letter()}, group(1, para("Hello World", l.box()))),
+			"pages":    []obj{textPage(1, "text", glyphCount(l.text), 0, 0, 0, l.line(false))},
+			"fonts":    []obj{helvFont()},
+		}
+		add("a file that forbids extraction, opened with the user password", inputPW(file, "u"), nil, obj{"problems": []string{"extraction_denied"}})
+		add("a file that forbids extraction, opened with the owner password", inputPW(file, "o"), nil, text)
+		add("a file that forbids extraction, opened with the user password and ignore_permissions", inputPW(file, "u"), obj{"ignore_permissions": true}, text)
+	}
 
 	{
 		p := newPDF()

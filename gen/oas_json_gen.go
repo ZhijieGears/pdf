@@ -2768,12 +2768,19 @@ func (s *ImagesRequest) encodeFields(e *jx.Encoder) {
 			s.Content.Encode(e)
 		}
 	}
+	{
+		if s.IgnorePermissions.Set {
+			e.FieldStart("ignore_permissions")
+			s.IgnorePermissions.Encode(e)
+		}
+	}
 }
 
-var jsonFieldsNameOfImagesRequest = [3]string{
+var jsonFieldsNameOfImagesRequest = [4]string{
 	0: "files",
 	1: "pages",
 	2: "content",
+	3: "ignore_permissions",
 }
 
 // Decode decodes ImagesRequest from json.
@@ -2823,6 +2830,16 @@ func (s *ImagesRequest) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"content\"")
+			}
+		case "ignore_permissions":
+			if err := func() error {
+				s.IgnorePermissions.Reset()
+				if err := s.IgnorePermissions.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"ignore_permissions\"")
 			}
 		default:
 			return d.Skip()
@@ -8071,12 +8088,19 @@ func (s *TextRequest) encodeFields(e *jx.Encoder) {
 			s.Words.Encode(e)
 		}
 	}
+	{
+		if s.IgnorePermissions.Set {
+			e.FieldStart("ignore_permissions")
+			s.IgnorePermissions.Encode(e)
+		}
+	}
 }
 
-var jsonFieldsNameOfTextRequest = [3]string{
+var jsonFieldsNameOfTextRequest = [4]string{
 	0: "files",
 	1: "pages",
 	2: "words",
+	3: "ignore_permissions",
 }
 
 // Decode decodes TextRequest from json.
@@ -8126,6 +8150,16 @@ func (s *TextRequest) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"words\"")
+			}
+		case "ignore_permissions":
+			if err := func() error {
+				s.IgnorePermissions.Reset()
+				if err := s.IgnorePermissions.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"ignore_permissions\"")
 			}
 		default:
 			return d.Skip()

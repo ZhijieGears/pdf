@@ -6,7 +6,7 @@
 - 写出文件的操作（页面操作、加密、解密、盖章、消毒、清除隐藏信息），用例里每个输出的文件写成它装的东西：每页显示的宽、高、旋转与文字（`extractText` 的各行用换行接起来），有图片的页加上图片的框，再加上不空的书签、链接、附件、表单域、元数据与加密信息（`gear_test.go` 的 `describe`，用本 Gear 的读取操作读回）；加密的输出用参数里的口令打开。图片抽取给的 PNG 按解出的像素比（`png_rgba`），因为 PNG 的字节随编码器变。
 - 和别的实现的差分核对：PDFium（[go-pdfium](https://github.com/klippa-app/go-pdfium) v1.21.6 内嵌的 WASM 构建，在 wazero 里跑）读文字用例的输入（文字去掉空白后逐页比）、结构用例的页数与显示的页面大小、直接画在页上的图片的框，并打开每个写出的文件比页数、大小与文字（`bench/compare/pdfium_test.go`，CI 里随 `bench/` 的测试跑）。它答得不同的只有两例：没有任何映射的字形，PDFium 猜一个字符，契约给 U+FFFD 并计为未映射。
 - 安全输入：页数、文件大小与每个流解码后的大小有限额（`file_bytes`、`decoded_bytes`、`pages`，由 gear.yaml 的 `config` 的 `limits` 改）；内容流的运算次数、表单 XObject 的嵌套与循环、CMap 的条目数都有上限；读不了的文件报成文件的问题，不是请求的错误。
-- 加密的文件：改动它的操作（页面操作、加密、解密、盖章、消毒、清除隐藏信息）要所有者口令，或者文件的权限允许改动（table 22 的第 4 位，修订 3 起的第 11 位），否则问题是 `permissions`；读取的操作只要能打开。
+- 加密的文件：改动它的操作（页面操作、加密、解密、盖章、消毒、清除隐藏信息）要所有者口令，或者文件的权限允许改动（table 22 的第 4 位，修订 3 起的第 11 位），否则问题是 `permissions`；提取内容的操作（文字、图片）在文件禁止提取（第 5 位）又没有给所有者口令时，问题是 `extraction_denied`，请求带 `ignore_permissions: true` 时照样提取，由调用方对合规负责；别的读取操作只要能打开。
 - Go：`github.com/ZhijieGears/pdf`；`pdf.New(数据目录, 配置)` 实现生成的 `gen.Handler`，launchpad 在进程内直接调，远程调用用 `gen.Client`，签名相同。操作的错误响应引用契约里的 `#/components/responses/Problem`，`Gear.NewError` 用 `gearkit.ProblemFor` 填它。
 - 单独运行：`gear-pdf serve --socket PATH` 或 `--port N`，配置用 `--config FILE`；`/healthz`、`/manifest` 与 `Gear-Timeout` 头来自 [gearkit](https://github.com/ZhijieGears/gearkit)。
 - 没有加载单位：每个操作只用请求里的文件。pdfcpu 与它的依赖在初始化时分配约 400 KiB（核心字体的度量、SASLprep 表等），逐个写在 `init-allocations.txt`。

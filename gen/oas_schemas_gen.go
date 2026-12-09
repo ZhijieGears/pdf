@@ -1017,6 +1017,9 @@ type ImagesRequest struct {
 	Pages OptString `json:"pages"`
 	// Give each image's file; false gives only where and what the images are.
 	Content OptBool `json:"content"`
+	// Extract even when the file forbids it (extraction_denied); the caller answers for having the right
+	// to.
+	IgnorePermissions OptBool `json:"ignore_permissions"`
 }
 
 // GetFiles returns the value of Files.
@@ -1034,6 +1037,11 @@ func (s *ImagesRequest) GetContent() OptBool {
 	return s.Content
 }
 
+// GetIgnorePermissions returns the value of IgnorePermissions.
+func (s *ImagesRequest) GetIgnorePermissions() OptBool {
+	return s.IgnorePermissions
+}
+
 // SetFiles sets the value of Files.
 func (s *ImagesRequest) SetFiles(val []Input) {
 	s.Files = val
@@ -1047,6 +1055,11 @@ func (s *ImagesRequest) SetPages(val OptString) {
 // SetContent sets the value of Content.
 func (s *ImagesRequest) SetContent(val OptBool) {
 	s.Content = val
+}
+
+// SetIgnorePermissions sets the value of IgnorePermissions.
+func (s *ImagesRequest) SetIgnorePermissions(val OptBool) {
+	s.IgnorePermissions = val
 }
 
 // Ref: #/components/schemas/ImagesResult
@@ -3612,6 +3625,9 @@ type TextRequest struct {
 	Pages OptString `json:"pages"`
 	// Give each line's words with their boxes.
 	Words OptBool `json:"words"`
+	// Extract even when the file forbids it (extraction_denied); the caller answers for having the right
+	// to.
+	IgnorePermissions OptBool `json:"ignore_permissions"`
 }
 
 // GetFiles returns the value of Files.
@@ -3629,6 +3645,11 @@ func (s *TextRequest) GetWords() OptBool {
 	return s.Words
 }
 
+// GetIgnorePermissions returns the value of IgnorePermissions.
+func (s *TextRequest) GetIgnorePermissions() OptBool {
+	return s.IgnorePermissions
+}
+
 // SetFiles sets the value of Files.
 func (s *TextRequest) SetFiles(val []Input) {
 	s.Files = val
@@ -3642,6 +3663,11 @@ func (s *TextRequest) SetPages(val OptString) {
 // SetWords sets the value of Words.
 func (s *TextRequest) SetWords(val OptBool) {
 	s.Words = val
+}
+
+// SetIgnorePermissions sets the value of IgnorePermissions.
+func (s *TextRequest) SetIgnorePermissions(val OptBool) {
+	s.IgnorePermissions = val
 }
 
 // Ref: #/components/schemas/TextResult

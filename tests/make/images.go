@@ -63,6 +63,10 @@ func imagesCases() caseFile {
 			"images": []obj{jpegAt("Im1", box(50, 92, 250, 192), false), grayAt, jpegAt("Inner", box(400, 682, 410, 692), false)},
 		},
 		{"note": "not a PDF", "input": input([]byte("GIF89a")), "params": obj{"content": false}, "problems": []string{"not_pdf"}},
+		{
+			"note": "a file that forbids extraction (ISO 32000-1 table 22, bit 5), opened with the user password", "params": obj{"content": false},
+			"input": inputPW(rc4Page("u", "o", "", ""), "u"), "problems": []string{"extraction_denied"},
+		},
 	}
 	return caseFile{Operation: "extractImages", Cases: cases}
 }

@@ -70,6 +70,158 @@
    "source": "reference"
   },
   {
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA0IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgIC9MZW5ndGggNDIgPj4Kc3RyZWFtCvNFNxrK2LI9AePxmn3pUKT493mcJkBQrY2QbPdyBYrw79NAHjbJHvqPYAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1RpdGxlIDxiOWM3OTE1NDg0NWI+ID4+CmVuZG9iago2IDAgb2JqCjw8IC9GaWx0ZXIgL1N0YW5kYXJkIC9WIDIgL1IgMyAvTGVuZ3RoIDEyOCAvTyA8MmEyZjBhMTk5MDE5MmM2MDExNDczMGJkY2QzOWYzNzgyOGE1M2M4OWEzNDBkZDQ3M2M4NTI5OWRjNTI1OGUxYz4gL1UgPGVhMTNjMzBiYjZmZjJjOWI5YzczMTE0MDI2MWVkZDhmMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA+IC9QIC0zMTMyID4+CmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTIyIDAwMDAwIG4NCjAwMDAwMDAyOTggMDAwMDAgbg0KMDAwMDAwMDM5MSAwMDAwMCBuDQowMDAwMDAwNDM0IDAwMDAwIG4NCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCAxIDAgUiAvSW5mbyA1IDAgUiAvRW5jcnlwdCA2IDAgUiAvSUQgWzwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj4gPDMwMzEzMjMzMzQzNTM2MzczODM5NjE2MjYzNjQ2NTY2Pl0gPj4Kc3RhcnR4cmVmCjY0NAolJUVPRgo=",
+    "password": "u"
+   },
+   "note": "a file that forbids extraction, opened with the user password",
+   "problems": [
+    "extraction_denied"
+   ],
+   "source": "reference"
+  },
+  {
+   "document": {
+    "elements": [
+     {
+      "children": [
+       {
+        "box": {
+         "tolerance": 0.00001,
+         "x0": 72,
+         "x1": 134.004,
+         "y0": 83.384,
+         "y1": 94.484
+        },
+        "text": "Hello World",
+        "type": "paragraph"
+       }
+      ],
+      "id": "pages/1",
+      "page": 1,
+      "type": "group"
+     }
+    ],
+    "pages": [
+     {
+      "height": 792,
+      "width": 612
+     }
+    ],
+    "unit": "pt"
+   },
+   "fonts": [
+    {
+     "embedded": false,
+     "mapping": "encoding",
+     "name": "Helvetica",
+     "subtype": "Type1"
+    }
+   ],
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA0IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgIC9MZW5ndGggNDIgPj4Kc3RyZWFtCvNFNxrK2LI9AePxmn3pUKT493mcJkBQrY2QbPdyBYrw79NAHjbJHvqPYAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1RpdGxlIDxiOWM3OTE1NDg0NWI+ID4+CmVuZG9iago2IDAgb2JqCjw8IC9GaWx0ZXIgL1N0YW5kYXJkIC9WIDIgL1IgMyAvTGVuZ3RoIDEyOCAvTyA8MmEyZjBhMTk5MDE5MmM2MDExNDczMGJkY2QzOWYzNzgyOGE1M2M4OWEzNDBkZDQ3M2M4NTI5OWRjNTI1OGUxYz4gL1UgPGVhMTNjMzBiYjZmZjJjOWI5YzczMTE0MDI2MWVkZDhmMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA+IC9QIC0zMTMyID4+CmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTIyIDAwMDAwIG4NCjAwMDAwMDAyOTggMDAwMDAgbg0KMDAwMDAwMDM5MSAwMDAwMCBuDQowMDAwMDAwNDM0IDAwMDAwIG4NCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCAxIDAgUiAvSW5mbyA1IDAgUiAvRW5jcnlwdCA2IDAgUiAvSUQgWzwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj4gPDMwMzEzMjMzMzQzNTM2MzczODM5NjE2MjYzNjQ2NTY2Pl0gPj4Kc3RhcnR4cmVmCjY0NAolJUVPRgo=",
+    "password": "o"
+   },
+   "note": "a file that forbids extraction, opened with the owner password",
+   "pages": [
+    {
+     "glyphs": 10,
+     "invisible": 0,
+     "layer": "text",
+     "lines": [
+      {
+       "box": {
+        "tolerance": 0.00001,
+        "x0": 72,
+        "x1": 134.004,
+        "y0": 83.384,
+        "y1": 94.484
+       },
+       "font": "Helvetica",
+       "size": 12,
+       "text": "Hello World"
+      }
+     ],
+     "page": 1,
+     "private_use": 0,
+     "unmapped": 0
+    }
+   ],
+   "source": "reference"
+  },
+  {
+   "document": {
+    "elements": [
+     {
+      "children": [
+       {
+        "box": {
+         "tolerance": 0.00001,
+         "x0": 72,
+         "x1": 134.004,
+         "y0": 83.384,
+         "y1": 94.484
+        },
+        "text": "Hello World",
+        "type": "paragraph"
+       }
+      ],
+      "id": "pages/1",
+      "page": 1,
+      "type": "group"
+     }
+    ],
+    "pages": [
+     {
+      "height": 792,
+      "width": 612
+     }
+    ],
+    "unit": "pt"
+   },
+   "fonts": [
+    {
+     "embedded": false,
+     "mapping": "encoding",
+     "name": "Helvetica",
+     "subtype": "Type1"
+    }
+   ],
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+ID4+ID4+IC9Db250ZW50cyA0IDAgUiAgPj4KZW5kb2JqCjQgMCBvYmoKPDwgIC9MZW5ndGggNDIgPj4Kc3RyZWFtCvNFNxrK2LI9AePxmn3pUKT493mcJkBQrY2QbPdyBYrw79NAHjbJHvqPYAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1RpdGxlIDxiOWM3OTE1NDg0NWI+ID4+CmVuZG9iago2IDAgb2JqCjw8IC9GaWx0ZXIgL1N0YW5kYXJkIC9WIDIgL1IgMyAvTGVuZ3RoIDEyOCAvTyA8MmEyZjBhMTk5MDE5MmM2MDExNDczMGJkY2QzOWYzNzgyOGE1M2M4OWEzNDBkZDQ3M2M4NTI5OWRjNTI1OGUxYz4gL1UgPGVhMTNjMzBiYjZmZjJjOWI5YzczMTE0MDI2MWVkZDhmMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA+IC9QIC0zMTMyID4+CmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYNCjAwMDAwMDAwMTUgMDAwMDAgbg0KMDAwMDAwMDA2NSAwMDAwMCBuDQowMDAwMDAwMTIyIDAwMDAwIG4NCjAwMDAwMDAyOTggMDAwMDAgbg0KMDAwMDAwMDM5MSAwMDAwMCBuDQowMDAwMDAwNDM0IDAwMDAwIG4NCnRyYWlsZXIKPDwgL1NpemUgNyAvUm9vdCAxIDAgUiAvSW5mbyA1IDAgUiAvRW5jcnlwdCA2IDAgUiAvSUQgWzwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj4gPDMwMzEzMjMzMzQzNTM2MzczODM5NjE2MjYzNjQ2NTY2Pl0gPj4Kc3RhcnR4cmVmCjY0NAolJUVPRgo=",
+    "password": "u"
+   },
+   "note": "a file that forbids extraction, opened with the user password and ignore_permissions",
+   "pages": [
+    {
+     "glyphs": 10,
+     "invisible": 0,
+     "layer": "text",
+     "lines": [
+      {
+       "box": {
+        "tolerance": 0.00001,
+        "x0": 72,
+        "x1": 134.004,
+        "y0": 83.384,
+        "y1": 94.484
+       },
+       "font": "Helvetica",
+       "size": 12,
+       "text": "Hello World"
+      }
+     ],
+     "page": 1,
+     "private_use": 0,
+     "unmapped": 0
+    }
+   ],
+   "params": {
+    "ignore_permissions": true
+   },
+   "source": "reference"
+  },
+  {
    "document": {
     "elements": [
      {

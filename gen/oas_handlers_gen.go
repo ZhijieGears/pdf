@@ -529,7 +529,9 @@ func (s *Server) handleEncryptRequest(args [0]string, argsEscaped bool, w http.R
 // per time it is painted, in painting order, with the box it covers on the page (the unit square
 // through the current transformation matrix, ISO 32000-1 8.3.4). JPEG and JPEG 2000 images are given
 // as stored (jpeg, jpx); others are decoded and given as PNG (png) or, for CMYK, TIFF (tiff); image
-// masks and soft masks are not applied. Inline images (BI ... EI) are not given.
+// masks and soft masks are not applied. Inline images (BI ... EI) are not given. A file that forbids
+// extraction gives extraction_denied unless ignore_permissions is true or the password is the owner
+// password.
 //
 // POST /images
 func (s *Server) handleExtractImagesRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
@@ -707,6 +709,9 @@ func (s *Server) handleExtractImagesRequest(args [0]string, argsEscaped bool, w 
 // glyphs: a scan with an OCR layer, whose text is only as good as that OCR), garbled (a tenth or more
 // of the glyphs are unmapped, private-use or control characters: the text is not what the page shows),
 // else text.
+//
+// A file that forbids extraction gives extraction_denied unless ignore_permissions is true or the
+// password is the owner password.
 //
 // POST /text
 func (s *Server) handleExtractTextRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {

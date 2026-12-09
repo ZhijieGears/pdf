@@ -20,6 +20,10 @@ func (s *ImagesRequest) setDefaults() {
 		val := bool(true)
 		s.Content.SetTo(val)
 	}
+	{
+		val := bool(false)
+		s.IgnorePermissions.SetTo(val)
+	}
 }
 
 // setDefaults set default value of fields.
@@ -95,5 +99,9 @@ func (s *TextRequest) setDefaults() {
 	{
 		val := bool(false)
 		s.Words.SetTo(val)
+	}
+	{
+		val := bool(false)
+		s.IgnorePermissions.SetTo(val)
 	}
 }

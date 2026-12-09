@@ -172,7 +172,7 @@ func describe(file string, passwords []string) (map[string]any, error) {
 	if len(st.Problems) > 0 {
 		return map[string]any{"problems": st.Problems}, nil
 	}
-	tx, err := ops.ExtractText(data, pw, l, ops.TextOptions{})
+	tx, err := ops.ExtractText(data, pw, l, ops.TextOptions{IgnorePermissions: true})
 	if err != nil {
 		return nil, err
 	}
@@ -195,7 +195,7 @@ func describe(file string, passwords []string) (map[string]any, error) {
 		}
 		pages = append(pages, map[string]any{"width": pm["width"], "height": pm["height"], "rotate": pm["rotate"], "text": strings.Join(lines, "\n")})
 	}
-	ims := ops.ExtractImages(data, pw, l, "", false)
+	ims := ops.ExtractImages(data, pw, l, ops.ImagesOptions{IgnorePermissions: true})
 	for _, im := range ims.Images {
 		pm, _ := pages[im.Page-1].(map[string]any)
 		list, _ := pm["images"].([]any)

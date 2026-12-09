@@ -157,6 +157,20 @@
     "not_pdf"
    ],
    "source": "reference"
+  },
+  {
+   "input": {
+    "file": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBbMyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAgPj4gL0NvbnRlbnRzIDQgMCBSICA+PgplbmRvYmoKNCAwIG9iago8PCAgL0xlbmd0aCAwID4+CnN0cmVhbQoKZW5kc3RyZWFtCmVuZG9iago1IDAgb2JqCjw8IC9UaXRsZSA8YjljNzkxNTQ4NDViPiA+PgplbmRvYmoKNiAwIG9iago8PCAvRmlsdGVyIC9TdGFuZGFyZCAvViAyIC9SIDMgL0xlbmd0aCAxMjggL08gPDJhMmYwYTE5OTAxOTJjNjAxMTQ3MzBiZGNkMzlmMzc4MjhhNTNjODlhMzQwZGQ0NzNjODUyOTlkYzUyNThlMWM+IC9VIDxlYTEzYzMwYmI2ZmYyYzliOWM3MzExNDAyNjFlZGQ4ZjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwPiAvUCAtMzEzMiA+PgplbmRvYmoKeHJlZgowIDcKMDAwMDAwMDAwMCA2NTUzNSBmDQowMDAwMDAwMDE1IDAwMDAwIG4NCjAwMDAwMDAwNjUgMDAwMDAgbg0KMDAwMDAwMDEyMiAwMDAwMCBuDQowMDAwMDAwMjI4IDAwMDAwIG4NCjAwMDAwMDAyNzggMDAwMDAgbg0KMDAwMDAwMDMyMSAwMDAwMCBuDQp0cmFpbGVyCjw8IC9TaXplIDcgL1Jvb3QgMSAwIFIgL0luZm8gNSAwIFIgL0VuY3J5cHQgNiAwIFIgL0lEIFs8MzAzMTMyMzMzNDM1MzYzNzM4Mzk2MTYyNjM2NDY1NjY+IDwzMDMxMzIzMzM0MzUzNjM3MzgzOTYxNjI2MzY0NjU2Nj5dID4+CnN0YXJ0eHJlZgo1MzEKJSVFT0YK",
+    "password": "u"
+   },
+   "note": "a file that forbids extraction (ISO 32000-1 table 22, bit 5), opened with the user password",
+   "params": {
+    "content": false
+   },
+   "problems": [
+    "extraction_denied"
+   ],
+   "source": "reference"
   }
  ]
 }

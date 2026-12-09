@@ -88,8 +88,24 @@ func (d *Doc) mayChange(b []byte, password string) bool {
 	if e == nil || e.P&(1<<3) != 0 || (e.R >= 3 && e.P&(1<<10) != 0) {
 		return true
 	}
-	// pdfcpu v0.16.4 tries the owner password first (read.go setupEncryptionKey); with a user password no
-	// password can match, it opens only when this is the owner password.
+	return d.isOwner(b, password)
+}
+
+// MayExtract says whether text and graphics may be extracted (contract/openapi.yaml FileProblem
+// extraction_denied): the file is not encrypted, its permissions allow it (ISO 32000-1 table 22, bit 5), it was
+// opened with the owner password, or the caller ignores the permissions.
+func (d *Doc) MayExtract(b []byte, password string, ignore bool) bool {
+	e := d.Ctx.E
+	if ignore || e == nil || e.P&(1<<4) != 0 {
+		return true
+	}
+	return d.isOwner(b, password)
+}
+
+// isOwner says whether password is the file's owner password. pdfcpu v0.16.4 tries the owner password first
+// (read.go setupEncryptionKey); with a user password no password can match, it opens only when this is the owner
+// password.
+func (d *Doc) isOwner(b []byte, password string) bool {
 	conf := Config(d.l, password)
 	conf.UserPW = "\x00\x01 not a password"
 	_, err := api.ReadContext(context.Background(), bytes.NewReader(b), conf)

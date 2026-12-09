@@ -143,10 +143,14 @@ func structureCases() caseFile {
 
 // rc4File is one empty Letter page titled Secret, encrypted with RC4 128 (revision 3) and permissions print,
 // fill forms and accessibility (P = 0xFFFFF0C0 | bits 3, 9, 10 of ISO 32000-1 table 22).
-func rc4File(user, owner string) []byte {
+func rc4File(user, owner string) []byte { return rc4Page(user, owner, "", "") }
+
+// rc4Page is rc4File with a page of the given resources and content: its permissions do not allow extracting
+// text and graphics (ISO 32000-1 table 22, bit 5 clear).
+func rc4Page(user, owner, res, content string) []byte {
 	p := newPDF()
 	p.crypt = newRC4(user, owner, -3132)
-	root, _ := p.doc("", page{content: ""})
+	root, _ := p.doc("", page{res: res, content: content})
 	info := p.reserve()
 	p.set(info, fmt.Sprintf("<< /Title %s >>", p.crypt.str(info, "Secret")))
 	enc := p.add(p.crypt.dict())

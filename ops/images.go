@@ -35,12 +35,23 @@ func formatOf(filter, cs string) string {
 	return "png"
 }
 
+// ImagesOptions are extractImages' parameters (contract/openapi.yaml ImagesRequest).
+type ImagesOptions struct {
+	Pages             string
+	Content           bool
+	IgnorePermissions bool
+}
+
 // ExtractImages is extractImages (contract/openapi.yaml).
-func ExtractImages(b []byte, password string, l Limits, sel string, content bool) (r gen.ImagesResult) {
+func ExtractImages(b []byte, password string, l Limits, o ImagesOptions) (r gen.ImagesResult) {
 	d, p := Open(b, password, l)
 	if p != "" {
 		return gen.ImagesResult{Problems: []gen.FileProblem{p}}
 	}
+	if !d.MayExtract(b, password, o.IgnorePermissions) {
+		return gen.ImagesResult{Problems: []gen.FileProblem{ProblemExtraction}}
+	}
+	sel, content := o.Pages, o.Content
 	defer func() {
 		if rec := recover(); rec != nil {
 			r = gen.ImagesResult{Problems: []gen.FileProblem{ProblemMalformed}}

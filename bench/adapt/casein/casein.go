@@ -40,7 +40,7 @@ func Param[T any](c map[string]any, name string, def T) T {
 }
 
 func TextOptions(c map[string]any) ops.TextOptions {
-	return ops.TextOptions{Pages: Param(c, "pages", ""), Words: Param(c, "words", false)}
+	return ops.TextOptions{Pages: Param(c, "pages", ""), Words: Param(c, "words", false), IgnorePermissions: Param(c, "ignore_permissions", false)}
 }
 
 // Gear is the Gear on its data, installed in the user's cache (gearkit datapack.Install, as bench/load does), for

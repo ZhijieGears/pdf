@@ -165,6 +165,11 @@ func RunText(in any) any {
 	if p != "" {
 		return &gen.TextResult{Problems: []gen.FileProblem{p}}
 	}
+	// The library opens a file with the most permissive access the password grants (seehuhn.de/go/pdf v0.8.0
+	// ReaderOptions): with the owner password every permission is granted.
+	if r.GetMeta().Permissions&sp.PermCopy == 0 && !t.Opts.IgnorePermissions {
+		return &gen.TextResult{Problems: []gen.FileProblem{ops.ProblemExtraction}}
+	}
 	n, err := pagetree.NumPages(r)
 	if err != nil || n < 1 {
 		return &gen.TextResult{Problems: []gen.FileProblem{ops.ProblemMalformed}}

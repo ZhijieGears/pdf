@@ -480,9 +480,10 @@ func blocks(ls []line) [][]line {
 }
 
 type TextOptions struct {
-	Pages string
-	Words bool
-	CMaps func() (*CMaps, error)
+	Pages             string
+	Words             bool
+	IgnorePermissions bool
+	CMaps             func() (*CMaps, error)
 }
 
 // ExtractText is extractText (contract/openapi.yaml). The error is that of o.CMaps when a font needed it.
@@ -490,6 +491,9 @@ func ExtractText(b []byte, password string, l Limits, o TextOptions) (r gen.Text
 	d, p := Open(b, password, l)
 	if p != "" {
 		return gen.TextResult{Problems: []gen.FileProblem{p}}, nil
+	}
+	if !d.MayExtract(b, password, o.IgnorePermissions) {
+		return gen.TextResult{Problems: []gen.FileProblem{ProblemExtraction}}, nil
 	}
 	d.CMaps = o.CMaps
 	defer func() {

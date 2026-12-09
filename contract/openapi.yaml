@@ -74,6 +74,9 @@ paths:
         layer says per page whether the text can be used: none (no glyphs), invisible (only invisible glyphs: a
         scan with an OCR layer, whose text is only as good as that OCR), garbled (a tenth or more of the glyphs
         are unmapped, private-use or control characters: the text is not what the page shows), else text.
+
+        A file that forbids extraction gives extraction_denied unless ignore_permissions is true or the password
+        is the owner password.
       requestBody:
         required: true
         content:
@@ -180,7 +183,8 @@ paths:
         time it is painted, in painting order, with the box it covers on the page (the unit square through the
         current transformation matrix, ISO 32000-1 8.3.4). JPEG and JPEG 2000 images are given as stored (jpeg,
         jpx); others are decoded and given as PNG (png) or, for CMYK, TIFF (tiff); image masks and soft masks are
-        not applied. Inline images (BI ... EI) are not given.
+        not applied. Inline images (BI ... EI) are not given. A file that forbids extraction gives
+        extraction_denied unless ignore_permissions is true or the password is the owner password.
       requestBody:
         required: true
         content:
@@ -336,8 +340,11 @@ components:
         malformed: not readable as PDF even after reconstructing the cross-reference table. page_range: a page
         asked for is past the file's last page. permissions: opened with the user password, and the file's
         permissions do not allow the change; the owner password allows it. image: an image given in the
-        request is not a PNG or JPEG the Gear can read. Callers treat a value they do not know as malformed.
-      x-extensible-enum: [not_pdf, too_large, too_many_pages, password, malformed, page_range, permissions, image]
+        request is not a PNG or JPEG the Gear can read. extraction_denied: the file forbids extracting its text and
+        graphics (ISO 32000-1 table 22, bit 5) and was opened without the owner password; the owner password, or
+        ignore_permissions in operations that extract, allows it. Callers treat a value they do not know as
+        malformed.
+      x-extensible-enum: [not_pdf, too_large, too_many_pages, password, malformed, page_range, permissions, image, extraction_denied]
     Box:
       type: object
       required: [x0, y0, x1, y1]
@@ -456,6 +463,11 @@ components:
           type: boolean
           default: true
           description: Give each image's file; false gives only where and what the images are
+        ignore_permissions:
+          type: boolean
+          default: false
+          description: |
+            Extract even when the file forbids it (extraction_denied); the caller answers for having the right to.
     Image:
       type: object
       required: [page, name, width, height, box, format]
@@ -740,6 +752,11 @@ components:
           type: boolean
           default: false
           description: Give each line's words with their boxes
+        ignore_permissions:
+          type: boolean
+          default: false
+          description: |
+            Extract even when the file forbids it (extraction_denied); the caller answers for having the right to.
     Word:
       type: object
       required: [text, box]
