@@ -2387,7 +2387,10 @@ func (s *Server) handleLargePrintRequest(args [0]string, argsEscaped bool, w htt
 // images without masks or a Decode array; JPEG and JPEG 2000 images become JPEG at jpeg_quality, the
 // others stay lossless (Flate). Then, with dedupe, duplicate fonts and images are merged and unused
 // objects dropped (pdfcpu's optimization), and the file is written with object and cross-reference
-// streams. The file is not linearized (ISO 32000-1 annex F).
+// streams. With linearize, the file is written linearized instead (ISO 32000-1 annex F, "fast web
+// view": the first page and the hint tables at the start, page attributes no longer inherited, objects
+// outside object streams, and only the objects the document reaches); an encrypted file is not
+// linearized (linearized false).
 //
 // POST /optimize
 func (s *Server) handleOptimizeRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {

@@ -8,6 +8,7 @@ import (
 	_ "image/png" // pdfcpu gives decoded images as PNG (contract/openapi.yaml optimize)
 	"io"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
@@ -23,11 +24,12 @@ type OptimizeOptions struct {
 	MaxDPI      float64
 	JPEGQuality int
 	Dedupe      bool
+	Linearize   bool
 }
 
 // Optimize is optimize (contract/openapi.yaml): images downsampled to max_dpi where every placement needs less,
 // then pdfcpu v0.16.4's optimization (duplicate fonts and images merged, unused objects dropped), written with
-// object streams.
+// object streams, or linearized (linearize.go) when asked and the file is not encrypted.
 func Optimize(b []byte, password string, l Limits, o OptimizeOptions) (r gen.OptimizeResult) {
 	d, p := Open(b, password, l)
 	if p != "" {
@@ -54,11 +56,27 @@ func Optimize(b []byte, password string, l Limits, o OptimizeOptions) (r gen.Opt
 			return gen.OptimizeResult{Problems: []gen.FileProblem{problemOf(err)}}
 		}
 	}
+	id := slices.Clone(d.Array(d.Ctx.ID)) // pdfcpu v0.16.4 writes a new one
 	out, p := d.Write()
 	if p != "" {
 		return gen.OptimizeResult{Problems: []gen.FileProblem{p}}
 	}
-	return gen.OptimizeResult{File: out, BytesBefore: gen.NewOptInt(len(b)), BytesAfter: gen.NewOptInt(len(out)), Downsampled: gen.NewOptInt(downsampled)}
+	linearized := false
+	if o.Linearize && d.Ctx.E == nil {
+		// The file as written, read again: every object decoded from its object stream, nothing pdfcpu keeps
+		// only in memory.
+		w, p := Open(out, "", l)
+		if p != "" {
+			return gen.OptimizeResult{Problems: []gen.FileProblem{p}}
+		}
+		if lin, ok := w.linearize(id); ok {
+			out, linearized = lin, true
+		}
+	}
+	return gen.OptimizeResult{
+		File: out, BytesBefore: gen.NewOptInt(len(b)), BytesAfter: gen.NewOptInt(len(out)), Downsampled: gen.NewOptInt(downsampled),
+		Linearized: gen.NewOptBool(linearized),
+	}
 }
 
 // downsample resamples every image whose least resolution as placed on any page (pixels over the placed size in

@@ -489,8 +489,10 @@ paths:
         inches) is above max_dpi to max_dpi, so no placement loses detail it shows: 8-bit gray and RGB images
         without masks or a Decode array; JPEG and JPEG 2000 images become JPEG at jpeg_quality, the others stay
         lossless (Flate). Then, with dedupe, duplicate fonts and images are merged and unused objects dropped
-        (pdfcpu's optimization), and the file is written with object and cross-reference streams. The file is not
-        linearized (ISO 32000-1 annex F).
+        (pdfcpu's optimization), and the file is written with object and cross-reference streams. With
+        linearize, the file is written linearized instead (ISO 32000-1 annex F, "fast web view": the first page
+        and the hint tables at the start, page attributes no longer inherited, objects outside object streams,
+        and only the objects the document reaches); an encrypted file is not linearized (linearized false).
       requestBody:
         required: true
         content:
@@ -1207,6 +1209,7 @@ components:
         max_dpi: {type: number, minimum: 0, maximum: 2400, default: 150, description: The most resolution an image keeps; 0 downsamples nothing}
         jpeg_quality: {type: integer, minimum: 1, maximum: 100, default: 75}
         dedupe: {type: boolean, default: true, description: Merge duplicate fonts and images and drop unused objects}
+        linearize: {type: boolean, default: false, description: 'Write the file linearized (ISO 32000-1 annex F)'}
     OptimizeResult:
       type: object
       properties:
@@ -1217,6 +1220,7 @@ components:
         bytes_before: {type: integer}
         bytes_after: {type: integer}
         downsampled: {type: integer, description: Images downsampled}
+        linearized: {type: boolean, description: 'Whether the file is written linearized'}
     TablesRequest:
       type: object
       required: [files]

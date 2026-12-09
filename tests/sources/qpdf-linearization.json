@@ -1,0 +1,22 @@
+{
+ "entries": [
+  {
+   "note": "linearized: pages with inherited attributes, first-page, private and shared objects, an outline",
+   "sha256": "7b40483b17815913f2f80d1b884dc1623f7b693158004c95b345e6f0fad032e0",
+   "check": "checking \u003cfile\u003e\nPDF Version: 1.7\nFile is not encrypted\nFile is linearized\nNo syntax or stream encoding errors found; the file may still contain\nerrors that qpdf cannot detect",
+   "linearization": "\u003cfile\u003e: no linearization errors"
+  },
+  {
+   "note": "linearized: pages without resources get empty ones",
+   "sha256": "bdf2fce222c668896010c3001bfce960187bf009b8e1e719af0223e08090dd34",
+   "check": "checking \u003cfile\u003e\nPDF Version: 1.7\nFile is not encrypted\nFile is linearized\nNo syntax or stream encoding errors found; the file may still contain\nerrors that qpdf cannot detect",
+   "linearization": "\u003cfile\u003e: no linearization errors"
+  }
+ ],
+ "reference": {
+  "name": "qpdf",
+  "runtime": "C++ (qpdf-12.4.3-bin-linux-x86_64)",
+  "settings": "qpdf --check and qpdf --check-linearization, the file's path as \u003cfile\u003e",
+  "version": "12.4.3"
+ }
+}

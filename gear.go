@@ -614,7 +614,7 @@ func (g *Gear) Repair(_ context.Context, req *gen.FilesRequest) (*gen.RepairOK, 
 }
 
 func (g *Gear) Optimize(_ context.Context, req *gen.OptimizeRequest) (*gen.OptimizeOK, error) {
-	o := ops.OptimizeOptions{MaxDPI: req.MaxDpi.Or(150), JPEGQuality: req.JpegQuality.Or(75), Dedupe: req.Dedupe.Or(true)}
+	o := ops.OptimizeOptions{MaxDPI: req.MaxDpi.Or(150), JPEGQuality: req.JpegQuality.Or(75), Dedupe: req.Dedupe.Or(true), Linearize: req.Linearize.Or(false)}
 	out := make([]gen.OptimizeResult, len(req.Files))
 	for i, f := range req.Files {
 		out[i] = ops.Optimize(f.File, f.Password.Or(""), g.limits, o)

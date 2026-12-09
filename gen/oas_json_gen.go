@@ -8478,13 +8478,20 @@ func (s *OptimizeRequest) encodeFields(e *jx.Encoder) {
 			s.Dedupe.Encode(e)
 		}
 	}
+	{
+		if s.Linearize.Set {
+			e.FieldStart("linearize")
+			s.Linearize.Encode(e)
+		}
+	}
 }
 
-var jsonFieldsNameOfOptimizeRequest = [4]string{
+var jsonFieldsNameOfOptimizeRequest = [5]string{
 	0: "files",
 	1: "max_dpi",
 	2: "jpeg_quality",
 	3: "dedupe",
+	4: "linearize",
 }
 
 // Decode decodes OptimizeRequest from json.
@@ -8544,6 +8551,16 @@ func (s *OptimizeRequest) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"dedupe\"")
+			}
+		case "linearize":
+			if err := func() error {
+				s.Linearize.Reset()
+				if err := s.Linearize.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"linearize\"")
 			}
 		default:
 			return d.Skip()
@@ -8644,14 +8661,21 @@ func (s *OptimizeResult) encodeFields(e *jx.Encoder) {
 			s.Downsampled.Encode(e)
 		}
 	}
+	{
+		if s.Linearized.Set {
+			e.FieldStart("linearized")
+			s.Linearized.Encode(e)
+		}
+	}
 }
 
-var jsonFieldsNameOfOptimizeResult = [5]string{
+var jsonFieldsNameOfOptimizeResult = [6]string{
 	0: "problems",
 	1: "file",
 	2: "bytes_before",
 	3: "bytes_after",
 	4: "downsampled",
+	5: "linearized",
 }
 
 // Decode decodes OptimizeResult from json.
@@ -8717,6 +8741,16 @@ func (s *OptimizeResult) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"downsampled\"")
+			}
+		case "linearized":
+			if err := func() error {
+				s.Linearized.Reset()
+				if err := s.Linearized.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"linearized\"")
 			}
 		default:
 			return d.Skip()

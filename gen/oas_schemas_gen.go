@@ -3592,6 +3592,8 @@ type OptimizeRequest struct {
 	JpegQuality OptInt     `json:"jpeg_quality"`
 	// Merge duplicate fonts and images and drop unused objects.
 	Dedupe OptBool `json:"dedupe"`
+	// Write the file linearized (ISO 32000-1 annex F).
+	Linearize OptBool `json:"linearize"`
 }
 
 // GetFiles returns the value of Files.
@@ -3614,6 +3616,11 @@ func (s *OptimizeRequest) GetDedupe() OptBool {
 	return s.Dedupe
 }
 
+// GetLinearize returns the value of Linearize.
+func (s *OptimizeRequest) GetLinearize() OptBool {
+	return s.Linearize
+}
+
 // SetFiles sets the value of Files.
 func (s *OptimizeRequest) SetFiles(val []Input) {
 	s.Files = val
@@ -3634,6 +3641,11 @@ func (s *OptimizeRequest) SetDedupe(val OptBool) {
 	s.Dedupe = val
 }
 
+// SetLinearize sets the value of Linearize.
+func (s *OptimizeRequest) SetLinearize(val OptBool) {
+	s.Linearize = val
+}
+
 // Ref: #/components/schemas/OptimizeResult
 type OptimizeResult struct {
 	Problems    []FileProblem `json:"problems"`
@@ -3642,6 +3654,8 @@ type OptimizeResult struct {
 	BytesAfter  OptInt        `json:"bytes_after"`
 	// Images downsampled.
 	Downsampled OptInt `json:"downsampled"`
+	// Whether the file is written linearized.
+	Linearized OptBool `json:"linearized"`
 }
 
 // GetProblems returns the value of Problems.
@@ -3669,6 +3683,11 @@ func (s *OptimizeResult) GetDownsampled() OptInt {
 	return s.Downsampled
 }
 
+// GetLinearized returns the value of Linearized.
+func (s *OptimizeResult) GetLinearized() OptBool {
+	return s.Linearized
+}
+
 // SetProblems sets the value of Problems.
 func (s *OptimizeResult) SetProblems(val []FileProblem) {
 	s.Problems = val
@@ -3692,6 +3711,11 @@ func (s *OptimizeResult) SetBytesAfter(val OptInt) {
 // SetDownsampled sets the value of Downsampled.
 func (s *OptimizeResult) SetDownsampled(val OptInt) {
 	s.Downsampled = val
+}
+
+// SetLinearized sets the value of Linearized.
+func (s *OptimizeResult) SetLinearized(val OptBool) {
+	s.Linearized = val
 }
 
 // Ref: #/components/schemas/PageDiff

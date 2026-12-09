@@ -136,6 +136,10 @@ func (s *OptimizeRequest) setDefaults() {
 		val := bool(true)
 		s.Dedupe.SetTo(val)
 	}
+	{
+		val := bool(false)
+		s.Linearize.SetTo(val)
+	}
 }
 
 // setDefaults set default value of fields.
