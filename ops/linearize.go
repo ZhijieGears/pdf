@@ -19,7 +19,7 @@ import (
 // (contract/openapi.yaml optimize); objects are written uncompressed, without object streams.
 
 // linCategory is where an object goes, by the objects that use it (qpdf's obj_category_e, in its order of
-// precedence: a smaller value wins).
+// precedence: a smaller value wins) (qpdf 12.4.3).
 type linCategory int
 
 const (
@@ -37,9 +37,9 @@ const (
 	linOther
 )
 
-// linUser is what uses an object: a page (by index), a page's thumbnail, a trailer or catalog key, the catalog.
+// linUser is what uses an object: a page (by index), a page's thumbnail, a trailer or catalog key, the catalog (qpdf 12.4.3).
 type linUser struct {
-	category linCategory // the category of an object used by this user alone
+	category linCategory // the category of an object used by this user alone (qpdf 12.4.3)
 	page     int
 }
 
@@ -54,7 +54,7 @@ func pageUser(i int) linUser {
 	return linUser{linOtherPagePrivate, i}
 }
 
-// rootKeyUser is the user a catalog key is (qpdf ObjUser::category_from_key).
+// rootKeyUser is the user a catalog key is (qpdf ObjUser::category_from_key) (qpdf 12.4.3).
 func rootKeyUser(key string) linUser {
 	switch key {
 	case "ViewerPreferences", "PageMode", "Threads", "OpenAction", "AcroForm":
@@ -72,7 +72,7 @@ type linPlace struct {
 	page     int
 }
 
-// update combines an object's place with another user (qpdf Lin::ObjCategory::update).
+// update combines an object's place with another user (qpdf Lin::ObjCategory::update) (qpdf 12.4.3).
 func (p *linPlace) update(u linUser, top bool) {
 	other := linPlace{u.category, -1}
 	if u.isPage() || u.category == linThumbnailPrivate {
@@ -119,10 +119,10 @@ func (p *linPlace) update(u linUser, top bool) {
 
 type linearizer struct {
 	d        *Doc
-	pages    []int // object numbers of the pages, in order
+	pages    []int // object numbers of the pages, in order (qpdf 12.4.3)
 	places   map[int]*linPlace
-	pageObjs [][]int // the objects each page uses
-	thumbs   []int   // the thumbnail object of each page, or 0
+	pageObjs [][]int // the objects each page uses (qpdf 12.4.3)
+	thumbs   []int   // the thumbnail object of each page, or 0 (qpdf 12.4.3)
 }
 
 // pushInherited copies the inheritable page attributes (ISO 32000-1 7.7.3.4) into every page and removes them from
@@ -163,7 +163,7 @@ func (l *linearizer) pushInherited(node types.Object, inherited types.Dict, dept
 }
 
 // use records that the user uses obj and what it reaches, not crossing into other pages (qpdf
-// Lin::updateObjectMaps).
+// Lin::updateObjectMaps) (qpdf 12.4.3).
 func (l *linearizer) use(u linUser, obj types.Object) {
 	d := l.d
 	type frame struct {
@@ -226,7 +226,7 @@ func (l *linearizer) use(u linUser, obj types.Object) {
 				pending = append(pending, frame{linUser{linThumbnailPrivate, cur.u.page}, v, false})
 			case isPage && k == "Parent":
 			case isStream && k == "Length":
-				// written directly with the stream (qpdf skip_stream_parameters)
+				// written directly with the stream (qpdf skip_stream_parameters) (qpdf 12.4.3)
 			default:
 				pending = append(pending, frame{cur.u, v, false})
 			}
@@ -234,7 +234,7 @@ func (l *linearizer) use(u linUser, obj types.Object) {
 	}
 }
 
-// place is an object's place, linOther and no page until a user reaches it (qpdf ObjCategory's defaults).
+// place is an object's place, linOther and no page until a user reaches it (qpdf ObjCategory's defaults) (qpdf 12.4.3).
 func (l *linearizer) place(n int) *linPlace {
 	p, ok := l.places[n]
 	if !ok {
@@ -245,13 +245,13 @@ func (l *linearizer) place(n int) *linPlace {
 }
 
 // linParts are the objects of parts 4, 6, 7, 8 and 9 in the order they are written (qpdf
-// Lin::calculateLinearizationData), with what the hint tables need.
+// Lin::calculateLinearizationData), with what the hint tables need (qpdf 12.4.3).
 type linParts struct {
 	p4, p6, p7, p8, p9 []int
-	pageObjects        []int // objects in each page's group: page and private objects (and on page 1, part 6)
-	shared             []int // the shared object table: part 6, then part 8
+	pageObjects        []int // objects in each page's group: page and private objects (and on page 1, part 6) (qpdf 12.4.3)
+	shared             []int // the shared object table: part 6, then part 8 (qpdf 12.4.3)
 	pageShared         [][]int
-	outlines           []int // the outline dictionary and the outline objects, when there are outlines
+	outlines           []int // the outline dictionary and the outline objects, when there are outlines (qpdf 12.4.3)
 }
 
 func (l *linearizer) parts() (linParts, bool) {
@@ -318,7 +318,7 @@ func (l *linearizer) parts() (linParts, bool) {
 			outlines = append(outlines, obj)
 		case linPagesObj:
 			p.p9 = append(p.p9, obj)
-		default:
+		case linOther:
 			other = append(other, obj)
 		}
 	}
@@ -420,7 +420,7 @@ func (d *Doc) linearize(id types.Array) ([]byte, bool) {
 }
 
 // linWriter writes the linearized file (qpdf QPDFWriter::writeLinearized): the second half (parts 7, 8, 9) gets
-// the numbers from 1, the first half after it: the linearization dictionary, part 4, the hint stream, part 6.
+// the numbers from 1, the first half after it: the linearization dictionary, part 4, the hint stream, part 6 (qpdf 12.4.3).
 type linWriter struct {
 	d     *Doc
 	l     *linearizer
@@ -430,7 +430,7 @@ type linWriter struct {
 	secondEnd, linDict, hint int
 	firstStart, firstEnd     int
 	part4Last, part6Last     int
-	offset, length           map[int]int // by new object number
+	offset, length           map[int]int // by new object number (qpdf 12.4.3)
 	part6End                 int
 	mainXref, mainZero       int
 	firstXref                int
@@ -465,7 +465,7 @@ func (w *linWriter) number() {
 	w.part6Last = w.renumber[w.parts.p6[len(w.parts.p6)-1]]
 }
 
-// serialize writes an object with its references renumbered; a reference to an object not written is null.
+// serialize writes an object with its references renumbered; a reference to an object not written is null (qpdf 12.4.3).
 func (w *linWriter) serialize(b *bytes.Buffer, o types.Object) {
 	switch v := o.(type) {
 	case nil:
@@ -499,7 +499,7 @@ func (w *linWriter) serialize(b *bytes.Buffer, o types.Object) {
 }
 
 // object writes object n (new number) with its content and records its offset and length (qpdf openObject and
-// closeObject).
+// closeObject) (qpdf 12.4.3).
 func (w *linWriter) object(b *bytes.Buffer, n int, o types.Object) {
 	w.offset[n] = b.Len()
 	fmt.Fprintf(b, "%d 0 obj\n", n)
@@ -553,7 +553,7 @@ func (w *linWriter) xref(b *bytes.Buffer, first, last int) int {
 }
 
 // pass writes the file once: with the hint stream hint (nil in the first pass, as qpdf's) and the values of the
-// linearization dictionary and the first-page trailer given (zero until known).
+// linearization dictionary and the first-page trailer given (zero until known) (qpdf 12.4.3).
 func (w *linWriter) pass(hint []byte, vals linValues) []byte {
 	w.offset, w.length = map[int]int{}, map[int]int{}
 	var b bytes.Buffer
@@ -574,7 +574,7 @@ func (w *linWriter) pass(hint []byte, vals linValues) []byte {
 	b.Write(bytes.Repeat([]byte(" "), max(0, start+200-b.Len())))
 	b.WriteString("\n")
 	w.firstXref = b.Len()
-	// The first-page cross-reference section is written once its offsets are known: reserve its exact size.
+	// The first-page cross-reference section is written once its offsets are known: reserve its exact size (qpdf 12.4.3).
 	section := w.firstSection(0)
 	b.Write(section)
 	objs := w.d.Ctx.Table
@@ -606,12 +606,12 @@ func (w *linWriter) pass(hint []byte, vals linValues) []byte {
 	w.trailer(&b, w.secondEnd+1, false, 0)
 	fmt.Fprintf(&b, "startxref\n%d\n%%%%EOF\n", w.firstXref)
 	out := b.Bytes()
-	// The first section again, now that every offset is known (same size: fixed-width numbers, padded /Prev).
+	// The first section again, now that every offset is known (same size: fixed-width numbers, padded /Prev) (qpdf 12.4.3).
 	copy(out[w.firstXref:], w.firstSection(w.mainXref))
 	return out
 }
 
-// firstSection is the first-page cross-reference section and trailer (qpdf t_lin_first).
+// firstSection is the first-page cross-reference section and trailer (qpdf t_lin_first) (qpdf 12.4.3).
 func (w *linWriter) firstSection(mainXref int) []byte {
 	var b bytes.Buffer
 	w.xref(&b, w.firstStart, w.firstEnd)
@@ -669,41 +669,41 @@ func (w *linWriter) hintStream() []byte {
 		maxShared = max(maxShared, len(p.pageShared[i]))
 	}
 	nbObjs, nbLen, nbShared, nbID := nbits(maxObjs-minObjs), nbits(maxLen-minLen), nbits(maxShared), nbits(len(p.shared))
-	bw.bits(uint64(minObjs), 32)
-	bw.bits(uint64(w.offset[w.renumber[w.l.pages[0]]]), 32)
-	bw.bits(uint64(nbObjs), 16)
-	bw.bits(uint64(minLen), 32)
-	bw.bits(uint64(nbLen), 16)
-	bw.bits(0, 32)              // least content offset (implementation note 127: 0)
-	bw.bits(0, 16)              // bits for the content offset
-	bw.bits(uint64(minLen), 32) // least content length: the page length, as qpdf writes it
-	bw.bits(uint64(nbLen), 16)
-	bw.bits(uint64(nbShared), 16)
-	bw.bits(uint64(nbID), 16)
-	bw.bits(0, 16) // bits for the numerators
-	bw.bits(4, 16) // denominator
+	bw.bits(minObjs, 32)
+	bw.bits(w.offset[w.renumber[w.l.pages[0]]], 32)
+	bw.bits(nbObjs, 16)
+	bw.bits(minLen, 32)
+	bw.bits(nbLen, 16)
+	bw.bits(0, 32)      // least content offset (implementation note 127: 0) (ISO 32000-1 table F.3)
+	bw.bits(0, 16)      // bits for the content offset (ISO 32000-1 table F.3)
+	bw.bits(minLen, 32) // least content length: the page length, as qpdf writes it (ISO 32000-1 table F.3)
+	bw.bits(nbLen, 16)
+	bw.bits(nbShared, 16)
+	bw.bits(nbID, 16)
+	bw.bits(0, 16) // bits for the numerators (ISO 32000-1 table F.3)
+	bw.bits(4, 16) // denominator (ISO 32000-1 table F.3)
 	for i := range n {
-		bw.bits(uint64(p.pageObjects[i]-minObjs), nbObjs)
+		bw.bits(p.pageObjects[i]-minObjs, nbObjs)
 	}
 	bw.flush()
 	for i := range n {
-		bw.bits(uint64(lengths[i]-minLen), nbLen)
+		bw.bits(lengths[i]-minLen, nbLen)
 	}
 	bw.flush()
 	for i := range n {
-		bw.bits(uint64(len(p.pageShared[i])), nbShared)
+		bw.bits(len(p.pageShared[i]), nbShared)
 	}
 	bw.flush()
 	for i := range n {
 		for _, id := range p.pageShared[i] {
-			bw.bits(uint64(id), nbID)
+			bw.bits(id, nbID)
 		}
 	}
 	bw.flush()
-	bw.flush() // the numerators, 0 bits each
-	bw.flush() // the content offsets, 0 bits each
+	bw.flush() // the numerators, 0 bits each (ISO 32000-1 table F.4)
+	bw.flush() // the content offsets, 0 bits each (ISO 32000-1 table F.4)
 	for i := range n {
-		bw.bits(uint64(lengths[i]-minLen), nbLen)
+		bw.bits(lengths[i]-minLen, nbLen)
 	}
 	bw.flush()
 	sharedAt := len(bw.out)
@@ -723,22 +723,22 @@ func (w *linWriter) hintStream() []byte {
 		firstSharedAt = w.offset[firstShared]
 	}
 	nbG := nbits(maxG - minG)
-	bw.bits(uint64(firstShared), 32)
-	bw.bits(uint64(firstSharedAt), 32)
-	bw.bits(uint64(len(p.p6)), 32)
-	bw.bits(uint64(len(p.shared)), 32)
-	bw.bits(0, 16) // bits for the number of objects in a group
-	bw.bits(uint64(minG), 32)
-	bw.bits(uint64(nbG), 16)
+	bw.bits(firstShared, 32)
+	bw.bits(firstSharedAt, 32)
+	bw.bits(len(p.p6), 32)
+	bw.bits(len(p.shared), 32)
+	bw.bits(0, 16) // bits for the number of objects in a group (ISO 32000-1 table F.5)
+	bw.bits(minG, 32)
+	bw.bits(nbG, 16)
 	for i := range p.shared {
-		bw.bits(uint64(glen[i]-minG), nbG)
+		bw.bits(glen[i]-minG, nbG)
 	}
 	bw.flush()
 	for range p.shared {
-		bw.bits(0, 1) // no MD5 signature
+		bw.bits(0, 1) // no MD5 signature (ISO 32000-1 table F.6)
 	}
 	bw.flush()
-	bw.flush() // the numbers of objects less one, 0 bits each
+	bw.flush() // the numbers of objects less one, 0 bits each (ISO 32000-1 table F.6)
 	outlineAt := 0
 	if len(p.outlines) > 0 {
 		// Outline hint table (generic hint table, table F.7).
@@ -748,10 +748,10 @@ func (w *linWriter) hintStream() []byte {
 		for k := range p.outlines {
 			total += w.length[first+k]
 		}
-		bw.bits(uint64(first), 32)
-		bw.bits(uint64(w.offset[first]), 32)
-		bw.bits(uint64(len(p.outlines)), 32)
-		bw.bits(uint64(total), 32)
+		bw.bits(first, 32)
+		bw.bits(w.offset[first], 32)
+		bw.bits(len(p.outlines), 32)
+		bw.bits(total, 32)
 	}
 	var z bytes.Buffer
 	zw := zlib.NewWriter(&z)
@@ -778,9 +778,9 @@ type bitWriter struct {
 	used int
 }
 
-func (b *bitWriter) bits(v uint64, n int) {
+func (b *bitWriter) bits(v, n int) {
 	for i := n - 1; i >= 0; i-- {
-		b.cur = b.cur<<1 | byte(v>>uint(i)&1)
+		b.cur = b.cur<<1 | byte(v>>i&1) //nolint:gosec // one bit
 		b.used++
 		if b.used == 8 {
 			b.out = append(b.out, b.cur)

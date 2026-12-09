@@ -360,7 +360,7 @@ func (f *TTF) subsetMapped(keys []uint16, runes []rune, encoding uint16) ([]byte
 	}
 	program, index := f.Subset(glyphs)
 	widths := make([]float64, len(keys))
-	// one segment per key and the closing 0xFFFF segment
+	// one segment per key and the closing 0xFFFF segment (OpenType 1.9)
 	segs := len(keys) + 1
 	var sub []byte
 	sub = be.AppendUint16(sub, 4)
@@ -384,7 +384,7 @@ func (f *TTF) subsetMapped(keys []uint16, runes []rune, encoding uint16) ([]byte
 	}
 	sub = be.AppendUint16(sub, 0xFFFF)
 	for i, k := range keys {
-		sub = be.AppendUint16(sub, index[glyphs[i]]-k) // idDelta, modulo 65536
+		sub = be.AppendUint16(sub, index[glyphs[i]]-k) // idDelta, modulo 65536 (OpenType 1.9)
 		widths[i] = f.Advance(glyphs[i])
 	}
 	sub = be.AppendUint16(sub, 1)

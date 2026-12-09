@@ -45,7 +45,7 @@ func (c *pdfaCheck) validOutput(p iccProfile) bool {
 }
 
 // outputSpace is the colour space of a valid PDF/A output profile ("GRAY", "RGB ", "CMYK"), or "" when the file
-// has none, which the device colour rules read (veraPDF's gOutputCS).
+// has none, which the device colour rules read (veraPDF's gOutputCS) (veraPDF 1.30.4).
 func (c *pdfaCheck) outputSpace() string {
 	o, ok := c.outputProfile()
 	if !ok {
@@ -125,7 +125,7 @@ type colourState struct {
 // from part 2 (ISO 19005-2 6.2.4.3). It gives, per space, the number of content streams and images using it.
 type colourUse struct {
 	c       *pdfaCheck
-	used    map[string]map[string]bool // space → the content streams and images using it
+	used    map[string]map[string]bool // space → the content streams and images using it (veraPDF 1.30.4)
 	budget  int
 	visited map[string]bool
 }
@@ -175,7 +175,7 @@ func (u *colourUse) note(space, key string, res types.Dict) {
 	u.used[space][key] = true
 }
 
-// space names the device colour space a colour space object is, or "".
+// space names the device colour space a colour space object is, or "" (veraPDF 1.30.4).
 func (u *colourUse) space(o types.Object, res types.Dict) string {
 	d := u.c.d
 	name := d.Name(o)
@@ -296,7 +296,7 @@ func (u *colourUse) xobject(o types.Object, res types.Dict, st colourState, key 
 	}
 }
 
-// form runs a form XObject in the state it is drawn in; it is its own content stream, counted once.
+// form runs a form XObject in the state it is drawn in; it is its own content stream, counted once (veraPDF 1.30.4).
 func (u *colourUse) form(o types.Object, res types.Dict, st colourState, depth int) {
 	if depth >= 12 {
 		return

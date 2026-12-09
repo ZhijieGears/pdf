@@ -63,7 +63,7 @@ var Gear = sync.OnceValues(func() (*pdf.Gear, error) {
 })
 
 // Request decodes the request a case makes into the operation's request type: the batch's params with the case's
-// input as the one file (gear_test.go batch).
+// input as the one file (gear_test.go batch) (contract/openapi.yaml).
 func Request(c map[string]any, req interface{ UnmarshalJSON([]byte) error }) {
 	m := map[string]any{}
 	if p, ok := c["params"].(map[string]any); ok {
@@ -82,7 +82,7 @@ func Request(c map[string]any, req interface{ UnmarshalJSON([]byte) error }) {
 }
 
 // NotoSansSC is the font file of the raw file noto-sans-sc the Gear installs (gear.yaml), for the candidates that
-// set Chinese text with it.
+// set Chinese text with it (contract/openapi.yaml).
 var NotoSansSC = sync.OnceValue(func() []byte {
 	if _, err := Gear(); err != nil {
 		panic(err)
@@ -103,7 +103,7 @@ var NotoSansSC = sync.OnceValue(func() []byte {
 })
 
 // Annotates reports whether a case of the annotations part is one of annotate (it adds or removes) rather than
-// of readAnnotations.
+// of readAnnotations (contract/openapi.yaml).
 func Annotates(c map[string]any) bool {
 	p, _ := c["params"].(map[string]any)
 	return p["add"] != nil || p["remove"] != nil

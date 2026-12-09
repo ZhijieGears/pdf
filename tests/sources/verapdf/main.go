@@ -38,7 +38,7 @@ func main() {
 		fail(fmt.Errorf("usage: verapdf <verapdf launcher>"))
 	}
 	vera := os.Args[1]
-	out, err := exec.Command(vera, "--version").Output()
+	out, err := exec.Command(vera, "--version").Output() //nolint:gosec // the veraPDF launcher named on the command line
 	if err != nil {
 		fail(err)
 	}
@@ -51,7 +51,7 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	defer os.RemoveAll(tmp)
+	defer func() { _ = os.RemoveAll(tmp) }()
 	g := gear()
 	var entries []entry
 	for _, op := range []string{"checkPdfA", "convertPdfA"} {
@@ -61,7 +61,8 @@ func main() {
 				continue
 			}
 			in, _ := c["input"].(map[string]any)
-			file, _ := base64.StdEncoding.DecodeString(in["file"].(string))
+			f64, _ := in["file"].(string)
+			file, _ := base64.StdEncoding.DecodeString(f64)
 			if op == "convertPdfA" {
 				pw, _ := in["password"].(string)
 				req := &gen.ConvertPdfaRequest{Files: []gen.Input{{File: gen.File(file), Password: gen.NewOptString(pw)}}, Part: gen.NewOptInt(int(part))}
@@ -75,7 +76,8 @@ func main() {
 			if err := os.WriteFile(path, file, 0o600); err != nil {
 				fail(err)
 			}
-			entries = append(entries, entry{op, c["note"].(string), int(part), failed(vera, path, int(part))})
+			note, _ := c["note"].(string)
+			entries = append(entries, entry{op, note, int(part), failed(vera, path, int(part))})
 		}
 	}
 	doc := map[string]any{
@@ -95,7 +97,7 @@ func main() {
 }
 
 func cases(op string) []map[string]any {
-	b, err := os.ReadFile(filepath.Join("tests", "cases", op+".json"))
+	b, err := os.ReadFile(filepath.Join("tests", "cases", op+".json")) //nolint:gosec // checkPdfA or convertPdfA
 	if err != nil {
 		fail(err)
 	}
@@ -106,9 +108,9 @@ func cases(op string) []map[string]any {
 	return f.Cases
 }
 
-// failed runs veraPDF's level B profile of the part on the file and gives the rules that fail ("clause-test").
+// failed runs veraPDF's level B profile of the part on the file and gives the rules that fail ("clause-test") (veraPDF 1.30.4).
 func failed(vera, path string, part int) []string {
-	out, err := exec.Command(vera, "-f", fmt.Sprintf("%db", part), "--format", "mrr", path).Output()
+	out, err := exec.Command(vera, "-f", fmt.Sprintf("%db", part), "--format", "mrr", path).Output() //nolint:gosec // the veraPDF launcher named on the command line
 	if err != nil && len(out) == 0 {
 		fail(err)
 	}

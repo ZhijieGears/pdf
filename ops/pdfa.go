@@ -31,7 +31,7 @@ type pdfaCheck struct {
 	part    int
 	objs    []types.Object
 	dicts   []types.Dict
-	devices map[string]int // the device colour spaces used (deviceUse), found on first use
+	devices map[string]int // the device colour spaces used (deviceUse), found on first use (veraPDF 1.30.4)
 }
 
 // each calls f on every dictionary of the file (a stream's dictionary too), each indirect object once (contract/openapi.yaml checkPdfA).
@@ -130,7 +130,8 @@ var pdfaRules = []pdfaRule{
 		for _, sd := range c.iccProfiles() {
 			p, _ := readICC(sd.Content)
 			comps, _ := c.d.Int(sd.Dict["N"])
-			if !(comps == 1 && p.space == "GRAY") && !(comps == 3 && (p.space == "RGB " || p.space == "Lab ")) && !(comps == 4 && p.space == "CMYK") {
+			matches := (comps == 1 && p.space == "GRAY") || (comps == 3 && (p.space == "RGB " || p.space == "Lab ")) || (comps == 4 && p.space == "CMYK")
+			if !matches {
 				n++
 			}
 		}
@@ -365,7 +366,8 @@ func (c *pdfaCheck) eachStreamFilter(bad func(string) bool) int {
 }
 
 // deviceColour counts the content streams and images painting in a device colour space (deviceUse) that the
-// PDF/A output intent does not cover: its profile must be in output ("RGB ", "CMYK"), or, for "", be any valid one.
+// PDF/A output intent does not cover: its profile must be in output ("RGB ", "CMYK"), or, for "", be any valid one
+// (veraPDF 1.30.4 gOutputCS).
 func (c *pdfaCheck) deviceColour(space, output string) int {
 	out := c.outputSpace()
 	if out != "" && (output == "" || out == output) {

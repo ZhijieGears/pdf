@@ -187,7 +187,7 @@ func quads(view *ops.Page, q []vec.Vec2) []gen.Box {
 	return out
 }
 
-// markupOf is the markup part of an annotation that has one.
+// markupOf is the markup part of an annotation that has one (contract/openapi.yaml).
 func markupOf(a annotation.Annotation) (*annotation.Markup, bool) {
 	m, ok := a.(interface{ GetMarkup() *annotation.Markup })
 	if !ok {
@@ -212,6 +212,7 @@ func textState(s annotation.TextState) string {
 		return "Completed"
 	case annotation.TextStateNone:
 		return "None"
+	case annotation.TextStateUnknown:
 	}
 	return ""
 }
@@ -296,7 +297,7 @@ func annotate(s AnnotationsInput) ([]byte, gen.FileProblem) {
 		}
 		view := viewOf(old)
 		if rot, err := c.Decode(pd, page.Decode); err == nil {
-			view = viewOf(rot) // with the attributes the page inherits
+			view = viewOf(rot) // with the attributes the page inherits (ISO 32000-1 7.7.3.4)
 		}
 		if len(add) == 0 && (old.Annots == nil || len(s.Remove) == 0) {
 			continue
@@ -359,7 +360,7 @@ func annotate(s AnnotationsInput) ([]byte, gen.FileProblem) {
 	return buf.Bytes(), ""
 }
 
-// newAnnotation is the library's annotation for one the contract adds, its boxes turned into user space.
+// newAnnotation is the library's annotation for one the contract adds, its boxes turned into user space (contract/openapi.yaml NewAnnotation).
 func newAnnotation(a gen.NewAnnotation, view *ops.Page, pages []sp.Reference) (annotation.Annotation, error) {
 	rect := userRect(view, a.Box)
 	cm := annotation.Common{Rect: rect, Contents: sp.Text(a.Contents.Or("")), Flags: annotation.FlagPrint}
@@ -409,7 +410,7 @@ func newAnnotation(a gen.NewAnnotation, view *ops.Page, pages []sp.Reference) (a
 	return nil, fmt.Errorf("annotation type %s", a.Type)
 }
 
-// userRect is a box of the displayed page in user space (ops.Page.FromView).
+// userRect is a box of the displayed page in user space (contract/openapi.yaml, Coordinates).
 func userRect(view *ops.Page, b gen.Box) sp.Rectangle {
 	ax, ay := view.FromView(b.X0, b.Y0)
 	bx, by := view.FromView(b.X1, b.Y1)

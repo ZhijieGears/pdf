@@ -9,7 +9,7 @@ func riskyFile() []byte {
 	return p.bytes("/Root 1 0 R")
 }
 
-// riskyCompressed is riskyFile with its dictionaries in an object stream (pdfw compressedBytes).
+// riskyCompressed is riskyFile with its dictionaries in an object stream (pdfw compressedBytes) (contract/openapi.yaml).
 func riskyCompressed() []byte { return riskyObjects().compressedBytes("/Root 1 0 R") }
 
 func riskyObjects() *pdfw {

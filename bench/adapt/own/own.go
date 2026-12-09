@@ -49,7 +49,7 @@ func RunStructure(in any) any {
 }
 
 // Forms, annotations and fields run through the Gear's handler, which checks the request as the Gear does before
-// it writes (gear.go).
+// it writes (gear.go) (contract/openapi.yaml).
 
 type fillInput struct{ req gen.FillRequest }
 
@@ -78,7 +78,7 @@ type annotateInput struct {
 }
 
 // PrepareAnnotations takes a case of readAnnotations or of annotate (bench/cases: an annotate case has add or
-// remove).
+// remove) (contract/openapi.yaml).
 func PrepareAnnotations(c map[string]any) any {
 	if casein.Annotates(c) {
 		var req gen.AnnotateRequest

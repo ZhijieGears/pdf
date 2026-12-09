@@ -34,10 +34,13 @@ func TestCasesAgreeWithVeraPDF(t *testing.T) {
 			}
 			rules := []string{}
 			for _, x := range list {
-				rules = append(rules, x.(map[string]any)["rule"].(string))
+				f, _ := x.(map[string]any)
+				rule, _ := f["rule"].(string)
+				rules = append(rules, rule)
 			}
 			slices.Sort(rules)
-			expected[op.name][c["note"].(string)] = rules
+			note, _ := c["note"].(string)
+			expected[op.name][note] = rules
 		}
 	}
 	seen := 0
@@ -68,7 +71,7 @@ func TestCasesAgreeWithVeraPDF(t *testing.T) {
 	}
 }
 
-// checked reports whether the Gear checks the rule in the part (pdfaRules).
+// checked reports whether the Gear checks the rule in the part (contract/openapi.yaml checkPdfA).
 func checked(rule string, part int) bool {
 	return slices.ContainsFunc(pdfaRules, func(r pdfaRule) bool {
 		if part == 1 {

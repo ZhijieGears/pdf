@@ -141,7 +141,7 @@ func addFields(s FieldsInput) ([]byte, gen.FileProblem) {
 		}
 	}
 	// The library writes fields through a form, after the pages that reserved the widgets' references
-	// (acroform.InteractiveForm.Encode); its Fields are the new fields' references.
+	// (acroform.InteractiveForm.Encode); its Fields are the new fields' references (contract/openapi.yaml).
 	nodes := make([]acroform.Node, len(fields))
 	for i, f := range fields {
 		nodes[i] = f
@@ -185,13 +185,13 @@ func addFields(s FieldsInput) ([]byte, gen.FileProblem) {
 	return buf.Bytes(), ""
 }
 
-// acroRef is the reference of the catalog's AcroForm when it is an indirect object, else 0.
+// acroRef is the reference of the catalog's AcroForm when it is an indirect object, else 0 (contract/openapi.yaml).
 func acroRef(r *sp.Reader) sp.Reference {
 	ref, _ := r.GetMeta().Catalog.AcroForm.(sp.Reference)
 	return ref
 }
 
-// newField builds a field of the contract with its widgets on the page and its value.
+// newField builds a field of the contract with its widgets on the page and its value (contract/openapi.yaml).
 func newField(nf gen.NewField, view *ops.Page, pageRef sp.Reference) (acroform.Field, []annotation.Annotation, error) {
 	var f acroform.Field
 	boxes := nf.Boxes
@@ -231,8 +231,8 @@ func newField(nf gen.NewField, view *ops.Page, pageRef sp.Reference) (acroform.F
 		f = ch
 	case gen.FieldTypeSignature:
 		f = acroform.NewSignatureField(nf.Name)
-	default:
-		return nil, nil, errNoOption
+	case gen.FieldTypeButton:
+		return nil, nil, errNoOption // push buttons are not added (gear.go AddFields)
 	}
 	f.GetCommon().Flags |= flags
 	var ws []annotation.Annotation
@@ -244,7 +244,7 @@ func newField(nf gen.NewField, view *ops.Page, pageRef sp.Reference) (acroform.F
 			on = nf.Options[min(i, len(nf.Options)-1)]
 		}
 		if nf.Type == gen.FieldTypeCheckbox || nf.Type == gen.FieldTypeRadio {
-			// The on state names the option; the fallback appearance draws each named state.
+			// The on state names the option; the fallback appearance draws each named state (contract/openapi.yaml).
 			blank := &form.Form{BBox: sp.Rectangle{URx: 1, URy: 1}}
 			wd.Appearance = &appearance.Dict{NormalMap: map[sp.Name]*form.Form{sp.Name(on): blank, "Off": blank}}
 			wd.AppearanceState = "Off"

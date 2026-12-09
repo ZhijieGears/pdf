@@ -25,8 +25,9 @@ func TestLinearizedFilesPassQpdf(t *testing.T) {
 		if c["linearized"] != true {
 			continue
 		}
-		in := c["input"].(map[string]any)
-		src, err := base64.StdEncoding.DecodeString(in["file"].(string))
+		in, _ := c["input"].(map[string]any)
+		file, _ := in["file"].(string)
+		src, err := base64.StdEncoding.DecodeString(file)
 		if err != nil {
 			t.Fatal(err)
 		}

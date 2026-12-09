@@ -221,4 +221,3 @@ func Passwords(c map[string]any) []string {
 	}
 	return out
 }
-

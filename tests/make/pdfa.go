@@ -34,7 +34,7 @@ const fixedID = "/ID [<00112233445566778899aabbccddeeff> <00112233445566778899aa
 // for its DeviceRGB, no fonts.
 func pdfaGood() []byte { return pdfaWithProfile(iccHeader()) }
 
-// pdfaWithProfile is pdfaGood with profile as its output intent's profile.
+// pdfaWithProfile is pdfaGood with profile as its output intent's profile (contract/openapi.yaml).
 func pdfaWithProfile(profile []byte) []byte {
 	p := newPDF()
 	xmp := p.stream("/Type /Metadata /Subtype /XML", pdfaXMP(2))
@@ -108,7 +108,7 @@ func pdfaCases() caseFile {
 			"note": "the good file against part 1: it claims part 2", "input": input(pdfaGood()), "params": obj{"part": 1},
 			"claimed": obj{"part": 2, "conformance": "B"}, "part": 1, "compliant": false, "failures": []obj{fail("6.7.11-2")},
 		},
-		// An output intent whose profile is not an ICC profile names no colour space, so DeviceRGB has none to rely on.
+		// An output intent whose profile is not an ICC profile names no colour space, so DeviceRGB has none to rely on (veraPDF 1.30.4).
 		{
 			"note": "an output profile that is not an ICC profile, against part 1", "input": input(pdfaWithProfile([]byte("not an ICC profile"))),
 			"params": obj{"part": 1}, "claimed": obj{"part": 2, "conformance": "B"}, "part": 1, "compliant": false,
@@ -121,7 +121,7 @@ func pdfaCases() caseFile {
 		},
 		// Part 1 allows no Differences in a non-symbolic TrueType font; part 2 allows, in an embedded one, those naming
 		// Adobe Glyph List glyphs, and has nothing to check of a font that is not embedded. Neither allows a symbolic
-		// TrueType font an Encoding.
+		// TrueType font an Encoding (ISO 19005-1 6.3.7, ISO 19005-2 6.2.11.6).
 		{
 			"note": "TrueType encodings against part 1", "input": input(pdfaFonts()), "params": obj{"part": 1}, "part": 1, "compliant": false,
 			"failures": []obj{{"rule": "6.3.4-1", "count": 3}, {"rule": "6.3.7-1", "count": 2}, fail("6.3.7-2"), fail("6.7.11-1")},

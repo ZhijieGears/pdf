@@ -64,7 +64,7 @@ func Optimize(b []byte, password string, l Limits, o OptimizeOptions) (r gen.Opt
 	linearized := false
 	if o.Linearize && d.Ctx.E == nil {
 		// The file as written, read again: every object decoded from its object stream, nothing pdfcpu keeps
-		// only in memory.
+		// only in memory (pdfcpu v0.16.4).
 		w, p := Open(out, "", l)
 		if p != "" {
 			return gen.OptimizeResult{Problems: []gen.FileProblem{p}}

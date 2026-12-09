@@ -79,7 +79,7 @@ func formsCases() (caseFile, caseFile) {
 			"note": "fill and flatten", "input": input(file), "params": obj{"values": values, "flatten": true},
 			"file": obj{"pages": page("Form\nBob\nES")},
 		},
-		// Flattening changes only the form: the document's bookmarks and information stay.
+		// Flattening changes only the form: the document's bookmarks and information stay (contract/openapi.yaml fillForm).
 		{
 			"note": "fill and flatten keep the bookmark and the title", "input": input(formFile(true)), "params": obj{"values": values, "flatten": true},
 			"file": obj{"pages": page("Form\nBob\nES"), "bookmarks": []obj{{"title": "Form", "page": 1}}, "metadata": obj{"title": "Application", "xmp": false}},

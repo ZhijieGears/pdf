@@ -18,7 +18,7 @@ func init() {
 	Sources["PDF 表单生成"] = Source{File: "addFields.json"}
 }
 
-// fileCases reads the cases of another file of tests/cases, found from this source file's place in the module.
+// fileCases reads the cases of another file of tests/cases, found from this source file's place in the module (contract/openapi.yaml).
 func fileCases(name string) []map[string]any {
 	_, here, _, _ := runtime.Caller(0)
 	b, err := os.ReadFile(filepath.Join(filepath.Dir(here), "..", "..", "tests", "cases", name))

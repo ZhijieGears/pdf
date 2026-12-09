@@ -135,7 +135,7 @@ func (p Part) Passes(c Candidate, in any, k map[string]any, echo []string) (pass
 }
 
 // described compares a result that holds a written file by what the Gear's readers find in the file
-// (internal/describe), as gear_test.go does.
+// (internal/describe), as gear_test.go does (contract/openapi.yaml).
 func described(got any, k map[string]any) bool {
 	b, err := json.Marshal(got)
 	if err != nil {

@@ -5,6 +5,7 @@ import (
 	"slices"
 	"sync"
 
+	"seehuhn.de/go/membudget"
 	sp "seehuhn.de/go/pdf"
 	"seehuhn.de/go/pdf/acroform"
 	"seehuhn.de/go/pdf/annotation"
@@ -14,7 +15,6 @@ import (
 	"seehuhn.de/go/pdf/font/cmap"
 	"seehuhn.de/go/pdf/font/opentype"
 	"seehuhn.de/go/pdf/printprep"
-	"seehuhn.de/go/membudget"
 	"seehuhn.de/go/sfnt"
 
 	"github.com/ZhijieGears/pdf/bench/adapt/casein"
@@ -118,26 +118,26 @@ func fill(s FillInput) ([]byte, gen.FileProblem) {
 			switch f.(type) {
 			case *acroform.TextField, *acroform.ChoiceField:
 				if err := g.AddAppearance(a); err != nil {
-								return nil, ops.ProblemMalformed
+					return nil, ops.ProblemMalformed
 				}
 				ap, err := rm.Embed(a.Appearance)
 				if err != nil {
-								return nil, ops.ProblemMalformed
+					return nil, ops.ProblemMalformed
 				}
 				if err := edits.patch(idx.WidgetRefs[wd], func(d sp.Dict) { d["AP"] = ap }); err != nil {
-								return nil, ops.ProblemMalformed
+					return nil, ops.ProblemMalformed
 				}
 			default:
 				state := a.AppearanceState
 				if err := edits.patch(idx.WidgetRefs[wd], func(d sp.Dict) { d["AS"] = state }); err != nil {
-								return nil, ops.ProblemMalformed
+					return nil, ops.ProblemMalformed
 				}
 			}
 		}
 	}
 	for ref, d := range edits.dicts {
 		if err := w.Put(ref, d); err != nil {
-				return nil, ops.ProblemMalformed
+			return nil, ops.ProblemMalformed
 		}
 	}
 	if err := rm.Close(); err != nil {
@@ -161,7 +161,7 @@ func fill(s FillInput) ([]byte, gen.FileProblem) {
 }
 
 // set gives a logical field its value: text, a button's state (Off or an on state), or the options of a choice
-// field chosen by export value or display text.
+// field chosen by export value or display text (contract/openapi.yaml).
 func set(lf *acroform.LogicalField, v gen.FieldValue) error {
 	switch f := lf.Fields[0].(type) {
 	case *acroform.TextField:
@@ -193,7 +193,7 @@ func (e adapterError) Error() string { return string(e) }
 const errNoOption = adapterError("no such option")
 
 // dictEdits are the dictionaries of the file, read from r, that the update rewrites (a field merged with its
-// widget is one dictionary).
+// widget is one dictionary) (contract/openapi.yaml).
 type dictEdits struct {
 	r     *sp.Reader
 	dicts map[sp.Reference]sp.Dict
@@ -217,7 +217,7 @@ func (e *dictEdits) patch(ref sp.Reference, f func(sp.Dict)) error {
 	return nil
 }
 
-// notoFont is noto_sans_sc as a composite font of the library, Identity-H.
+// notoFont is noto_sans_sc as a composite font of the library, Identity-H (contract/openapi.yaml).
 func notoFont(b []byte) (font.Layouter, error) {
 	info, err := notoInfo(b)
 	if err != nil {

@@ -32,7 +32,7 @@ func main() {
 		fail(fmt.Errorf("usage: qpdf <qpdf program>"))
 	}
 	qpdf := os.Args[1]
-	version, err := exec.Command(qpdf, "--version").Output()
+	version, err := exec.Command(qpdf, "--version").Output() //nolint:gosec // the qpdf program named on the command line
 	if err != nil {
 		fail(err)
 	}
@@ -48,14 +48,15 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	defer os.RemoveAll(tmp)
+	defer func() { _ = os.RemoveAll(tmp) }()
 	var entries []entry
 	for _, c := range f.Cases {
 		if c["linearized"] != true {
 			continue
 		}
-		in := c["input"].(map[string]any)
-		src, err := base64.StdEncoding.DecodeString(in["file"].(string))
+		in, _ := c["input"].(map[string]any)
+		f64, _ := in["file"].(string)
+		src, err := base64.StdEncoding.DecodeString(f64)
 		if err != nil {
 			fail(err)
 		}
@@ -67,7 +68,8 @@ func main() {
 			fail(err)
 		}
 		sum := sha256.Sum256(file)
-		entries = append(entries, entry{c["note"].(string), hex.EncodeToString(sum[:]), run(qpdf, "--check", path), run(qpdf, "--check-linearization", path)})
+		note, _ := c["note"].(string)
+		entries = append(entries, entry{note, hex.EncodeToString(sum[:]), run(qpdf, "--check", path), run(qpdf, "--check-linearization", path)})
 	}
 	doc := map[string]any{
 		"reference": map[string]any{
@@ -85,9 +87,9 @@ func main() {
 	}
 }
 
-// run gives what qpdf prints, with the file's path as <file>.
+// run gives what qpdf prints, with the file's path as <file> (qpdf 12.4.3).
 func run(qpdf, flag, path string) string {
-	out, _ := exec.Command(qpdf, flag, path).CombinedOutput()
+	out, _ := exec.Command(qpdf, flag, path).CombinedOutput() //nolint:gosec // the qpdf program named on the command line
 	return strings.TrimSpace(strings.ReplaceAll(string(out), path, "<file>"))
 }
 

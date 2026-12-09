@@ -22,7 +22,7 @@ func renderCases() caseFile {
 			"note": "page 1 at 144 dpi: twice the pixels", "input": input(f), "params": obj{"dpi": 144, "pages": "1"},
 			"pages": []obj{{"page": 1, "width": 1224, "height": 1584, "ink": []int{144, 240, 432, 384}}},
 		},
-		// 11 inches at 150 dpi are 1650 pixels, though 792 times 150/72 in single precision falls just short of it.
+		// 11 inches at 150 dpi are 1650 pixels, though 792 times 150/72 in single precision falls just short of it (IEEE 754).
 		{
 			"note": "page 1 at 150 dpi: 1275 by 1650 pixels", "input": input(f), "params": obj{"dpi": 150, "pages": "1"},
 			"pages": []obj{{"page": 1, "width": 1275, "height": 1650, "ink": []int{150, 250, 450, 400}}},
