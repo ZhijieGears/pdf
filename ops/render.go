@@ -9,12 +9,14 @@ import (
 	"image/png"
 	"math"
 
+	"github.com/ZhijieGears/gearkit/go/wasmpool"
+
 	"github.com/ZhijieGears/pdf/gen"
-	"github.com/ZhijieGears/pdf/internal/wasmpool"
 )
 
 // Renderer renders pages: hayro 0.10.0 built for WebAssembly (the raw file hayro, data/hayro/src/lib.rs) on
-// wazero instances.
+// gearkit's WebAssembly pool, which compiles through the process's cache (GEAR_WASM_CACHE) and stops a call when
+// its context ends.
 type Renderer struct {
 	pool *wasmpool.Pool
 }
@@ -30,6 +32,8 @@ func NewRenderer(wasm []byte, instances int) (*Renderer, error) {
 	}
 	return &Renderer{pool: p}, nil
 }
+
+func (r *Renderer) Close(ctx context.Context) error { return r.pool.Close(ctx) }
 
 // errRenderPassword is the password not opening the file in hayro; errRenderOpen hayro not reading it (contract/openapi.yaml render).
 var (

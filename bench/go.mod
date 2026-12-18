@@ -1,12 +1,12 @@
 module github.com/ZhijieGears/pdf/bench
 
-go 1.27.4
+go 1.27.5
 
 replace github.com/ZhijieGears/pdf => ../
 
 require (
 	github.com/ZhijieGears/devkit/go v0.16.2
-	github.com/ZhijieGears/gearkit/go v0.6.0
+	github.com/ZhijieGears/gearkit/go v0.8.0
 	github.com/ZhijieGears/pdf v0.0.0
 	github.com/klippa-app/go-pdfium v1.21.6
 	seehuhn.de/go/geom v0.8.0
@@ -46,10 +46,10 @@ require (
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap v1.28.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
-	golang.org/x/crypto v0.59.0 // indirect
-	golang.org/x/exp v0.0.0-20230725093048-515e97ebf090 // indirect
+	golang.org/x/crypto v0.60.0 // indirect
+	golang.org/x/exp v0.0.0-20261109185158-a52e3aef5920 // indirect
 	golang.org/x/image v0.47.0 // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
