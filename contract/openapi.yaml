@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: pdf
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Reads and changes PDF files (ISO 32000-1:2008 and ISO 32000-2:2020, every version from 1.0 to 2.0).
 
