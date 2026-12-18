@@ -71,7 +71,10 @@ func curves(n int) []byte {
 	return onePage(c.String())
 }
 
-func TestDeadlineStopsARender(t *testing.T) {
+// TestRenderAnswersAtItsDeadline: a render whose deadline passes returns context.DeadlineExceeded at once, not a
+// problem of the file, while hayro finishes in the background on an instance the pool then drops; the next render works
+// (gearkit/go v0.9.0 wasmpool.Pool.With).
+func TestRenderAnswersAtItsDeadline(t *testing.T) {
 	r := renderer(t)
 	rr := func() (*ops.Renderer, error) { return r, nil }
 	l := ops.DefaultLimits()
@@ -108,9 +111,9 @@ func TestDeadlineStopsARender(t *testing.T) {
 		t.Fatalf("render of %v under a deadline of %v: %v, want context.DeadlineExceeded", whole, whole/20, err)
 	}
 	if took := time.Since(start); took > whole/2 {
-		t.Errorf("the render ran %v under a deadline of %v; a whole render takes %v", took, whole/20, whole)
+		t.Errorf("the render answered after %v under a deadline of %v; a whole render takes %v", took, whole/20, whole)
 	}
 	if err := render(context.Background(), small, 72); err != nil {
-		t.Errorf("render after a stopped render: %v", err)
+		t.Errorf("render after a render past its deadline: %v", err)
 	}
 }

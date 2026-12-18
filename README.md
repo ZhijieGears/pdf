@@ -10,7 +10,7 @@
 - Go：`github.com/ZhijieGears/pdf`；`pdf.New(数据目录, 配置)` 实现生成的 `gen.Handler`，launchpad 在进程内直接调，远程调用用 `gen.Client`，签名相同。操作的错误响应引用契约里的 `#/components/responses/Problem`，`Gear.NewError` 用 `gearkit.ProblemFor` 填它。
 - 单独运行：`gear-pdf serve --socket PATH` 或 `--port N`，配置用 `--config FILE`；`/healthz`、`/manifest` 与 `Gear-Timeout` 头来自 [gearkit](https://github.com/ZhijieGears/gearkit)。
 - 加载单位都是原始文件（launchpad `docs/platform/gears.md` 3.3），由 `data/recipes.go` 从钉住 sha256 的来源构建：`adobe-cmaps`（Adobe cmap-resources 20231115 的表 118 预定义 CMap 与四个字符集合的 CID 到 Unicode，`data/cmaps.go` 的定宽格式，`ops/cmaps.go` 就地二分查找）、`noto-sans-sc`（Noto Sans SC 2.004 可变字体在字重 400 的静态实例，中文印记、表单值、自由文字与大字版）、`liberation`（Liberation 2.1.5，PDF/A 转换时嵌入以替代标准 14 字体，与 chart 的同一个文件）、`hayro`（hayro 0.10.0 由 `data/hayro` 编成 WASM，在 wazero 里渲染）。没装时用到它的请求返回 `data_missing`，别的请求照常。Gear 持有数据集：gearkit v0.6.0 在数据集不可达时解除原始文件的映射。pdfcpu 与 wazero 在初始化时的分配逐个写在 `init-allocations.txt`。
-- `hayro` 经 gearkit 的 WebAssembly 池编译与运行（实例数取 `GOMAXPROCS`，render 与 compareLayout 共用）：编译约 1.4 s（`candidates.yaml` 的 `load`），部署设了 `GEAR_WASM_CACHE`（一个只属于服务账号的目录）时编出的机器码存在那里，重启后直接读、不再编译；请求的期限（`Gear-Timeout`）到了时 hayro 里正在跑的渲染一起停下、返回超时，那个实例丢掉、下一次用新的（gearkit 的 README，WebAssembly 一节）。
+- `hayro` 经 gearkit 的 WebAssembly 池编译与运行（实例数取 `GOMAXPROCS`，render 与 compareLayout 共用）：编译约 1.4 s（`candidates.yaml` 的 `load`），部署设了 `GEAR_WASM_CACHE`（一个只属于服务账号的目录）时编出的机器码存在那里，重启后直接读、不再编译；请求的期限（`Gear-Timeout`）到了时立即返回超时，hayro 里正在跑的渲染在后台跑完、那个实例随后丢掉，下一次用新的（gearkit 的 README，WebAssembly 一节）。
 
 ## 操作
 

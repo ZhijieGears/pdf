@@ -15,8 +15,8 @@ import (
 )
 
 // Renderer renders pages: hayro 0.10.0 built for WebAssembly (the raw file hayro, data/hayro/src/lib.rs) on
-// gearkit's WebAssembly pool, which compiles through the process's cache (GEAR_WASM_CACHE) and stops a call when
-// its context ends.
+// gearkit's WebAssembly pool, which compiles through the process's cache (GEAR_WASM_CACHE) and returns a call's
+// context error as soon as the context ends, the call finishing in the background on an instance then dropped.
 type Renderer struct {
 	pool *wasmpool.Pool
 }
@@ -43,7 +43,8 @@ var (
 )
 
 // pages renders the pages given (from 1), each at its scale in pixels per point (renderScale), each as an RGB image
-// (contract/openapi.yaml render).
+// (contract/openapi.yaml render). The images are built inside the call and read only when it succeeded: a call
+// whose context ended runs on in the background (wasmpool.Pool.With).
 func (r *Renderer) pages(ctx context.Context, file []byte, password string, pages []int, scales []float32) ([]*image.RGBA, error) {
 	var out []*image.RGBA
 	err := r.pool.With(ctx, func(error) bool { return true }, func(in *wasmpool.Instance) error {
@@ -97,7 +98,10 @@ func (r *Renderer) pages(ctx context.Context, file []byte, password string, page
 		}
 		return nil
 	})
-	return out, err
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // RenderOptions are render's parameters (contract/openapi.yaml RenderRequest).

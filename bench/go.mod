@@ -6,7 +6,7 @@ replace github.com/ZhijieGears/pdf => ../
 
 require (
 	github.com/ZhijieGears/devkit/go v0.16.2
-	github.com/ZhijieGears/gearkit/go v0.8.0
+	github.com/ZhijieGears/gearkit/go v0.9.0
 	github.com/ZhijieGears/pdf v0.0.0
 	github.com/klippa-app/go-pdfium v1.21.6
 	seehuhn.de/go/geom v0.8.0

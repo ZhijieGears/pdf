@@ -12,7 +12,7 @@ import (
 )
 
 // TestRuntimeComesFromGearkit keeps the Gear's WebAssembly on gearkit's pool, which holds the process's compilation
-// cache and stops calls at their deadline (README of gearkit/go v0.8.0, section WebAssembly).
+// cache and answers a call at its deadline (README of gearkit/go v0.9.0, section WebAssembly).
 func TestRuntimeComesFromGearkit(t *testing.T) {
 	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
