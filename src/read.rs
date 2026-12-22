@@ -73,6 +73,8 @@ pub(crate) struct File {
     pub budget: Budget,
     pub root: u32,
     pub info: Option<u32>,
+    /// Its table was no good: its objects were looked for.
+    pub repaired: bool,
     pub leaves: Vec<Leaf>,
     /// The pages and the nodes above them.
     pub tree: HashSet<u32>,
@@ -135,6 +137,7 @@ impl File {
             budget: Budget::new(options.unpacked),
             root: 0,
             info: None,
+            repaired: false,
             leaves: Vec::new(),
             tree: HashSet::new(),
             most: options.objects,
@@ -148,6 +151,7 @@ impl File {
             }
         }
         // Its table is broken or tells what is not so: every object is looked for.
+        file.repaired = true;
         file.scan(&mut trailer, options)?;
         file.enter(&trailer, options)?;
         Ok(file)

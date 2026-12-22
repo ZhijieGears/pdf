@@ -43,12 +43,19 @@ fn locked_files_open_with_either_password() {
                 (5, "Plain ä".into()),
                 "{name}"
             );
+            assert_eq!(pdf.is_owner(), password == "o", "{name}");
         }
         for password in ["", "x"] {
             assert_eq!(with(&name, password).unwrap_err(), Error::Locked, "{name}");
         }
     }
-    let rights = open("open-lock.pdf").rights().unwrap();
+    let locked = open("open-lock.pdf");
+    assert!(!locked.is_owner() && open("plain.pdf").is_owner());
+    // Everybody can read it: a password that is none does not keep them out.
+    assert!(!with("open-lock.pdf", "x").unwrap().is_owner());
+    assert!(with("open-lock.pdf", "o").unwrap().is_owner());
+    assert!(open("no-table.pdf").is_repaired() && !open("plain.pdf").is_repaired());
+    let rights = locked.rights().unwrap();
     let says = Rights {
         copy: false,
         change: false,

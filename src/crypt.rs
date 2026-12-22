@@ -30,6 +30,8 @@ pub(crate) struct Lock {
     pub metadata: bool,
     /// What the author allows, as bits.
     pub allows: i32,
+    /// Whether the password was that of the owner.
+    pub owner: bool,
 }
 
 fn md5(parts: &[&[u8]]) -> [u8; 16] {
@@ -194,7 +196,7 @@ impl Lock {
         };
         let allows = int("P").unwrap_or(-1) as i32;
         let (o, u) = (text("O"), text("U"));
-        let key = match revision {
+        let (key, owner) = match revision {
             2..=4 => {
                 let bits = match version {
                     1 => 40,
@@ -214,23 +216,28 @@ impl Lock {
                     .chars()
                     .map(|c| u8::try_from(c).unwrap_or(b'?'))
                     .collect();
-                let given = old.key(&given).or_else(|| old.key(&old.user(&given)));
-                given.or_else(|| old.key(b""))
+                let owner = old.key(&old.user(&given));
+                let is_owner = owner.is_some();
+                let key = owner.or_else(|| old.key(&given));
+                (key.or_else(|| old.key(b"")), is_owner)
             }
             5 | 6 => {
                 let given = short(password.as_bytes());
                 let new = |password: &[u8]| {
                     let all = part(u, 0, 48);
-                    for (from, user, key) in [(u, &[][..], text("UE")), (o, all, text("OE"))] {
+                    let ways = [(o, all, text("OE")), (u, &[][..], text("UE"))];
+                    for ((from, user, key), owner) in ways.into_iter().zip([true, false]) {
                         if hash(password, part(from, 32, 40), user, revision) == *part(from, 0, 32)
                         {
                             let k = hash(password, part(from, 40, 48), user, revision);
-                            return Some(unlock::<Aes256>(&k, [0; 16], part(key, 0, 32)));
+                            let key = unlock::<Aes256>(&k, [0; 16], part(key, 0, 32));
+                            return Some((key, owner));
                         }
                     }
                     None
                 };
-                new(given).or_else(|| new(b""))
+                let found = new(given).or_else(|| new(b""));
+                found.map_or((None, false), |(key, owner)| (Some(key), owner))
             }
             _ => return Err(Error::UnknownLock),
         };
@@ -240,6 +247,7 @@ impl Lock {
             streams,
             metadata,
             allows,
+            owner,
         })
     }
 

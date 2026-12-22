@@ -49,7 +49,15 @@ There are two ways to begin:
 | | Keeps |
 | --- | --- |
 | `Builder::new()`, then `add` | The pages as they look. Fields and notes become part of the page. Links within the pages that came along and to the web stay, and the lines of the table of contents whose pages are there. A page may come twice |
-| `Builder::edit(&pdf)`, then more | All the first file has: fields that can be filled in, attachments, notes, what makes it PDF/A. More pages can be added, as above |
+| `Builder::edit(&pdf)`, then more | All the first file has: fields that can be filled in, attachments, notes, what makes it PDF/A. Only its lock is gone, see below. More pages can be added, as above |
+
+The table of contents goes by the pages. A line of `bookmark` stands before the lines the files have for the same page; `only_bookmarks` leaves those of the files out. All of `SaveOptions`:
+
+| Field | Without | |
+| --- | --- | --- |
+| `title: String` | empty | The title. Empty: the one the file of `edit` has |
+| `only_bookmarks: bool` | `false` | Only the lines of `bookmark` in the table of contents |
+| `password: Option<Password>` | `None` | Locks it, see below |
 
 Equal typefaces and pictures of all files are written once: a thousand labels of the same carrier are hardly larger than what differs on them.
 
@@ -65,7 +73,9 @@ let file = Pdf::open(bytes, &OpenOptions::default())?;
 assert_eq!(file.title(), "Label");
 assert_eq!(file.pages()[0].width.round(), 100.0); // as it is shown, turned or not
 assert!(!file.is_signed());         // any change makes a signature invalid
-assert!(file.rights().is_none());   // Some(Rights { print, change, copy, annotate, fill, assemble }) if it is locked
+assert!(!file.is_repaired());       // its table of objects was broken: something may be lost, the title say
+assert!(file.is_owner());           // not locked, or opened with the password of the owner
+assert!(file.rights().is_none());   // Some(Rights { .. }) if it is locked
 for inside in file.attachments()? { // the XML of an electronic invoice, say
     println!("{} ({}): {} bytes", inside.name, inside.media_type, inside.bytes.len());
 }
@@ -155,7 +165,11 @@ fn lock(file: &Pdf, seed: [u8; 32]) -> Result<Vec<u8>, Error> {
 # Ok::<(), Error>(())
 ```
 
-It is written with AES of 256 bits (PDF 2.0). Files locked in any of the ways of PDF 1.1 to 2.0 that go by a password are read. A file saved without `password` is not locked any more, even if it was: whether that may be is for the caller to say, by `rights()`. Programs keep to the rights of their own accord; only a reader's password keeps anybody out.
+It is written with AES of 256 bits (PDF 2.0). Files locked in any of the ways of PDF 1.1 to 2.0 that go by a password are read.
+
+- `Rights`, all `bool`: `print`; `change` the text and pictures; `copy` them out; `annotate`, write notes; `fill` in fields; `assemble`, add, remove and turn pages. For a file nobody may change all but `print` and `copy` are `false`. Programs keep to them of their own accord; only a reader's password keeps anybody out.
+- `rights()` says what a reader may do, whoever opened the file; `is_owner()` whether the password was the owner's. A file that everybody can read opens with any password, a wrong one too: ask `is_owner()`.
+- A file saved without `password` is not locked any more, even if it was. Whether that may be is for the caller to say, by `is_owner()` and `rights()`. A lock cannot be kept, only made anew, with passwords you know.
 
 ## Lay out from data
 
@@ -193,10 +207,12 @@ assert!(printed.bytes.starts_with(b"%PDF"));
 ```
 
 - Data is anything that is `serde::Serialize`. The template finds it with `json("data.json")`. Amounts and quantities go in as texts, ready to be shown: numbers would lose places. Texts from people are shown as they are, whatever is in them; never put them together with the text of a template.
-- A template reaches nothing but its data and its files. More files come with `Template::with(name, bytes)` (other `.typ` files, a logo; kept) or with `PrintOptions::files` (of this one print), and are used by their names: `image("logo.png")`. It has no packages, no network, and no clock: a date is data.
+- A template reaches nothing but its data and its files. More files come with `Template::new(..).with(name, bytes)?` (other `.typ` files, a logo; kept; `bad_layout` for a name that cannot be one) or with `PrintOptions::files` (of this one print), and are used by their names: `image("logo.png")`. It has no packages, no network, and no clock: a date is data.
 - Labels are pages of their size: `#set page(width: 100mm, height: 150mm, margin: 5mm)`.
-- Three families are always there: Libertinus Serif, New Computer Modern, DejaVu Sans Mono. Chinese, Japanese and Korean need a typeface from you, and so does a sans serif: give its bytes to `Press::new`, and name it in the template, `#set text(font: ("Libertinus Serif", "Noto Sans CJK SC"), lang: "zh")`: each letter comes from the first that has it. `press.families()` tells the names. A family that is not there is a warning.
+- Three families are always there: Libertinus Serif, New Computer Modern, DejaVu Sans Mono. Chinese, Japanese and Korean need a typeface from you, and so does a sans serif: give its bytes to `Press::new`, and name it in the template, `#set text(font: ("Libertinus Serif", "Noto Sans CJK SC"), lang: "zh")`: each letter comes from the first that has it. `press.families()` tells the names, a `Vec<String>`. A family that is not there is a warning.
 - Laying out takes memory by the amount of data (below). For longer lists print parts, join them with `Builder`, and put page numbers on with `words`.
+
+`Printed { bytes: Vec<u8>, pages: usize, missing: Vec<char>, warnings: Vec<Fault> }`: a letter no typeface has is in `missing`, not in `warnings`.
 
 `PrintOptions`:
 
@@ -207,7 +223,7 @@ assert!(printed.bytes.starts_with(b"%PDF"));
 | `tagged` | `true` | Tells programs that read aloud what is a heading and what a table. For long tables `false` makes files less than half the size |
 | `data` | 1 MiB | Bytes of data at most |
 
-Page numbers and watermarks for files that are there already are pages just as large as their words:
+Page numbers and watermarks for files that are there already are pages just as large as their words, from the top of the letters to the line they stand on. `Style { families, size, color, bold }`: any typeface, 9 points, black and not bold if you do not say.
 
 ```rust
 use pdf::{Anchor, Builder, Error, Pdf, Place, Press, SaveOptions, Stamp, Style};
@@ -266,7 +282,7 @@ fn thumbnail(file: &Pdf) -> Result<Vec<u8>, Error> {
 | `bad_data` | | The data cannot be said in JSON | Fix the type |
 | `bad_layout` | `(Vec<Fault>)` | The template has faults, or asks for what the data has not | Show them to whoever writes templates |
 
-`Fault { file, line, column, message }`: line and column from 1, 0 if it has none; the message is that of Typst, in English.
+`Fault { file, line, column, message }`: line and column from 1, 0 if it has none; the template itself is called `main.typ`; the message is that of Typst, in English. Typst stops at the first thing the data has not.
 
 ## Limits
 

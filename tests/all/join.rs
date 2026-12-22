@@ -118,6 +118,15 @@ fn bookmarks_and_links_follow_the_pages_that_are_there() {
     assert_eq!(count("/Title(Plain 2)") + count("/Title(Plain 3)"), 2);
     assert_eq!(count("/Title(Plain 1)") + count("/Title(Plain 4)"), 0);
     assert_eq!(builder.bookmark("x", 2).unwrap_err(), Error::NoPage(2));
+    for mut builder in [builder, Builder::edit(&plain)] {
+        builder.bookmark("Alone", 1).unwrap();
+        let only = SaveOptions {
+            only_bookmarks: true,
+            ..SaveOptions::default()
+        };
+        let text = inside(&builder.save(&only).unwrap());
+        assert!(text.contains("/Title(Alone)") && !text.contains("/Title(Plain 2)"));
+    }
 }
 
 #[test]

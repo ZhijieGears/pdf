@@ -53,6 +53,8 @@ pub struct SaveOptions {
     pub title: String,
     /// Puts it under a password.
     pub password: Option<Password>,
+    /// Leaves the lines of the files out of the table of contents: only those of [`Builder::bookmark`] are in it.
+    pub only_bookmarks: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -209,7 +211,7 @@ impl<'a> Builder<'a> {
         Ok(self)
     }
 
-    /// Adds a line to the table of contents, for a page.
+    /// Adds a line to the table of contents, for a page. The lines go by their pages; before those of the files if they are for the same one.
     pub fn bookmark(&mut self, title: impl Into<String>, page: usize) -> Result<&mut Self, Error> {
         self.page(page)?;
         self.marks.push(Mark {
@@ -864,8 +866,8 @@ impl<'a> Copier<'_, 'a> {
                 .unwrap_or_default();
         }
         root.remove("Pages");
-        let marks = self.marks(base.is_some());
-        if !marks.is_empty() {
+        let marks = self.marks(base.is_some(), options.only_bookmarks);
+        if !marks.is_empty() || options.only_bookmarks {
             root.remove("Outlines");
         }
         self.carry_dict(0, &mut root);
@@ -885,8 +887,12 @@ impl<'a> Copier<'_, 'a> {
     }
 
     /// The table of contents, put together of those of all files; nothing if that of the first file stays as it is.
-    fn marks(&mut self, goes_on: bool) -> Vec<Mark> {
+    fn marks(&mut self, goes_on: bool, only: bool) -> Vec<Mark> {
         let mut all = self.new.marks.clone();
+        if only {
+            all.sort_by_key(|m| m.page);
+            return all;
+        }
         let mut own = 0;
         for file in 0..self.new.files.len() {
             let Some(pdf) = self.file(file) else { continue };

@@ -134,6 +134,16 @@ impl Pdf {
         self.file.lock().map(|lock| Rights::of(lock.allows))
     }
 
+    /// Whether everything may be done with it: it is not locked, or was opened with the password of its owner.
+    pub fn is_owner(&self) -> bool {
+        self.file.lock().is_none_or(|lock| lock.owner)
+    }
+
+    /// Whether its table of objects was broken, so that they had to be looked for: something may be lost, its title or the newest changes.
+    pub fn is_repaired(&self) -> bool {
+        self.file.repaired
+    }
+
     /// Whether somebody signed it: any change, even a stamp, makes the signature invalid.
     pub fn is_signed(&self) -> bool {
         let root = self.file.get(self.file.root);
