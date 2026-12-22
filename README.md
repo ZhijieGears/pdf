@@ -268,7 +268,7 @@ An empty list means that all agree. A field whose script shapes the value, `1234
 
 ### What was tried, and what is not there
 
-Tried with forms of authorities of the United States, Canada, the United Kingdom, Hong Kong, Japan and Czechia, and those other programs are tested with; looked at with Poppler, Ghostscript, MuPDF and the preview here, read back with pypdf and pikepdf. Never tried: Adobe's programs, Apple's Preview, browsers; forms that are written in columns; whether a PDF/A file is still one when it is filled in; what a screen reader makes of fields that became part of the page.
+Tried with forms of authorities of the United States, Canada, the United Kingdom, Germany, France, Luxembourg, Czechia, Australia, Hong Kong and Japan, and those other programs are tested with; looked at with Poppler, Ghostscript, MuPDF and the preview here, read back with pypdf and pikepdf. Never tried: Adobe's programs, Apple's Preview, browsers; forms that are written in columns; whether a PDF/A file is still one when it is filled in; what a screen reader makes of fields that became part of the page.
 
 Other libraries can do these, and this one cannot: make new fields, rename them or change what they ask for; join two forms so that both can still be filled in; fill in a file behind its signatures so that these stay valid; read and write FDF and XFDF; fill in XFA; run the scripts of a form; text of several looks in one field, which is taken out where a new value comes in.
 
