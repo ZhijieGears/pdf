@@ -718,7 +718,7 @@ impl<'a> Copier<'_, 'a> {
             let Object::Name(state) = pdf.file.find(note, "AS") else {
                 return None;
             };
-            object = states.get(std::str::from_utf8(&state).ok()?)?.clone();
+            object = states.0.iter().find(|(n, _)| *n == state)?.1.clone();
         }
         let number = object.reference()?;
         let Object::Stream(form, _) = self.object(file, number) else {

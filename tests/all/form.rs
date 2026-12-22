@@ -444,6 +444,29 @@ fn a_form_is_drawn_before_its_page_goes_elsewhere() {
 }
 
 #[test]
+fn ticks_are_seen_whatever_they_are_called() {
+    // Japanese forms name them in letters of their own, which are no UTF-8.
+    let look = "<</Subtype/Form/BBox[0 0 14 14]/Length 11>>stream\n0 0 9 9 re f\nendstream ";
+    let none = "<</Subtype/Form/BBox[0 0 14 14]/Length 0>>stream\n\nendstream ";
+    let file = with(
+        "/Fields[10 0 R]",
+        &[
+            &at(
+                5.0,
+                "/FT/Btn/T(a)/AS/Off/AP<</N<</#82#CD 11 0 R/Off 12 0 R>>>>",
+            ),
+            look,
+            none,
+        ],
+    );
+    let filled = fill(&file, &[("a", true.into())]);
+    assert_eq!(value(&filled, "a"), true.into());
+    let mut joined = Builder::new();
+    joined.add(&filled);
+    assert!(inside(&save(&joined)).contains("0 0 9 9 re"));
+}
+
+#[test]
 fn joined_forms_never_share_a_field() {
     let one = fill(&fields(&["/FT/Tx/T(a)"]), &[("a", "one".into())]);
     let two = fill(&fields(&["/FT/Tx/T(a)"]), &[("a", "two".into())]);
