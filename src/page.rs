@@ -37,6 +37,16 @@ impl Matrix {
         (a * x + c * y + e, b * x + d * y + f)
     }
 
+    /// What undoes it; none if it presses all into a line.
+    pub fn back(self) -> Option<Self> {
+        let [a, b, c, d, e, f] = self.0;
+        let area = a * d - b * c;
+        (area.abs() > 1e-12).then(|| {
+            let own = [d, -b, -c, a, c * f - d * e, b * e - a * f];
+            Self(own.map(|n| n / area))
+        })
+    }
+
     /// As it stands on a page.
     pub fn write(self, out: &mut String) {
         for n in self.0 {
@@ -254,6 +264,49 @@ pub(crate) fn around(matrix: Matrix, [a, b, c, d]: [f64; 4]) -> [f64; 4] {
     )
 }
 
+/// A rectangle with its left and lower edge first.
+pub(crate) fn ordered([a, b, c, d]: [f64; 4]) -> [f64; 4] {
+    [a.min(c), b.min(d), a.max(c), b.max(d)]
+}
+
+/// What two rectangles share; none if nothing.
+pub(crate) fn shared([a, b, c, d]: [f64; 4], [e, f, g, h]: [f64; 4]) -> Option<[f64; 4]> {
+    let both = [a.max(e), b.max(f), c.min(g), d.min(h)];
+    (both[2] > both[0] && both[3] > both[1]).then_some(both)
+}
+
+/// How a drawing with this box, turned by its matrix, comes to fill the rectangle of a note.
+pub(crate) fn fitted(
+    turned: Option<Matrix>,
+    own: [f64; 4],
+    [e, f, g, h]: [f64; 4],
+) -> Option<Matrix> {
+    let [a, b, c, d] = around(turned.unwrap_or(Matrix::moved(0.0, 0.0)), own);
+    if c <= a || d <= b || g <= e || h <= f {
+        return None;
+    }
+    let to = Matrix::moved(-a, -b)
+        .then(Matrix::stretched((g - e) / (c - a), (h - f) / (d - b)))
+        .then(Matrix::moved(e, f));
+    Some(to)
+}
+
+/// What turns a note that is not to turn with its page: it stands upright, held at the upper left corner it has in the file.
+pub(crate) fn upright(flags: i64, turn: u8, [a, _, _, d]: [f64; 4]) -> Matrix {
+    let turned = match turn {
+        1 => [0.0, 1.0, -1.0, 0.0, 0.0, 0.0],
+        2 => [-1.0, 0.0, 0.0, -1.0, 0.0, 0.0],
+        3 => [0.0, -1.0, 1.0, 0.0, 0.0, 0.0],
+        _ => return Matrix::moved(0.0, 0.0),
+    };
+    if flags & 0b1_0000 == 0 {
+        return Matrix::moved(0.0, 0.0);
+    }
+    Matrix::moved(-a, -d)
+        .then(Matrix(turned))
+        .then(Matrix::moved(a, d))
+}
+
 pub(crate) fn numbers(file: &File, dict: &Dict<'_>, name: &str) -> Option<Vec<f64>> {
     let object = file.find(dict, name);
     let all = object.list()?.iter().map(|o| file.follow(o).number());
@@ -290,6 +343,12 @@ mod tests {
             );
             let (x, y) = shape.inwards().then(shape.outwards()).point(30.0, 40.0);
             assert!((x - 30.0).abs() < 1e-9 && (y - 40.0).abs() < 1e-9);
+            let back = shape.inwards().back().map(|m| m.0);
+            let same = |a: [f64; 6]| {
+                let mut both = a.iter().zip(shape.outwards().0);
+                both.all(|(a, b)| (a - b).abs() < 1e-9)
+            };
+            assert!(back.is_some_and(same));
         }
     }
 }

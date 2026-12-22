@@ -4,9 +4,10 @@ use png::{BitDepth, ColorType, Transformations};
 
 use crate::error::Error;
 use crate::page::Matrix;
+use crate::pdf::Size;
 
 /// A PNG or a JPEG, made ready to be put on pages.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Picture {
     /// In dots.
     pub(crate) width: u32,
@@ -24,6 +25,15 @@ pub struct Picture {
     pub(crate) held: u8,
     /// How much of each dot is seen.
     pub(crate) mask: Option<Vec<u8>>,
+}
+
+impl std::fmt::Debug for Picture {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Picture")
+            .field("dots", &self.dots())
+            .field("bytes", &Size(self.data.len()))
+            .finish_non_exhaustive()
+    }
 }
 
 /// More dots than this no paper shows; what they unpack to stays below 400 MB.

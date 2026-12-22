@@ -22,6 +22,10 @@ pub(crate) struct Code {
 #[derive(Debug, Default)]
 pub(crate) struct Font {
     codes: HashMap<char, Code>,
+    /// The letters its codes stand for, as far as the file tells: to read what is there.
+    reads: HashMap<u16, String>,
+    /// Its codes are the letters themselves, in UTF-16.
+    plain: bool,
     /// Whether a letter takes two bytes.
     pub wide: bool,
 }
@@ -62,8 +66,28 @@ impl Font {
         })
     }
 
+    /// What a text that is drawn with it says; none if the file does not tell.
+    pub fn read_text(&self, text: &[u8]) -> Option<String> {
+        if self.plain {
+            let units = text.as_chunks::<2>().0.iter();
+            return String::from_utf16(&units.map(|c| u16::from_be_bytes(*c)).collect::<Vec<_>>())
+                .ok();
+        }
+        let read = |code: u16| self.reads.get(&code).map(String::as_str);
+        if self.wide {
+            let codes = text.as_chunks::<2>().0.iter();
+            return codes.map(|c| read(u16::from_be_bytes(*c))).collect();
+        }
+        // A space is a space, whatever else is not known.
+        let one = |b: &u8| read(u16::from(*b)).or((*b == b' ').then_some(" "));
+        text.iter().map(one).collect()
+    }
+
     fn simple(&mut self, letters: &[Option<char>; 256], wide: impl Fn(u16, char) -> Option<f64>) {
         for (code, letter) in (0_u16..).zip(letters) {
+            if let Some(letter) = letter {
+                self.reads.insert(code, letter.to_string());
+            }
             if let Some(letter) = letter.filter(|c| !is_joined(*c))
                 && let Some(width) = wide(code, letter)
             {
@@ -97,16 +121,19 @@ impl Font {
             _ => None,
         };
         if sort == "Type0" {
+            own.wide = true;
+            let encoding = name(font, "Encoding");
+            own.plain = encoding.contains("-UCS2-") || encoding.contains("-UTF16-");
             if let Some(tells) = tells.filter(|_| file.find(font, "Encoding").is_name("Identity-H"))
             {
-                own.wide = true;
                 let widths = widths(file, &below);
                 let usual = file.find(&below, "DW").number().unwrap_or(1000.0);
                 for (code, letter) in tells {
                     let width = widths.get(&code).copied().unwrap_or(usual);
-                    if !is_joined(letter) {
+                    if let Some(letter) = only(&letter).filter(|c| !is_joined(*c)) {
                         own.codes.entry(letter).or_insert(Code { code, width });
                     }
+                    own.reads.insert(code, letter);
                 }
             }
             return Ok(own);
@@ -151,8 +178,9 @@ impl Font {
             }
             for (code, letter) in tells {
                 if let Some(to) = letters.get_mut(usize::from(code)) {
-                    *to = Some(letter);
+                    *to = only(&letter);
                 }
+                own.reads.insert(code, letter);
             }
         } else if held && part {
             // Without a list of what is held nobody knows.
@@ -212,8 +240,14 @@ fn widths(file: &File, font: &Dict<'_>) -> HashMap<u16, f64> {
     all
 }
 
-/// The letters codes stand for, as a file tells them for those who copy text out of it. Codes for several letters are left out.
-fn told(map: &[u8]) -> Vec<(u16, char)> {
+/// The letter of a text of one.
+fn only(text: &str) -> Option<char> {
+    let mut letters = text.chars();
+    letters.next().filter(|_| letters.next().is_none())
+}
+
+/// The letters codes stand for, as a file tells them for those who copy text out of it.
+fn told(map: &[u8]) -> Vec<(u16, String)> {
     let mut all = Vec::new();
     let mut lexer = Lexer::new(map, 0);
     let mut waiting: Vec<Object<'_>> = Vec::new();
@@ -229,9 +263,10 @@ fn told(map: &[u8]) -> Vec<(u16, char)> {
             .0
             .iter()
             .map(|c| u16::from_be_bytes(*c));
-        let mut letters = char::decode_utf16(units);
-        let first = letters.next()?.ok()?;
-        (letters.next().is_none() && !first.is_control()).then_some(first)
+        let letters: Result<String, _> = char::decode_utf16(units.take(64)).collect();
+        letters
+            .ok()
+            .filter(|t| !t.is_empty() && !t.contains(char::is_control))
     };
     while all.len() < 0x2_0000 {
         if let Some(word) = lexer.verb() {
@@ -251,8 +286,10 @@ fn told(map: &[u8]) -> Vec<(u16, char)> {
                                     .zip(each)
                                     .filter_map(|(n, o)| Some((n, letter(o)?))),
                             );
-                        } else if let Some(first) = letter(first) {
-                            let letters = (0..).map_while(|n| char::from_u32(u32::from(first) + n));
+                        } else if let Some(first) = letter(first).as_deref().and_then(only) {
+                            let letters = (0..).map_while(|n| {
+                                char::from_u32(u32::from(first) + n).map(String::from)
+                            });
                             all.extend((from..=to).zip(letters));
                         }
                     }
@@ -282,13 +319,14 @@ mod tests {
             2 beginbfchar <0003> <0020> <0004> <00660066> endbfchar\n\
             2 beginbfrange <0010> <0012> <4E00> <0020> <0021> [<0041> <D83DDE00>] endbfrange endcmap";
         let is = [
-            (3, ' '),
-            (0x10, '一'),
-            (0x11, '丁'),
-            (0x12, '丂'),
-            (0x20, 'A'),
-            (0x21, '😀'),
+            (3, " "),
+            (4, "ff"),
+            (0x10, "一"),
+            (0x11, "丁"),
+            (0x12, "丂"),
+            (0x20, "A"),
+            (0x21, "😀"),
         ];
-        assert_eq!(told(map), is);
+        assert_eq!(told(map), is.map(|(n, t)| (n, t.to_owned())));
     }
 }

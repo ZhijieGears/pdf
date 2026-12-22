@@ -81,13 +81,15 @@ impl Why {
     }
 }
 
-/// A field that cannot be filled in as asked.
+/// A field that cannot be filled in as asked, or whose value cannot be drawn.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FieldFault {
     /// Its full name.
     pub field: String,
     /// What is wrong.
     pub why: Why,
+    /// The file it is in, by the order they were given to the [`Builder`](crate::Builder): 0 is the first, the one that is filled in.
+    pub file: usize,
 }
 
 /// Why something could not be done. [`Error::code`] is what programs go by.
@@ -161,7 +163,11 @@ impl fmt::Display for Error {
                 write!(f, "\n{file}:{line}:{column}: {message}")
             }),
             Self::BadFields(faults) => faults.iter().try_for_each(|fault| {
-                write!(f, "\n{}: {}", fault.field, fault.why.code())?;
+                f.write_str("\n")?;
+                if fault.file > 0 {
+                    write!(f, "file {}: ", fault.file)?;
+                }
+                write!(f, "{}: {}", fault.field, fault.why.code())?;
                 match &fault.why {
                     Why::TooLong(most) => write!(f, ": {most}"),
                     Why::NoLetters(letters) => write!(f, ": {letters}"),

@@ -78,7 +78,7 @@ impl Rights {
 }
 
 /// A file inside a PDF: the XML of an electronic invoice, say.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Attachment {
     /// Its name.
     pub name: String,
@@ -88,12 +88,39 @@ pub struct Attachment {
     pub bytes: Vec<u8>,
 }
 
+impl std::fmt::Debug for Attachment {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Attachment")
+            .field("name", &self.name)
+            .field("media_type", &self.media_type)
+            .field("bytes", &Size(self.bytes.len()))
+            .finish()
+    }
+}
+
+/// Bytes, as they are told to programmers: how many, not which. A file in a log helps nobody, and may be secret.
+pub(crate) struct Size(pub usize);
+
+impl std::fmt::Debug for Size {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} bytes", self.0)
+    }
+}
+
 /// An opened PDF. Its pages are found; nothing on them is unpacked.
-#[derive(Debug)]
 pub struct Pdf {
     pub(crate) file: File,
     pub(crate) shapes: Vec<Shape>,
     pages: Vec<Page>,
+}
+
+impl std::fmt::Debug for Pdf {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Pdf")
+            .field("bytes", &Size(self.file.len()))
+            .field("pages", &self.pages.len())
+            .finish_non_exhaustive()
+    }
 }
 
 impl Pdf {

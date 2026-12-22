@@ -109,7 +109,7 @@ fn kinds() -> String {
             ),
             &at(
                 42.0,
-                "/FT/Ch/Ff 2097152/T(days)/Opt[(Mon)(Tue)(Wed)]/V[(Tue)(Mon)]",
+                "/FT/Ch/Ff 2097152/T(days)/DA(/Helv 8 Tf 0 g)/Opt[(Mon)(Tue)(Wed)]/V[(Tue)(Mon)]",
             ),
             &at(
                 54.0,
@@ -319,7 +319,8 @@ fn all_that_is_wrong_is_told_at_once() {
     let error = builder.fill(&[("name", "张a三".into())], &FillOptions::default());
     let fault = FieldFault {
         field: "name".into(),
-        why: Why::NoLetters("三张".into()),
+        why: Why::NoLetters("张三".into()),
+        file: 0,
     };
     assert_eq!(error, Err(Error::BadFields(vec![fault])));
     // Nothing of it is in the file.

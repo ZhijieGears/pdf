@@ -7,7 +7,7 @@ use std::rc::Rc;
 use crate::error::{Error, Limit};
 use crate::filter::{Budget, unpack};
 use crate::object::{Dict, Object};
-use crate::page::{MM, around, numbers};
+use crate::page::{MM, around, numbers, ordered, shared, upright};
 use crate::pdf::{Pdf, dict_of, words};
 use crate::read::{File, Patience};
 
@@ -97,13 +97,13 @@ pub struct FieldPlace {
 }
 
 /// A field of a form.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct Field {
     /// Its full name: those of the fields it is in, and its own, with points between.
     pub name: String,
     /// What it is.
     pub kind: FieldKind,
-    /// What is in it, in the way it is filled in. Of a signature whether somebody signed; of a push button an empty text.
+    /// What is in it, in the way it is filled in. Of a signature whether somebody signed; of a push button an empty text; of a password the password, if the file holds it.
     pub value: Value,
     /// What the form begins with.
     pub default: Value,
@@ -113,7 +113,7 @@ pub struct Field {
     pub several: bool,
     /// Of a drop-down: other texts may be written into it.
     pub open: bool,
-    /// Letters at most.
+    /// Letters at most; none if the form does not say.
     pub longest: Option<usize>,
     /// It has a box for each letter, as many as [`Field::longest`] says.
     pub comb: bool,
@@ -131,8 +131,42 @@ pub struct Field {
     pub calculated: bool,
     /// A script checks what is written, or changes how it looks. It is not run here.
     pub scripted: bool,
-    /// Where it stands: at several places if the same is asked for more than once.
+    /// Where it stands: at several places if the same is asked for more than once, at none if it is on no page.
     pub places: Vec<FieldPlace>,
+}
+
+impl Field {
+    /// Where each value stands in the list; of several that are equal the first.
+    pub(crate) fn choice_places(&self) -> HashMap<&str, usize> {
+        let all = self.choices.iter().enumerate().rev();
+        all.map(|(n, c)| (c.value.as_str(), n)).collect()
+    }
+}
+
+impl std::fmt::Debug for Field {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut out = f.debug_struct("Field");
+        out.field("name", &self.name).field("kind", &self.kind);
+        // Secrets do not go into logs.
+        if !self.password {
+            out.field("value", &self.value)
+                .field("default", &self.default);
+        }
+        out.field("choices", &self.choices)
+            .field("several", &self.several)
+            .field("open", &self.open)
+            .field("longest", &self.longest)
+            .field("comb", &self.comb)
+            .field("lines", &self.lines)
+            .field("required", &self.required)
+            .field("read_only", &self.read_only)
+            .field("password", &self.password)
+            .field("tooltip", &self.tooltip)
+            .field("calculated", &self.calculated)
+            .field("scripted", &self.scripted)
+            .field("places", &self.places)
+            .finish()
+    }
 }
 
 /// One place of a field, as the file has it.
@@ -144,7 +178,29 @@ pub(crate) struct Widget<'a> {
     pub state: Vec<u8>,
     /// The value it stands for.
     pub choice: String,
+    /// Whether it is hidden, printed, turned: a bit for each.
+    pub flags: i64,
+    /// Its rectangle on the page, and what of that people see; none if nothing.
+    pub rect: [f64; 4],
+    pub part: Option<[f64; 4]>,
 }
+
+impl Widget<'_> {
+    /// How wide and high it is, if anything can be drawn in it: not in a point, nor in what is larger than any paper.
+    pub fn size(&self) -> Option<(f64, f64)> {
+        let [left, low, right, top] = self.rect;
+        let fine = |n: f64| n > 0.0 && n < 1e5;
+        Some((right - left, top - low)).filter(|(w, h)| fine(*w) && fine(*h))
+    }
+
+    /// Whether it is no more than a button on the screen, to print or to leave the form: nothing for the paper.
+    pub fn is_for_screen(&self, kind: FieldKind) -> bool {
+        kind == FieldKind::PushButton && self.flags & 0b100 == 0
+    }
+}
+
+/// The flags of a note that hide it: always, or on the screen.
+pub(crate) const HIDDEN: i64 = 0b10_0010;
 
 /// A field, and what of the file belongs to it.
 #[derive(Clone, Debug)]
@@ -172,6 +228,8 @@ pub(crate) struct Form<'a> {
     pub kids: HashMap<u32, Vec<u32>>,
     /// The page each place of a field is on.
     pub pages: HashMap<u32, usize>,
+    /// Places of fields that do not say of which kind they are.
+    pub odd: Vec<u32>,
 }
 
 /// What a field may have from those it is in.
@@ -217,6 +275,14 @@ struct Raw<'a> {
     widgets: Vec<Widget<'a>>,
     /// The values its buttons stand for are said in a list.
     listed: bool,
+}
+
+/// Those of its places that are on a page, or say that they are to be.
+fn places_of(raw: &Raw<'_>) -> Vec<u32> {
+    let all = raw.widgets.iter();
+    all.filter(|w| w.dict.is("Subtype", "Widget"))
+        .map(|w| w.number)
+        .collect()
 }
 
 fn int(file: &File, object: Option<&Object<'_>>) -> i64 {
@@ -436,16 +502,19 @@ impl<'a> Form<'a> {
                 if seen.len() > file.most {
                     return Err(Error::TooLarge(Limit::Objects));
                 }
-                numbers.push(kid);
                 let dict = dict_of(file.get(kid));
                 if dict.is("Type", "Pages") || dict.is("Type", "Page") {
                     // A broken file has all kinds of things here.
                     continue;
                 }
+                numbers.push(kid);
                 if dict.get("T").is_some() || dict.get("Kids").is_some() {
                     below.push((kid, dict));
                 } else if dict.is("Subtype", "Widget") || dict.get("Rect").is_some() {
                     widgets.push((kid, dict));
+                } else {
+                    // Nothing is there.
+                    numbers.pop();
                 }
             }
             if !numbers.is_empty() {
@@ -481,6 +550,9 @@ impl<'a> Form<'a> {
                         dict,
                         state: Vec::new(),
                         choice: String::new(),
+                        flags: 0,
+                        rect: [0.0; 4],
+                        part: None,
                     })
                     .collect(),
                 listed: false,
@@ -525,9 +597,15 @@ impl<'a> Form<'a> {
                     b"Btn" if flags >> 15 & 1 == 1 => FieldKind::RoundButtons,
                     b"Btn" => FieldKind::TickBox,
                     b"Sig" => FieldKind::Signature,
-                    _ => continue,
+                    _ => {
+                        self.odd.extend(places_of(&raw));
+                        continue;
+                    }
                 },
-                _ => continue,
+                _ => {
+                    self.odd.extend(places_of(&raw));
+                    continue;
+                }
             };
             if matches!(kind, FieldKind::RoundButtons | FieldKind::TickBox) {
                 let listed = texts.all(raw.chain.get("Opt"))?;
@@ -578,7 +656,7 @@ impl<'a> Form<'a> {
         let nodes: Vec<u32> = raws.iter().map(|r| r.number).collect();
         let chains: Vec<Rc<Chain<'a>>> = raws.iter().map(|r| r.chain.clone()).collect();
         let get = |name: &str| chains.iter().find_map(|c| c.get(name));
-        let widgets: Vec<Widget<'a>> = raws.into_iter().flat_map(|r| r.widgets).collect();
+        let mut widgets: Vec<Widget<'a>> = raws.into_iter().flat_map(|r| r.widgets).collect();
         let flags = int(file, get("Ff"));
         let flag = |n: u32| flags >> (n - 1) & 1 == 1;
         // Boxes of one name that stand for different things exclude each other, as round buttons do.
@@ -673,11 +751,19 @@ impl<'a> Form<'a> {
             .ok()
             .filter(|n| *n > 0 && kind == FieldKind::Text);
         let lines = kind == FieldKind::Text && flag(13);
-        let place = |w: &Widget<'a>| {
-            let page = *self.pages.get(&w.number)?;
+        let place = |w: &mut Widget<'a>| {
+            w.flags = file.find(&w.dict, "F").int().unwrap_or(0);
             let rect = <[f64; 4]>::try_from(numbers(file, &w.dict, "Rect")?).ok()?;
+            w.rect = ordered(rect);
+            let page = *self.pages.get(&w.number)?;
             let shape = pdf.shapes.get(page)?;
-            let [a, b, c, d] = around(shape.outwards(), rect);
+            let stands = upright(w.flags, shape.turn, w.rect);
+            if w.size().is_some() && w.flags & HIDDEN == 0 {
+                let seen = shared(around(stands, w.rect), shape.seen);
+                let own = |part| stands.back().map(|back| around(back, part));
+                w.part = seen.and_then(own);
+            }
+            let [a, b, c, d] = around(stands.then(shape.outwards()), w.rect);
             Some(FieldPlace {
                 page,
                 left: a / MM,
@@ -689,11 +775,11 @@ impl<'a> Form<'a> {
                 } else {
                     String::new()
                 },
-                hidden: file.find(&w.dict, "F").int().unwrap_or(0) & 0b10_0010 != 0,
+                hidden: w.flags & HIDDEN != 0,
             })
         };
         let mut places = Vec::new();
-        for widget in &widgets {
+        for widget in &mut widgets {
             texts.patience.check()?;
             places.extend(place(widget));
         }
@@ -766,7 +852,7 @@ impl<'a> Form<'a> {
 }
 
 impl Pdf {
-    /// The fields of its form, in the order the file has them; none if it has no form.
+    /// The fields of its form, in the order the file has them; none if it has no form. If the drawing of a field shows another value, this is the one the field says: see [`Pdf::differing`].
     pub fn fields(&self) -> Result<Vec<Field>, Error> {
         let form = Form::read(self)?;
         if form.is_foreign(self) {

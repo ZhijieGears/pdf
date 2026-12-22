@@ -1,6 +1,7 @@
 //! Makes a file of the pages of others.
 
 use std::borrow::Cow;
+use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::ops::Range;
 
@@ -8,14 +9,17 @@ use sha2::{Digest, Sha256};
 
 use crate::content::balance;
 use crate::crypt::Locker;
-use crate::error::{Error, Limit};
+use crate::error::{Error, FieldFault, Limit};
 use crate::fill::{Changes, Fill, changes, has_stale_form, needs_look, redraw};
 use crate::filter::{Budget, unpack};
+use crate::form::{Form, HIDDEN};
 use crate::object::{Dict, Object};
-use crate::page::{MM, Matrix, Place, Shape, around, numbers, rect};
+use crate::page::{MM, Matrix, Place, Shape, fitted, numbers, ordered, rect, upright};
 use crate::pdf::{Page, Pdf, Rights, dict_of, names, said, words};
 use crate::picture::Picture;
 use crate::read::HANDED_DOWN;
+#[cfg(feature = "typefaces")]
+use crate::typeface::Typefaces;
 use crate::write::Writer;
 
 /// What is put on a page.
@@ -83,15 +87,29 @@ struct Mark {
 }
 
 /// Makes a new file: from pages of others, from empty ones, with things put on them.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct Builder<'a> {
     pub(crate) files: Vec<&'a Pdf>,
     /// The first file goes on in this one.
     pub(crate) goes_on: bool,
     /// What was filled in, in the first file.
     pub(crate) fills: Vec<Fill<'a>>,
+    /// What letters are written with that a form has no typeface for.
+    #[cfg(feature = "typefaces")]
+    pub(crate) typefaces: Option<Typefaces>,
+    /// It is made to be looked at here, not to be kept: buttons for the screen are there, and letters no typeface has are boxes.
+    pub(crate) for_screen: bool,
     pages: Vec<New<'a>>,
     marks: Vec<Mark>,
+}
+
+impl std::fmt::Debug for Builder<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Builder")
+            .field("files", &self.files.len())
+            .field("pages", &self.pages.len())
+            .finish_non_exhaustive()
+    }
 }
 
 /// Pages at most in a new file.
@@ -113,12 +131,40 @@ impl<'a> Builder<'a> {
         new
     }
 
-    fn put_pages(&mut self, pdf: &'a Pdf, which: Range<usize>) {
+    /// Gives it typefaces for letters that a form has none for: for the values of [`Builder::fill`], and for those that are in a form already and that nobody has drawn yet.
+    #[cfg(feature = "typefaces")]
+    pub fn typefaces(&mut self, typefaces: &Typefaces) -> &mut Self {
+        self.typefaces = Some(typefaces.clone());
+        self
+    }
+
+    /// Which of its files this one is.
+    fn file(&mut self, pdf: &'a Pdf) -> usize {
         let file = self.files.iter().position(|f| std::ptr::eq(*f, pdf));
-        let file = file.unwrap_or_else(|| {
+        file.unwrap_or_else(|| {
             self.files.push(pdf);
             self.files.len() - 1
+        })
+    }
+
+    /// The pages it has of a file.
+    pub(crate) fn pages_of(&self, file: usize) -> impl Iterator<Item = usize> {
+        let all = self.pages.iter().filter_map(|p| p.from);
+        all.filter(move |(f, _)| *f == file).map(|(_, page)| page)
+    }
+
+    /// Those, and the pages of it that are put on others.
+    fn seen_of(&self, file: usize) -> HashSet<usize> {
+        let puts = self.pages.iter().flat_map(|p| &p.puts);
+        let puts = puts.filter_map(|p| match p.stamp {
+            Stamp::Page(pdf, n) if std::ptr::eq(pdf, *self.files.get(file)?) => Some(n),
+            _ => None,
         });
+        self.pages_of(file).chain(puts).collect()
+    }
+
+    fn put_pages(&mut self, pdf: &'a Pdf, which: Range<usize>) {
+        let file = self.file(pdf);
         let shapes = pdf
             .shapes
             .iter()
@@ -206,9 +252,11 @@ impl<'a> Builder<'a> {
         {
             return Err(Error::NoPage(n));
         }
-        let to = self.page(page)?;
-        place.matrix((1.0, 1.0), to.shape.size())?;
-        to.puts.push(Put {
+        place.matrix((1.0, 1.0), self.page(page)?.shape.size())?;
+        if let Stamp::Page(pdf, _) = stamp {
+            self.file(pdf);
+        }
+        self.page(page)?.puts.push(Put {
             stamp,
             place: *place,
         });
@@ -247,17 +295,8 @@ impl<'a> Builder<'a> {
             None => (None, None),
         };
         let version: &[u8] = if lock.is_some() { b"2.0" } else { b"1.7" };
-        let mut files = self.files.clone();
-        for put in self.pages.iter().flat_map(|p| &p.puts) {
-            if let Stamp::Page(pdf, _) = put.stamp
-                && !files.iter().any(|f| std::ptr::eq(*f, pdf))
-            {
-                files.push(pdf);
-            }
-        }
         let mut copy = Copier {
             new: self,
-            files,
             writer: Writer::new(version, locker),
             known: HashMap::new(),
             alike: HashMap::new(),
@@ -271,21 +310,27 @@ impl<'a> Builder<'a> {
             dests: HashMap::new(),
             changes: HashMap::new(),
             stale: HashMap::new(),
+            screens: HashMap::new(),
+            faults: Vec::new(),
         };
         if self.goes_on
             && let Some(pdf) = self.files.first()
         {
-            let pages = self
-                .pages
-                .iter()
-                .filter_map(|p| p.from.filter(|(file, _)| *file == 0));
-            let pages = pages.map(|(_, page)| page).collect();
-            copy.changes.insert(0, changes(pdf, &self.fills, &pages)?);
+            let pages: HashSet<usize> = self.pages_of(0).collect();
+            let mut changed = changes(pdf, &self.fills, &pages)?;
+            // Pages that came back after the form was filled in.
+            if !self.fills.is_empty() && !pages.is_subset(&changed.pages) {
+                copy.faults = redraw(self, pdf, pages, true, &mut changed)?;
+            }
+            copy.changes.insert(0, changed);
         }
         copy.all()?;
+        if !copy.faults.is_empty() {
+            return Err(Error::BadFields(copy.faults));
+        }
         let (root, info) = copy.root(options);
         copy.rest();
-        for pdf in &copy.files {
+        for pdf in &self.files {
             pdf.file.budget.check()?;
         }
         Ok(copy.writer.finish(root, info, lock))
@@ -305,8 +350,6 @@ impl Mark {
 /// Carries objects over from one file to the other, each once.
 struct Copier<'b, 'a> {
     new: &'b Builder<'a>,
-    /// Those the pages are from, then those that are only put on others.
-    files: Vec<&'a Pdf>,
     writer: Writer,
     /// By file and number there: the number here.
     known: HashMap<(usize, u32), u32>,
@@ -329,11 +372,15 @@ struct Copier<'b, 'a> {
     changes: HashMap<usize, Changes<'a>>,
     /// Which files have a form, and whether it asks for its fields to be drawn anew.
     stale: HashMap<usize, Option<bool>>,
+    /// The buttons of each file that are only for the screen.
+    screens: HashMap<usize, HashSet<u32>>,
+    /// Values that are to be seen, and cannot be drawn.
+    faults: Vec<FieldFault>,
 }
 
 impl<'a> Copier<'_, 'a> {
     fn file(&self, file: usize) -> Option<&'a Pdf> {
-        self.files.get(file).copied()
+        self.new.files.get(file).copied()
     }
 
     /// An object of a file as it is now.
@@ -527,7 +574,7 @@ impl<'a> Copier<'_, 'a> {
                 }
                 let notes = pdf.file.find(&dict, "Annots");
                 dict.remove("Annots");
-                let kept = self.notes(file, pdf, &notes, true, &mut fields)?;
+                let kept = self.notes((file, at), page.shape.turn, &notes, true, &mut fields)?;
                 if !kept.is_empty() {
                     dict.set("Annots", Object::List(kept));
                 }
@@ -538,8 +585,8 @@ impl<'a> Copier<'_, 'a> {
                     notes.extract_if(.., |o| self.is_gone(file, o)).collect();
                 for number in flat.iter().filter_map(Object::reference) {
                     let note = dict_of(self.object(file, number));
-                    if is_seen(pdf, &note) {
-                        fields.extend(self.look(file, pdf, &note));
+                    if self.is_seen(file, pdf, Some(number), &note)? {
+                        fields.extend(self.look(file, pdf, &note, page.shape.turn));
                     }
                 }
                 dict.set("Annots", Object::List(notes));
@@ -599,12 +646,13 @@ impl<'a> Copier<'_, 'a> {
     /// What of the notes on a page comes along: links within the new file and to the web. Fields become what they look like.
     fn notes(
         &mut self,
-        file: usize,
-        pdf: &'a Pdf,
+        (file, page): (usize, usize),
+        turn: u8,
         notes: &Object<'a>,
         links: bool,
         fields: &mut Vec<(Matrix, u32)>,
     ) -> Result<Vec<Object<'a>>, Error> {
+        let pdf = self.file(file).ok_or(Error::NoPage(page))?;
         let mut kept = Vec::new();
         for object in notes.list().unwrap_or_default() {
             let now = |copy: &Self| match object.reference() {
@@ -622,22 +670,60 @@ impl<'a> Copier<'_, 'a> {
                 }
                 continue;
             }
-            if !is_seen(pdf, &note) {
+            if !self.is_seen(file, pdf, object.reference(), &note)? {
                 continue;
             }
             // Of a file that leaves drawing its fields to others there would be nothing to see.
-            let drawn = self.changes.get(&file).is_some_and(|c| c.drawn);
+            let drawn = self.changes.get(&file);
+            let drawn = drawn.is_some_and(|c| c.pages.contains(&page));
             let form = self.stale.entry(file);
             let form = *form.or_insert_with(|| has_stale_form(&pdf.file));
             if !drawn && form.is_some_and(|stale| needs_look(&pdf.file, stale, &note)) {
-                redraw(pdf, self.changes.entry(file).or_default())?;
+                let pages = self.new.seen_of(file);
+                let changes = self.changes.entry(file).or_default();
+                let faults = redraw(self.new, pdf, pages, false, changes)?;
+                let faults = faults.into_iter().map(|f| FieldFault { file, ..f });
+                self.faults.extend(faults);
                 note = now(self);
             }
-            if let Some(field) = self.look(file, pdf, &note) {
+            if let Some(field) = self.look(file, pdf, &note, turn) {
                 fields.push(field);
             }
         }
         Ok(kept)
+    }
+
+    /// Whether a note or a field is to be seen in the new file: not one that is hidden or on no screen, nor a window that pops up, nor a button that is only for the screen.
+    fn is_seen(
+        &mut self,
+        file: usize,
+        pdf: &'a Pdf,
+        number: Option<u32>,
+        note: &Dict<'a>,
+    ) -> Result<bool, Error> {
+        let flags = pdf.file.find(note, "F").int().unwrap_or(0);
+        if flags & HIDDEN != 0 || note.is("Subtype", "Popup") {
+            return Ok(false);
+        }
+        let Some(number) = number.filter(|_| flags & 0b100 == 0 && !self.new.for_screen) else {
+            return Ok(true);
+        };
+        if !note.is("Subtype", "Widget") {
+            return Ok(true);
+        }
+        let screens = match self.screens.entry(file) {
+            Entry::Occupied(known) => known.into_mut(),
+            Entry::Vacant(new) => {
+                let form = Form::read(pdf)?;
+                let all = form.fields.iter().flat_map(|f| {
+                    let all = f.widgets.iter();
+                    all.filter(|w| w.is_for_screen(f.field.kind))
+                        .map(|w| w.number)
+                });
+                new.insert(all.collect())
+            }
+        };
+        Ok(!screens.contains(&number))
     }
 
     /// Whether a link still leads somewhere; where it leads is then said without names.
@@ -705,8 +791,14 @@ impl<'a> Copier<'_, 'a> {
         Some((page, list))
     }
 
-    /// What a note or a field looks like, ready to be drawn.
-    fn look(&mut self, file: usize, pdf: &'a Pdf, note: &Dict<'a>) -> Option<(Matrix, u32)> {
+    /// What a note or a field looks like, ready to be drawn on a page that is turned so.
+    fn look(
+        &mut self,
+        file: usize,
+        pdf: &'a Pdf,
+        note: &Dict<'a>,
+        turn: u8,
+    ) -> Option<(Matrix, u32)> {
         let looks = dict_of(pdf.file.find(note, "AP"));
         let normal = looks.get("N")?.clone();
         let mut object = normal;
@@ -726,20 +818,10 @@ impl<'a> Copier<'_, 'a> {
         };
         let own = <[f64; 4]>::try_from(numbers(&pdf.file, &form, "BBox")?).ok()?;
         let turned = numbers(&pdf.file, &form, "Matrix").and_then(|m| <[f64; 6]>::try_from(m).ok());
-        let [a, b, c, d] = around(turned.map_or(Matrix::moved(0.0, 0.0), Matrix), own);
         let to = <[f64; 4]>::try_from(numbers(&pdf.file, note, "Rect")?).ok()?;
-        let [e, f, g, h] = [
-            to[0].min(to[2]),
-            to[1].min(to[3]),
-            to[0].max(to[2]),
-            to[1].max(to[3]),
-        ];
-        if c <= a || d <= b || g <= e || h <= f {
-            return None;
-        }
-        let matrix = Matrix::moved(-a, -b)
-            .then(Matrix::stretched((g - e) / (c - a), (h - f) / (d - b)))
-            .then(Matrix::moved(e, f));
+        let to = ordered(to);
+        let flags = pdf.file.find(note, "F").int().unwrap_or(0);
+        let matrix = fitted(turned.map(Matrix), own, to)?.then(upright(flags, turn, to));
         let new = self.refer(file, number)?;
         Some((matrix, new))
     }
@@ -876,8 +958,8 @@ impl<'a> Copier<'_, 'a> {
 
     /// A page as something that can be put on others.
     fn form(&mut self, pdf: &'a Pdf, n: usize) -> Result<u32, Error> {
-        let file = self
-            .files
+        let files = &self.new.files;
+        let file = files
             .iter()
             .position(|f| std::ptr::eq(*f, pdf))
             .ok_or(Error::NoPage(n))?;
@@ -892,7 +974,7 @@ impl<'a> Copier<'_, 'a> {
         // What is written into its fields is seen on it, too.
         let mut fields = Vec::new();
         let notes = pdf.file.find(&page, "Annots");
-        self.notes(file, pdf, &notes, false, &mut fields)?;
+        self.notes((file, n), shape.turn, &notes, false, &mut fields)?;
         let one = if content.len() == 1 && fields.is_empty() {
             content.pop()
         } else {
@@ -969,6 +1051,9 @@ impl<'a> Copier<'_, 'a> {
             }
         }
         let marks = self.marks(base.is_some(), options.only_bookmarks);
+        if let Some(pdf) = base.filter(|_| marks.is_empty() && !options.only_bookmarks) {
+            self.prune(pdf, &mut root);
+        }
         if !marks.is_empty() || options.only_bookmarks {
             root.remove("Outlines");
         }
@@ -1029,13 +1114,7 @@ impl<'a> Copier<'_, 'a> {
             let line = dict_of(pdf.file.get(number));
             next = line.get("Next").and_then(Object::reference);
             let kids = self.lines(file, pdf, &line, seen, deep + 1);
-            let action = dict_of(pdf.file.find(&line, "A"));
-            let dest = if action.is("S", "GoTo") {
-                pdf.file.find(&action, "D")
-            } else {
-                pdf.file.find(&line, "Dest")
-            };
-            match self.dest(file, pdf, dest) {
+            match self.dest(file, pdf, leads_to(pdf, &line)) {
                 Some((page, _)) => {
                     let title = pdf.file.find(&line, "Title");
                     all.push(Mark {
@@ -1048,6 +1127,89 @@ impl<'a> Copier<'_, 'a> {
             }
         }
         all
+    }
+
+    /// Takes the lines out of the table of contents whose pages are not there any more. All others stay as they are.
+    fn prune(&mut self, pdf: &'a Pdf, root: &mut Dict<'a>) {
+        let pages: HashSet<usize> = self.new.pages_of(0).collect();
+        let whole = pages.len() == pdf.shapes.len();
+        let Some(top) = root.get("Outlines").and_then(Object::reference) else {
+            return;
+        };
+        if whole {
+            return;
+        }
+        let first = dict_of(pdf.file.get(top));
+        let lines = self.living(pdf, &first, &mut HashSet::new(), 0);
+        if lines.is_empty() {
+            root.remove("Outlines");
+        } else {
+            self.bind(top, first, lines);
+        }
+    }
+
+    /// The lines under one that still lead somewhere, or never did; of one whose page is gone, those under it.
+    fn living(
+        &mut self,
+        pdf: &'a Pdf,
+        above: &Dict<'a>,
+        seen: &mut HashSet<u32>,
+        deep: usize,
+    ) -> Vec<Line<'a>> {
+        let mut all = Vec::new();
+        let mut next = above.get("First").and_then(Object::reference);
+        while let Some(number) = next.filter(|n| deep < 32 && seen.insert(*n)) {
+            let dict = dict_of(pdf.file.get(number));
+            next = dict.get("Next").and_then(Object::reference);
+            let under = self.living(pdf, &dict, seen, deep + 1);
+            let dest = leads_to(pdf, &dict);
+            if dest == Object::Null || self.dest(0, pdf, dest).is_some() {
+                all.push(Line {
+                    number,
+                    dict,
+                    under,
+                });
+            } else {
+                all.extend(under);
+            }
+        }
+        all
+    }
+
+    /// Hangs lines under one: gives how many are seen when it is open.
+    fn bind(&mut self, above: u32, dict: Dict<'a>, lines: Vec<Line<'a>>) -> i64 {
+        let mut dict = dict;
+        let numbers: Vec<u32> = lines.iter().map(|l| l.number).collect();
+        let mut count = lines.len() as i64;
+        for (n, line) in lines.into_iter().enumerate() {
+            let mut own = line.dict;
+            own.set("Parent", Object::Ref(above));
+            let beside = |n: Option<usize>| n.and_then(|n| numbers.get(n)).copied();
+            for (name, to) in [
+                ("Prev", beside(n.checked_sub(1))),
+                ("Next", beside(Some(n + 1))),
+            ] {
+                own.remove(name);
+                if let Some(to) = to {
+                    own.set(name, Object::Ref(to));
+                }
+            }
+            let is_open = own.get("Count").and_then(Object::int).unwrap_or(0) > 0;
+            let under = self.bind(line.number, own, line.under);
+            count += if is_open { under } else { 0 };
+        }
+        for name in ["First", "Last"] {
+            dict.remove(name);
+        }
+        let is_closed = dict.remove("Count").and_then(|o| o.int()).unwrap_or(0) < 0;
+        if let (Some(first), Some(last)) = (numbers.first(), numbers.last()) {
+            dict.set("First", Object::Ref(*first));
+            dict.set("Last", Object::Ref(*last));
+            dict.set("Count", Object::Int(if is_closed { -count } else { count }));
+        }
+        let changes = self.changes.entry(0).or_default();
+        changes.objects.insert(above, Object::Dict(dict));
+        count
     }
 
     /// Writes lines under one another: gives the number of what holds them.
@@ -1097,10 +1259,21 @@ fn within(state: (usize, usize), content: &[u8], after: &[u8]) -> Vec<u8> {
     [open.as_bytes(), content, close.as_bytes(), after].concat()
 }
 
-/// Whether a note or a field is seen: not one that is hidden or on no screen, nor a window that pops up.
-fn is_seen(pdf: &Pdf, note: &Dict<'_>) -> bool {
-    let flags = pdf.file.find(note, "F").int().unwrap_or(0);
-    flags & 0b10_0010 == 0 && !note.is("Subtype", "Popup")
+/// A line of a table of contents as its file has it.
+struct Line<'a> {
+    number: u32,
+    dict: Dict<'a>,
+    under: Vec<Line<'a>>,
+}
+
+/// Where a line of a table of contents leads to in its file; nothing if it is only a heading, or does something else.
+fn leads_to<'a>(pdf: &'a Pdf, line: &Dict<'a>) -> Object<'a> {
+    let action = dict_of(pdf.file.find(line, "A"));
+    if action.is("S", "GoTo") {
+        pdf.file.find(&action, "D")
+    } else {
+        pdf.file.find(line, "Dest")
+    }
 }
 
 /// The streams of what is on a page.

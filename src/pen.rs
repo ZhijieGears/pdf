@@ -1,7 +1,13 @@
 //! Writes text into a box: finds the typefaces for its letters, breaks its lines, makes it as large as fits.
 
+use std::borrow::Cow;
+use std::collections::{HashMap, HashSet};
+
+use unicode_normalization::char::canonical_combining_class;
+use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfc_quick};
+
 use crate::error::{Error, Limit};
-use crate::font::Font;
+use crate::font::{Code, Font};
 use crate::page::number;
 #[cfg(feature = "typefaces")]
 use crate::typeface::Sort;
@@ -57,14 +63,16 @@ pub(crate) struct Case<'t> {
     pub given: Vec<Sort<'t>>,
     /// Letters that may still be written.
     letters: usize,
-    /// Letters none has are drawn as boxes. Without it they are an error.
+    /// Letters none has are drawn as boxes, and written there for those who read the page. Without it they are an error.
     pub boxes: bool,
+    /// Those that were drawn so, by their codes: the first is none.
+    pub lost: Vec<char>,
     /// Without typefaces of the caller there is nothing it refers to.
     _lives: std::marker::PhantomData<&'t ()>,
 }
 
 /// Letters that are not seen, and need no typeface.
-fn is_silent(letter: char) -> bool {
+pub(crate) fn is_silent(letter: char) -> bool {
     matches!(letter, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FE00}'..='\u{FE0F}' | '\u{FEFF}' | '\u{AD}')
 }
 
@@ -76,6 +84,7 @@ impl<'t> Case<'t> {
             given: Vec::new(),
             letters,
             boxes: false,
+            lost: vec!['\u{FFFD}'],
             _lives: std::marker::PhantomData,
         }
     }
@@ -104,27 +113,27 @@ impl<'t> Case<'t> {
     /// Finds what to write a line with: one typeface for all of it if there is one that has all its letters, the field's own first; else one for each letter.
     fn choose(&self, own: Option<&Font>, letters: &[(usize, char)]) -> Result<Vec<With>, String> {
         let all = self.all(own);
-        let mut needed: Vec<char> = letters
+        // Each once, in the order they are written.
+        let mut met = HashSet::new();
+        let needed: Vec<char> = letters
             .iter()
             .map(|(_, c)| *c)
-            .filter(|c| !is_silent(*c))
+            .filter(|c| !is_silent(*c) && met.insert(*c))
             .collect();
-        needed.sort_unstable();
-        needed.dedup();
         if let Some(with) = all
             .iter()
             .find(|w| needed.iter().all(|c| self.has(**w, own, *c)))
         {
             return Ok(vec![*with; letters.len()]);
         }
-        let mut found = Vec::new();
+        let mut found = HashMap::new();
         let mut lacking = String::new();
         for letter in needed {
             let with = all.iter().copied().find(|w| self.has(*w, own, letter));
             if with.is_none() {
                 lacking.push(letter);
             }
-            found.push((letter, with.unwrap_or(With::Nothing)));
+            found.insert(letter, with.unwrap_or(With::Nothing));
         }
         if !lacking.is_empty() && !self.boxes {
             return Err(lacking);
@@ -135,11 +144,8 @@ impl<'t> Case<'t> {
             // A space goes with the letter before it.
             let with = last
                 .filter(|_| letter.is_whitespace() || is_silent(*letter))
-                .unwrap_or_else(|| {
-                    let at = found.binary_search_by_key(letter, |(c, _)| *c).ok();
-                    at.and_then(|n| found.get(n))
-                        .map_or(With::Helvetica, |(_, w)| *w)
-                });
+                .or_else(|| found.get(letter).copied())
+                .unwrap_or(With::Helvetica);
             last = Some(with).filter(|w| *w != With::Nothing);
             out.push(with);
         }
@@ -215,8 +221,18 @@ impl<'t> Case<'t> {
                 }
                 With::Nothing => None,
             };
-            let code = simple.and_then(|f| f.get(*first));
-            let (code, width) = code.map_or((0, 600.0), |c| (c.code, c.width));
+            let mut code = simple.and_then(|f| f.get(*first));
+            if *with == With::Nothing {
+                let known = self.lost.iter().position(|c| c == first);
+                let at = known.unwrap_or_else(|| {
+                    self.lost.push(*first);
+                    self.lost.len() - 1
+                });
+                code = u16::try_from(at)
+                    .ok()
+                    .map(|code| Code { code, width: LOST });
+            }
+            let (code, width) = code.map_or((0, LOST), |c| (c.code, c.width));
             if !is_silent(*first) {
                 let glyph = Glyph {
                     code,
@@ -238,6 +254,33 @@ impl<'t> Case<'t> {
         }
         line
     }
+}
+
+/// How wide a letter is that none has.
+pub(crate) const LOST: f64 = 600.0;
+
+/// Puts letters together that are written as two, a `u` and the dots over it: most typefaces have only the whole. Letters that are one stay what they are, those of Japanese names above all, that normal forms take others for.
+pub(crate) fn composed(text: &str) -> Cow<'_, str> {
+    let joins = |c: char| {
+        canonical_combining_class(c) != 0 || is_nfc_quick(std::iter::once(c)) == IsNormalized::Maybe
+    };
+    if text.is_ascii() || !text.contains(joins) {
+        return Cow::Borrowed(text);
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(first) = rest.chars().next() {
+        let after = rest.get(first.len_utf8()..).unwrap_or_default();
+        let end = after.find(|c| !joins(c)).unwrap_or(after.len());
+        let (own, next) = rest.split_at(first.len_utf8() + end);
+        if end == 0 {
+            out.push(first);
+        } else {
+            out.extend(own.nfc());
+        }
+        rest = next;
+    }
+    Cow::Owned(out)
 }
 
 /// Whether a line may end between two letters.
@@ -288,6 +331,21 @@ impl Line {
             .iter()
             .map(|p| p.width)
             .sum()
+    }
+
+    /// How far its letters go above the line they stand on and below it, for letters a point high.
+    fn reach(&self, range: std::ops::Range<usize>) -> (f64, f64) {
+        let pieces = self.pieces.get(range).unwrap_or_default().iter();
+        let mut reach = (CAPITAL, 0.0);
+        for letter in pieces.map(|p| p.letter) {
+            if !letter.is_ascii() {
+                reach.0 = MARKED;
+            }
+            if !letter.is_ascii() || "gjpqyQ,;()[]{}|/\\@$_".contains(letter) {
+                reach.1 = BELOW;
+            }
+        }
+        reach
     }
 
     /// How wide it is in one, for letters a point high.
@@ -351,7 +409,7 @@ impl Ink<'_> {
             #[cfg(feature = "typefaces")]
             With::Given(n) => format!("Given{n}"),
             With::Helvetica => "Every".to_owned(),
-            With::Nothing => String::new(),
+            With::Nothing => "Lost".to_owned(),
         }
     }
 }
@@ -399,29 +457,31 @@ impl Written {
                 continue;
             };
             if with == With::Nothing {
-                for piece in run {
-                    let size = at.size / 1000.0;
-                    let own = [x + 60.0 * size, at.y, 480.0 * size, 700.0 * size].map(number);
+                let size = at.size / 1000.0;
+                for n in 0..run.len() {
+                    let left = x + LOST * size * n as f64;
+                    let own = [left + 60.0 * size, at.y, 480.0 * size, 700.0 * size];
                     self.out.push_str(&format!(
                         "{} w {} re S\n",
                         number(40.0 * size),
-                        own.join(" ")
+                        own.map(number).join(" ")
                     ));
-                    x += piece.width * size;
                 }
-                continue;
             }
             if !self.with.contains(&with) {
                 self.with.push(with);
             }
             let two = match with {
                 With::Own => wide_own,
-                With::Helvetica | With::Nothing => false,
+                With::Helvetica => false,
+                With::Nothing => true,
                 #[cfg(feature = "typefaces")]
                 With::Given(_) => true,
             };
             self.out.push_str(&format!(
-                "BT {} /{} {} Tf {} {} Td [<",
+                "BT {}{} /{} {} Tf {} {} Td [<",
+                // What stands for a box is there to be read, not to be seen.
+                if with == With::Nothing { "3 Tr " } else { "" },
                 ink.color,
                 ink.name(with),
                 number(at.size),
@@ -498,65 +558,92 @@ pub(crate) struct Room {
     pub size: f64,
     /// How small they may become so that all of them fit.
     pub smallest: f64,
+    /// Left, bottom, right, top of what may be drawn on, a little more than the box.
+    pub clip: [f64; 4],
+    /// And of what is seen of it: a page may end in the middle of a field.
+    pub view: [f64; 4],
 }
 
 /// How far lines are from each other, how far letters go below the line, and how high capitals are: for letters a point high.
 pub(crate) const LEADING: f64 = 1.156;
 const BELOW: f64 = 0.212;
 const CAPITAL: f64 = 0.718;
+/// How high letters are that have something above them, and those of Chinese.
+const MARKED: f64 = 0.9;
 /// How large letters are at most where it is left to us and there may be several lines.
 const USUAL: f64 = 12.0;
 
 impl Room {
     fn from(&self, wide: f64) -> f64 {
         let free = self.width - wide;
-        self.left
+        let from = self.left
             + match self.side {
                 1 => free / 2.0,
                 2 => free,
                 _ => 0.0,
-            }
+            };
+        let [left, _, right, _] = self.clip;
+        if free >= 0.0 {
+            from
+        } else if wide <= right - left {
+            // It takes some of the space beside it, so that all of it is seen.
+            from.min(right - wide).max(left)
+        } else {
+            // A text that is too long is seen from its beginning.
+            self.left
+        }
     }
 
-    /// The line letters stand on for them to be in the middle.
-    fn middle(&self, size: f64) -> f64 {
+    /// The line letters stand on for them to be in the middle, if they go so far above it.
+    fn middle(&self, size: f64, above: f64) -> f64 {
         let y = (self.height - CAPITAL * size) / 2.0;
         // Nothing is cut off below as long as there is room above.
-        let least = (BELOW * size).min(self.height - CAPITAL * size);
-        self.low + y.max(least)
+        self.low + y.max(BELOW * size).min(self.height - above * size)
     }
 
-    /// Writes one line. False if not all of it is seen.
-    pub fn one(&self, line: &Line, ink: &Ink<'_>, wide_own: bool, out: &mut Written) -> bool {
-        let wide = line.width();
-        let fits = if wide > 0.0 {
-            self.width / wide
-        } else {
-            f64::MAX
-        };
+    /// The size of letters that stand in one line, so wide for letters a point high.
+    fn size(&self, wide: f64, above: f64) -> f64 {
         let asked = if self.size > 0.0 {
             self.size
         } else {
             self.height / LEADING
         };
-        let size = asked
-            .min(fits)
-            .min(self.height / (CAPITAL + BELOW))
-            .max(self.smallest.min(asked))
-            .min(1000.0);
-        // A text that is too long is seen from its beginning.
-        let from = if wide * size > self.width {
-            self.left
+        let fits = if wide > 0.0 {
+            self.width / wide
         } else {
-            self.from(wide * size)
+            f64::MAX
         };
+        asked
+            .min(fits)
+            .min(self.height / (above + BELOW))
+            .max(self.smallest.min(asked))
+            .min(1000.0)
+    }
+
+    /// Whether letters are seen whole that take so much of a line.
+    fn shows(&self, at: At, wide: f64, (above, below): (f64, f64)) -> bool {
+        let [left, low, right, top] = self.view;
+        let near = 0.01;
+        wide <= 0.0
+            || at.x >= left - near
+                && at.x + wide <= right + near
+                && at.y - below * at.size >= low - near
+                && at.y + above * at.size <= top + near
+    }
+
+    /// Writes one line. False if not all of it is seen.
+    pub fn one(&self, line: &Line, ink: &Ink<'_>, wide_own: bool, out: &mut Written) -> bool {
+        let all = 0..line.pieces.len();
+        let reach = line.reach(all.clone());
+        let size = self.size(line.width(), reach.0);
+        let wide = line.width() * size;
         let at = At {
-            x: from,
-            y: self.middle(size),
+            x: self.from(wide),
+            y: self.middle(size, reach.0),
             size,
         };
-        out.draw(line, 0..line.pieces.len(), at, ink, wide_own);
-        wide * size <= self.width + 0.01 && size * CAPITAL <= self.height
+        out.draw(line, all, at, ink, wide_own);
+        self.shows(at, wide, reach)
     }
 
     /// Writes several lines, broken where they have to be. False if not all of them are seen.
@@ -573,8 +660,7 @@ impl Room {
         let asked = if self.size > 0.0 { self.size } else { USUAL }.min(1000.0);
         let smallest = self.smallest.min(asked);
         let mut size = asked;
-        let mut seen = fits(asked);
-        if !seen {
+        if !fits(asked) {
             // The largest that fits, to an eighth of a point.
             let (mut low, mut high) = (0, ((asked - smallest) * 8.0).ceil() as u32);
             while low < high {
@@ -586,33 +672,32 @@ impl Room {
                 }
             }
             size = (smallest + f64::from(low) / 8.0).min(asked);
-            seen = fits(size);
         }
+        let mut seen = true;
         let mut y = self.low + self.height - (CAPITAL + BELOW) * size;
         for (line, parts) in lines.iter().zip(broken(size)) {
             for part in parts {
-                if y + size < self.low {
-                    return seen;
-                }
                 let wide = line.wide(part.clone()) * size / 1000.0;
-                out.draw(
-                    line,
-                    part,
-                    At {
-                        x: self.from(wide),
-                        y,
-                        size,
-                    },
-                    ink,
-                    wide_own,
-                );
+                let at = At {
+                    x: self.from(wide),
+                    y,
+                    size,
+                };
+                seen &= self.shows(at, wide, line.reach(part.clone()));
+                if y + size < self.low {
+                    if !seen {
+                        return false;
+                    }
+                } else {
+                    out.draw(line, part, at, ink, wide_own);
+                }
                 y -= LEADING * size;
             }
         }
         seen
     }
 
-    /// Writes each letter into a box of its own, of so many.
+    /// Writes each letter into a box of its own, of so many. False if not all of them are seen.
     pub fn boxes(
         &self,
         line: &Line,
@@ -620,7 +705,7 @@ impl Room {
         ink: &Ink<'_>,
         wide_own: bool,
         out: &mut Written,
-    ) {
+    ) -> bool {
         let wide = self.width / count.max(1) as f64;
         let empty = count.saturating_sub(line.pieces.len());
         let first = match self.side {
@@ -629,35 +714,47 @@ impl Room {
             _ => 0,
         };
         let widest = line.pieces.iter().map(|p| p.width).fold(0.0, f64::max) / 1000.0;
-        let fits = if widest > 0.0 {
-            wide / widest
-        } else {
-            f64::MAX
+        let above = line.reach(0..line.pieces.len()).0;
+        let one = Self {
+            width: wide,
+            ..*self
         };
-        let asked = if self.size > 0.0 {
-            self.size
-        } else {
-            self.height / LEADING
-        };
-        let size = asked
-            .min(fits)
-            .min(self.height / (CAPITAL + BELOW))
-            .max(self.smallest.min(asked))
-            .min(1000.0);
+        let size = one.size(widest, above);
+        let mut seen = true;
         for (n, piece) in line.pieces.iter().enumerate() {
-            let own = (wide - piece.width * size / 1000.0) / 2.0;
-            let x = self.left + (first + n) as f64 * wide + own;
-            out.draw(
-                line,
-                n..n + 1,
-                At {
-                    x,
-                    y: self.middle(size),
-                    size,
-                },
-                ink,
-                wide_own,
-            );
+            let own = piece.width * size / 1000.0;
+            let at = At {
+                x: self.left + (first + n) as f64 * wide + (wide - own) / 2.0,
+                y: self.middle(size, above),
+                size,
+            };
+            seen &= self.shows(at, own, line.reach(n..n + 1));
+            out.draw(line, n..n + 1, at, ink, wide_own);
+        }
+        seen
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::composed;
+
+    #[test]
+    fn letters_written_as_two_become_one() {
+        for (text, is) in [
+            ("u\u{308}ber", "über"),
+            // Marks in another order, and one that is there already.
+            ("e\u{302}\u{323}", "ệ"),
+            ("ê\u{323}x", "ệx"),
+            ("\u{1112}\u{1161}\u{11AB}", "한"),
+            ("か\u{3099}", "が"),
+            // Nothing is made of these, and nothing is made of them.
+            ("x\u{302}", "x\u{302}"),
+            ("\u{FA10}\u{2126}", "\u{FA10}\u{2126}"),
+            ("\u{FA10}u\u{308}", "\u{FA10}ü"),
+            ("\u{308}", "\u{308}"),
+        ] {
+            assert_eq!(composed(text), is);
         }
     }
 }

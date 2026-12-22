@@ -1498,6 +1498,7 @@ dependencies = [
  "typst-layout",
  "typst-pdf",
  "unicode-bidi",
+ "unicode-normalization",
  "unicode-script",
 ]
 

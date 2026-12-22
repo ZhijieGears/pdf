@@ -9,6 +9,7 @@ mod build;
 mod check;
 mod content;
 mod crypt;
+mod drawn;
 mod error;
 mod fill;
 mod filter;
@@ -35,6 +36,7 @@ mod typeface;
 mod write;
 
 pub use build::{Builder, Password, SaveOptions, Stamp};
+pub use drawn::Differing;
 pub use error::{Error, Fault, FieldFault, Limit, Why};
 pub use fill::{FillOptions, Filled, Flatten};
 pub use form::{Choice, Field, FieldKind, FieldPlace, Value};

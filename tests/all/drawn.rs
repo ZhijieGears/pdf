@@ -144,9 +144,18 @@ fn the_typeface_of_the_form_is_used_for_what_it_has() {
     assert!(crate::inside(&crate::save(&builder)).contains("<2121>"));
 }
 
+#[test]
+fn a_value_nobody_can_draw_is_still_read() {
+    // There is no typeface for it here, and what cannot be drawn must not go unsaid.
+    let file = fields(&["/FT/Tx/T(a)/V<FEFF5F204E09>"]);
+    let words = file.words(0, &TextOptions::default()).unwrap();
+    let said: Vec<_> = words.iter().map(|w| (w.text.as_str(), w.hidden)).collect();
+    assert_eq!(said, [("张三", true)]);
+}
+
 #[cfg(feature = "typefaces")]
 mod typefaces {
-    use pdf::{Error, SaveOptions, Typefaces};
+    use pdf::{Error, Place, SaveOptions, Stamp, Typefaces};
 
     use super::*;
     use crate::{bytes, inside, open};
@@ -156,12 +165,19 @@ mod typefaces {
         Typefaces::new([bytes("boxes.ttf"), bytes("boxes.otf")]).unwrap()
     }
 
-    fn with_boxes(families: &[&str]) -> FillOptions {
-        FillOptions {
-            typefaces: Some(boxes()),
-            families: families.iter().map(|f| (*f).to_owned()).collect(),
+    fn with_boxes<'a>(pdf: &'a Pdf, families: &[&str]) -> Builder<'a> {
+        let mut builder = Builder::edit(pdf);
+        builder.typefaces(&boxes().starting_with(families).unwrap());
+        builder
+    }
+
+    fn seen(mut builder: Builder<'_>, values: &[(&str, Value)]) -> Vec<Word> {
+        let options = FillOptions {
+            flatten: Flatten::All,
             ..FillOptions::default()
-        }
+        };
+        builder.fill(values, &options).unwrap();
+        again(&builder).words(0, &TextOptions::default()).unwrap()
     }
 
     #[test]
@@ -170,8 +186,8 @@ mod typefaces {
         assert_eq!(boxes().families(), ["Boxes", "Fine Boxes"]);
         let values = [("a", "张三公司。".into()), ("b", "Zoë".into())];
         for (families, kind) in [(&[][..], "/FontFile2"), (&["Fine Boxes"], "/FontFile3")] {
-            let mut builder = Builder::edit(&file);
-            builder.fill(&values, &with_boxes(families)).unwrap();
+            let mut builder = with_boxes(&file, families);
+            builder.fill(&values, &FillOptions::default()).unwrap();
             let made = save(&builder);
             let all = inside(&made);
             assert_eq!(all.matches("/FontFile").count(), 1);
@@ -180,7 +196,7 @@ mod typefaces {
             let own = form.fields().unwrap();
             assert_eq!(own[0].value, "张三公司。".into());
             assert_eq!(own[1].value, "Zoë".into());
-            let seen = words(&file, &values, with_boxes(families));
+            let seen = seen(with_boxes(&file, families), &values);
             assert_eq!(seen[0].text, "张三公司。");
             assert_eq!(seen[1].text, "Zoë");
         }
@@ -194,9 +210,9 @@ mod typefaces {
     fn only_the_letters_used_go_into_the_file() {
         let file = fields(&["/FT/Tx/T(a)"]);
         let widths = |value: &str| {
-            let mut builder = Builder::edit(&file);
+            let mut builder = with_boxes(&file, &[]);
             let values = [("a", value.into())];
-            builder.fill(&values, &with_boxes(&[])).unwrap();
+            builder.fill(&values, &FillOptions::default()).unwrap();
             let all = inside(&save(&builder));
             let from = all.find("/W[0 [").unwrap() + 6;
             all[from..].split(']').next().unwrap().to_owned()
@@ -209,9 +225,9 @@ mod typefaces {
     #[test]
     fn letters_that_join_are_joined() {
         let file = fields(&["/FT/Tx/T(a)/DA(/Helv 10 Tf 0 g)"]);
-        let mut builder = Builder::edit(&file);
+        let mut builder = with_boxes(&file, &[]);
         let values = [("a", "ببب با".into())];
-        builder.fill(&values, &with_boxes(&[])).unwrap();
+        builder.fill(&values, &FillOptions::default()).unwrap();
         let all = inside(&save(&builder));
         // Drawn from the right: the last letter first. Each shape differs by where in its word it stands.
         eprintln!(
@@ -245,9 +261,10 @@ mod typefaces {
         let error = Typefaces::new([bytes("boxes.ttf"), bytes("plain.pdf")]).unwrap_err();
         assert_eq!(error, Error::BadFont(1));
         let file = fields(&["/FT/Tx/T(a)"]);
-        let error = Builder::edit(&file).fill(&[], &with_boxes(&["Boxes", "Songs"]));
-        assert_eq!(error, Err(Error::BadFont(1)));
-        let error = Builder::edit(&file).fill(&[("a", "字".into())], &with_boxes(&[]));
+        let error = boxes().starting_with(&["Boxes", "Songs"]).unwrap_err();
+        assert_eq!(error, Error::BadFont(1));
+        let values = [("a", "字".into())];
+        let error = with_boxes(&file, &[]).fill(&values, &FillOptions::default());
         assert_eq!(
             error.unwrap_err().to_string(),
             "bad_fields\na: no_letters: 字"
@@ -257,8 +274,35 @@ mod typefaces {
     #[test]
     fn a_form_made_elsewhere_takes_any_letters() {
         let form = open("form.pdf");
-        let seen = words(&form, &[("f0", "张三".into())], with_boxes(&[]));
+        let seen = seen(with_boxes(&form, &[]), &[("f0", "张三".into())]);
         assert!(seen.iter().any(|w| w.text == "张三"));
+    }
+
+    #[test]
+    fn values_nobody_has_drawn_are_drawn_with_them_wherever_a_form_goes() {
+        // The fault of 0.2: empty boxes on the page, and nothing said so.
+        let file = fields(&["/FT/Tx/T(a)/V<FEFF5F204E09>"]);
+        let blank = open("plain.pdf");
+        let mut joined = Builder::new();
+        joined.typefaces(&boxes()).add(&file);
+        let mut put = Builder::edit(&blank);
+        put.typefaces(&boxes())
+            .stamp(0, Stamp::Page(&file, 0), &Place::default())
+            .unwrap();
+        for builder in [joined, put] {
+            let words = again(&builder).words(0, &TextOptions::default()).unwrap();
+            assert!(words.iter().any(|w| w.text == "张三" && !w.hidden));
+        }
+    }
+
+    #[test]
+    fn letters_right_to_left_are_not_said_to_differ() {
+        let file = fields(&["/FT/Tx/T(a)", "/FT/Tx/T(b)"]);
+        let mut builder = with_boxes(&file, &[]);
+        let values = [("a", "张三 abc".into()), ("b", "ببب".into())];
+        builder.fill(&values, &FillOptions::default()).unwrap();
+        let told = again(&builder).differing().unwrap();
+        assert!(told.iter().all(|d| d.field == "b" && d.shown.is_none()));
     }
 
     #[test]
@@ -272,13 +316,10 @@ mod typefaces {
                 let Ok(typefaces) = Typefaces::new([spoilt]) else {
                     continue;
                 };
-                let options = FillOptions {
-                    typefaces: Some(typefaces),
-                    ..FillOptions::default()
-                };
                 let mut builder = Builder::edit(&form);
+                builder.typefaces(&typefaces);
                 let values = [("notes", "张三 A ببا".into())];
-                if builder.fill(&values, &options).is_ok() {
+                if builder.fill(&values, &FillOptions::default()).is_ok() {
                     save(&builder);
                     used += 1;
                 }

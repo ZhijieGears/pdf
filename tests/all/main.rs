@@ -16,6 +16,7 @@ mod layout;
 mod open;
 #[cfg(feature = "preview")]
 mod preview;
+mod seen;
 #[cfg(feature = "text")]
 mod text;
 

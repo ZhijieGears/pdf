@@ -1,20 +1,21 @@
 //! Fills in the fields of a form, or makes them part of the page.
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::cell::OnceCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use crate::build::Builder;
 use crate::error::{Error, FieldFault, Why};
 use crate::font::Font;
-use crate::form::{FieldKind, Form, Found, Value};
+use crate::form::{FieldKind, Form, Found, Value, Widget};
 use crate::look::{Bad, Look, Painter, Seen};
 use crate::object::{Dict, Object};
 use crate::page::{numbers, rect};
 use crate::pdf::{Pdf, dict_of, said};
-use crate::pen::{Case, With};
+use crate::pen::{Case, LOST, With, composed};
 use crate::read::File;
 #[cfg(feature = "typefaces")]
-use crate::typeface::{Embedded, Typefaces};
+use crate::typeface::Embedded;
 
 /// Which fields become part of the page: what is in them is still seen, and nobody changes it in a field any more.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -31,12 +32,6 @@ pub enum Flatten {
 /// How to fill in a form.
 #[derive(Clone, Debug)]
 pub struct FillOptions {
-    /// For letters the form has no typeface for. Without them such letters are an error.
-    #[cfg(feature = "typefaces")]
-    pub typefaces: Option<Typefaces>,
-    /// The families to take letters from first; the others follow in the order they were given.
-    #[cfg(feature = "typefaces")]
-    pub families: Vec<String>,
     /// Which fields become part of the page.
     pub flatten: Flatten,
     /// Text that does not fit into its field is made smaller, but not smaller than this, in points.
@@ -50,10 +45,6 @@ pub struct FillOptions {
 impl Default for FillOptions {
     fn default() -> Self {
         Self {
-            #[cfg(feature = "typefaces")]
-            typefaces: None,
-            #[cfg(feature = "typefaces")]
-            families: Vec::new(),
             flatten: Flatten::No,
             smallest: 4.0,
             signed: false,
@@ -67,6 +58,9 @@ impl Default for FillOptions {
 pub struct Filled {
     /// The fields whose text does not fit, however small: not all of it is seen.
     pub cut: Vec<String>,
+    /// The fields that were given a value, now or before, that is seen on no page: they are hidden, of no size, beside the page or nowhere at all, or their page was taken out.
+    /// Where such a field becomes part of the page, or its page is out, the value is in the new file nowhere.
+    pub unseen: Vec<String>,
 }
 
 /// What is shown in a place of a field.
@@ -81,27 +75,60 @@ pub(crate) enum Shown<'a> {
 /// What is to be changed in a form, ready to be written.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Fill<'a> {
+    /// What each field was given, by its place in the form.
+    pub asked: HashMap<usize, Value>,
+    /// The pages on which all fields have a look now.
+    pub pages: HashSet<usize>,
     /// The value of each field, by the objects it is written in, and which of a list are chosen.
     pub values: BTreeMap<u32, (Object<'a>, Option<Vec<usize>>)>,
     /// What each place of a field looks like.
     pub shown: BTreeMap<u32, Shown<'a>>,
     /// The places that become part of the page.
     pub flat: HashSet<u32>,
+    /// Nothing is left of the form but what is still to be signed.
+    pub all: bool,
+    /// Letters no typeface has, by the codes they are written with.
+    pub lost: Vec<char>,
     /// The typefaces the looks use, by their numbers there.
     #[cfg(feature = "typefaces")]
     pub given: Vec<Option<Embedded>>,
 }
 
+impl Fill<'_> {
+    /// Takes over what its looks were written with.
+    fn finish(&mut self, case: &Case<'_>) -> Result<(), Error> {
+        self.lost.clone_from(&case.lost);
+        #[cfg(feature = "typefaces")]
+        for sort in &case.given {
+            self.given.push(sort.embed()?);
+        }
+        Ok(())
+    }
+}
+
 /// Checks a value against its field, and brings it into the form it is written in.
 fn fits(found: &Found<'_>, value: &Value) -> Result<Value, Why> {
     let field = &found.field;
-    let known = |v: &String| field.choices.iter().any(|c| c.value == *v);
+    // The value as the list has it, also where that is written in letters of two parts, or this one is.
+    let (places, alike) = (OnceCell::new(), OnceCell::new());
+    let known = |one: &String| {
+        let places = places.get_or_init(|| field.choice_places());
+        if places.contains_key(one.as_str()) {
+            return Some(one.clone());
+        }
+        let alike = alike.get_or_init(|| {
+            let all = field.choices.iter().rev();
+            all.map(|c| (composed(&c.value), &c.value))
+                .collect::<HashMap<_, _>>()
+        });
+        alike.get(&composed(one)).map(|c| (*c).clone())
+    };
     match (field.kind, value) {
         (FieldKind::Text, Value::Text(text)) => {
             if field.password {
                 return Err(Why::Password);
             }
-            let text = text.replace("\r\n", "\n").replace('\r', "\n");
+            let text = composed(text).replace("\r\n", "\n").replace('\r', "\n");
             if !field.lines && text.contains('\n') {
                 return Err(Why::OneLine);
             }
@@ -111,22 +138,19 @@ fn fits(found: &Found<'_>, value: &Value) -> Result<Value, Why> {
             Ok(Value::Text(text))
         }
         (FieldKind::TickBox, Value::Tick(_)) => Ok(value.clone()),
-        (FieldKind::RoundButtons | FieldKind::DropDown, Value::Text(one)) => {
-            if one.is_empty() || field.open || known(one) {
-                Ok(value.clone())
-            } else {
-                Err(Why::NoChoice)
-            }
-        }
+        (FieldKind::RoundButtons | FieldKind::DropDown, Value::Text(one)) => match known(one) {
+            Some(one) => Ok(Value::Text(one)),
+            None if one.is_empty() || field.open => Ok(Value::Text(composed(one).into_owned())),
+            None => Err(Why::NoChoice),
+        },
         (FieldKind::List, Value::Text(_) | Value::Several(_)) => {
             let all = match value {
-                Value::Several(all) => all.clone(),
-                Value::Text(one) if !one.is_empty() => vec![one.clone()],
-                _ => Vec::new(),
+                Value::Several(all) => &all[..],
+                Value::Text(one) if !one.is_empty() => std::slice::from_ref(one),
+                _ => &[],
             };
-            if !all.iter().all(known) {
-                return Err(Why::NoChoice);
-            }
+            let all: Option<Vec<String>> = all.iter().map(known).collect();
+            let all = all.ok_or(Why::NoChoice)?;
             match (field.several, &all[..]) {
                 (true, _) => Ok(Value::Several(all)),
                 (false, []) => Ok(Value::Text(String::new())),
@@ -136,6 +160,27 @@ fn fits(found: &Found<'_>, value: &Value) -> Result<Value, Why> {
         }
         _ => Err(Why::WrongKind),
     }
+}
+
+/// Whether there is nothing in a field, or no tick.
+fn is_empty(value: &Value) -> bool {
+    match value {
+        Value::Text(text) => text.is_empty(),
+        Value::Tick(on) => !on,
+        Value::Several(all) => all.is_empty(),
+    }
+}
+
+/// Whether people see something of the value of a field on one of these pages.
+fn is_seen(form: &Form<'_>, found: &Found<'_>, value: &Value, pages: &HashSet<usize>) -> bool {
+    let shows = |w: &Widget<'_>| match value {
+        // Of round buttons the one that is chosen.
+        Value::Text(one) if found.field.kind == FieldKind::RoundButtons => w.choice == *one,
+        _ => true,
+    };
+    let is_here = |w: &Widget<'_>| form.pages.get(&w.number).is_some_and(|p| pages.contains(p));
+    let mut all = found.widgets.iter();
+    all.any(|w| w.part.is_some() && is_here(w) && shows(w))
 }
 
 impl<'a> Builder<'a> {
@@ -152,6 +197,7 @@ impl<'a> Builder<'a> {
             let all = values.iter().map(|(name, _)| FieldFault {
                 field: (*name).to_owned(),
                 why: Why::Unknown,
+                file: 0,
             });
             let all: Vec<FieldFault> = all.collect();
             return if all.is_empty() {
@@ -174,30 +220,28 @@ impl<'a> Builder<'a> {
         for (n, found) in form.fields.iter().enumerate() {
             names.entry(&found.field.name).or_default().push(n);
         }
-        let mut faults = Vec::new();
-        let mut bad = |field: &str, why: Why| {
-            faults.push(FieldFault {
-                field: field.to_owned(),
-                why,
-            })
-        };
-        let mut asked: HashMap<usize, Value> = HashMap::new();
+        let mut told = Told::default();
+        let mut fill = Fill::default();
         for (name, value) in values {
-            let Some(all) = names.get(name) else {
-                bad(name, Why::Unknown);
-                continue;
-            };
-            for n in all {
+            // Fields of different kinds may have one name: each takes what is for its kind.
+            let mut fault = Some(Why::Unknown);
+            for n in names.get(name).into_iter().flatten() {
                 let Some(found) = form.fields.get(*n) else {
                     continue;
                 };
-                match fits(found, value) {
-                    Ok(value) => drop(asked.insert(*n, value)),
-                    Err(why) => bad(name, why),
+                match (fits(found, value), &fault) {
+                    (Ok(value), _) => {
+                        fill.asked.insert(*n, value);
+                        fault = None;
+                    }
+                    (Err(why), Some(Why::Unknown | Why::WrongKind)) => fault = Some(why),
+                    (Err(_), _) => {}
                 }
             }
+            if let Some(why) = fault {
+                told.fault(name, why);
+            }
         }
-        let mut fill = Fill::default();
         match &options.flatten {
             Flatten::No => {}
             Flatten::All => {
@@ -206,11 +250,13 @@ impl<'a> Builder<'a> {
                 });
                 fill.flat
                     .extend(all.flat_map(|f| f.widgets.iter().map(|w| w.number)));
+                fill.flat.extend(&form.odd);
+                fill.all = true;
             }
             Flatten::These(all) => {
                 for name in all {
                     let Some(which) = names.get(name.as_str()) else {
-                        bad(name, Why::Unknown);
+                        told.fault(name, Why::Unknown);
                         continue;
                     };
                     let which = which.iter().filter_map(|n| form.fields.get(*n));
@@ -219,36 +265,26 @@ impl<'a> Builder<'a> {
                 }
             }
         }
+        let pages: HashSet<usize> = self.pages_of(0).collect();
+        #[cfg(feature = "typefaces")]
+        let typefaces = self.typefaces.clone();
         #[allow(unused_mut, reason = "without typefaces nothing is put into it")]
         let mut case = Case::new(options.letters);
         #[cfg(feature = "typefaces")]
-        if let Some(typefaces) = &options.typefaces {
-            case.given = typefaces.sorts(&options.families)?;
-        } else if !options.families.is_empty() {
-            return Err(Error::BadFont(0));
+        if let Some(typefaces) = &typefaces {
+            case.given = typefaces.sorts();
         }
         let mut painter = Painter::new(&pdf.file, &form.dict, case, options.smallest);
-        let mut filled = Filled::default();
         // Nobody draws the fields later on: those that have no look yet get theirs now.
-        let known = |found: &Found<'_>| {
-            found
-                .nodes
-                .iter()
-                .any(|n| self.fills.iter().any(|f| f.values.contains_key(n)))
-        };
-        draw(
-            &mut painter,
-            &form,
-            &asked,
-            known,
-            &mut fill,
-            &mut faults,
-            &mut filled.cut,
-        )?;
-        if !faults.is_empty() {
-            return Err(Error::BadFields(faults));
+        let before: HashSet<usize> = self.fills.iter().flat_map(|f| &f.pages).copied().collect();
+        fill.pages = pages.difference(&before).copied().collect();
+        let known = |n: usize| self.fills.iter().any(|f| f.asked.contains_key(&n));
+        draw(&mut painter, &form, known, &mut fill, &mut told)?;
+        if !told.faults.is_empty() {
+            return Err(Error::BadFields(told.faults));
         }
-        for (n, value) in &asked {
+        fill.finish(&painter.case)?;
+        for (n, value) in &fill.asked {
             let Some(found) = form.fields.get(*n) else {
                 continue;
             };
@@ -256,31 +292,52 @@ impl<'a> Builder<'a> {
             fill.values
                 .extend(found.nodes.iter().map(|n| (*n, written.clone())));
         }
-        #[cfg(feature = "typefaces")]
-        for sort in &painter.case.given {
-            fill.given.push(sort.embed()?);
-        }
         self.fills.push(fill);
-        Ok(filled)
+        let mut unseen = Vec::new();
+        for (n, found) in form.fields.iter().enumerate() {
+            let value = self.fills.iter().rev().find_map(|f| f.asked.get(&n));
+            if value.is_some_and(|v| !is_empty(v) && !is_seen(&form, found, v, &pages)) {
+                unseen.push(found.field.name.clone());
+            }
+        }
+        Ok(Filled {
+            cut: told.cut,
+            unseen,
+        })
     }
 }
 
-/// Draws the fields that get a value, and those that have one, or a frame, and no look. Not those whose value is known by now.
+/// What the caller is told when all is drawn.
+#[derive(Debug, Default)]
+struct Told {
+    faults: Vec<FieldFault>,
+    cut: Vec<String>,
+}
+
+impl Told {
+    fn fault(&mut self, field: &str, why: Why) {
+        self.faults.push(FieldFault {
+            field: field.to_owned(),
+            why,
+            file: 0,
+        });
+    }
+}
+
+/// Draws the fields that get a value, and on the pages asked for those that have one, or a frame, and no look. Not those whose value is known by now.
 fn draw<'a>(
     painter: &mut Painter<'a, '_>,
     form: &Form<'a>,
-    asked: &HashMap<usize, Value>,
-    known: impl Fn(&Found<'_>) -> bool,
+    known: impl Fn(usize) -> bool,
     fill: &mut Fill<'a>,
-    faults: &mut Vec<FieldFault>,
-    cut: &mut Vec<String>,
+    told: &mut Told,
 ) -> Result<(), Error> {
     let file = painter.file;
     let stale = is_stale(file, &form.dict);
     for (n, found) in form.fields.iter().enumerate() {
         let field = &found.field;
-        let own = asked.get(&n);
-        if own.is_none() && known(found) {
+        let own = fill.asked.get(&n);
+        if own.is_none() && known(n) {
             continue;
         }
         let empty = field.value == Value::Text(String::new()) && field.kind != FieldKind::List;
@@ -289,26 +346,36 @@ fn draw<'a>(
         let seen = Seen::new(field, value);
         for widget in &found.widgets {
             painter.patience.check()?;
-            let lacks = stale || lacks_look(file, &widget.dict, &widget.state);
-            if own.is_none() && !lacks {
+            // What does not come onto the page need not be drawn.
+            let is_left_out = widget.is_for_screen(field.kind) && !painter.case.boxes;
+            if fill.flat.contains(&widget.number) && (is_left_out || widget.part.is_none()) {
                 continue;
             }
+            let has_look = !lacks_look(file, &widget.dict, &widget.state);
+            if own.is_none() {
+                let page = form.pages.get(&widget.number);
+                let is_here = page.is_some_and(|p| fill.pages.contains(p));
+                if !is_here || (has_look && !stale) {
+                    continue;
+                }
+            }
             let shown = match field.kind {
-                FieldKind::Text | FieldKind::DropDown | FieldKind::List => {
+                // Nothing changes what is on a button.
+                FieldKind::PushButton if has_look => continue,
+                FieldKind::Signature => continue,
+                FieldKind::Text | FieldKind::DropDown | FieldKind::List | FieldKind::PushButton => {
                     // Nothing in it, and nothing to be seen of it.
                     if own.is_none() && empty && !stale && !painter.is_framed(widget) {
                         continue;
                     }
                     match painter.text(found, widget, &seen) {
                         Ok(made) => {
-                            whole &= made.as_ref().is_none_or(|(_, seen)| *seen);
+                            // Of one that is not seen at all this is not said.
+                            whole &= widget.part.is_none() || made.as_ref().is_none_or(|(_, w)| *w);
                             Shown::Look(made.map(|(look, _)| look))
                         }
                         Err(Bad::Letters(letters)) => {
-                            faults.push(FieldFault {
-                                field: field.name.clone(),
-                                why: Why::NoLetters(letters),
-                            });
+                            told.fault(&field.name, Why::NoLetters(letters));
                             break;
                         }
                         Err(Bad::Error(error)) => return Err(error),
@@ -321,31 +388,28 @@ fn draw<'a>(
                         Value::Several(_) => false,
                     };
                     let own = match [true, false].map(|on| painter.tick(found, widget, on)) {
-                        [Some(a), Some(b)] if lacks_look(file, &widget.dict, &widget.state) => {
-                            Some(Box::new([a, b]))
-                        }
+                        [Some(a), Some(b)] if !has_look => Some(Box::new([a, b])),
                         _ => None,
                     };
                     Shown::Tick(on, widget.state.clone(), own)
                 }
-                FieldKind::PushButton | FieldKind::Signature => continue,
             };
             fill.shown.insert(widget.number, shown);
         }
         if !whole {
-            cut.push(field.name.clone());
+            told.cut.push(field.name.clone());
         }
     }
     Ok(())
 }
 
 /// Whether a file asks programs to draw its fields anew: what is there may be out of date.
-fn is_stale(file: &File, form: &Dict<'_>) -> bool {
+pub(crate) fn is_stale(file: &File, form: &Dict<'_>) -> bool {
     file.find(form, "NeedAppearances") == Object::Bool(true)
 }
 
 /// Whether a file has no look for a place of a field, or none for this state of it.
-fn lacks_look(file: &File, dict: &Dict<'_>, state: &[u8]) -> bool {
+pub(crate) fn lacks_look(file: &File, dict: &Dict<'_>, state: &[u8]) -> bool {
     let looks = dict_of(file.find(dict, "AP"));
     let is_look = |o: &Object<'_>| {
         let Object::Stream(dict, _) = file.follow(o) else {
@@ -367,7 +431,6 @@ fn written(found: &Found<'_>, value: &Value) -> (Object<'static>, Option<Vec<usi
         let state = on.map_or(&b"Off"[..], |s| s);
         Object::Name(state.to_vec().into())
     };
-    let at = |v: &String| field.choices.iter().position(|c| c.value == *v);
     match (field.kind, value) {
         (FieldKind::TickBox, Value::Tick(on)) => (
             state(found.widgets.first().filter(|_| *on).map(|w| &w.state)),
@@ -381,16 +444,18 @@ fn written(found: &Found<'_>, value: &Value) -> (Object<'static>, Option<Vec<usi
             (state(on.map(|w| &w.state)), None)
         }
         (FieldKind::List, _) => {
-            let mut all = match value {
-                Value::Several(all) => all.clone(),
-                Value::Text(one) if !one.is_empty() => vec![one.clone()],
-                _ => Vec::new(),
+            let all = match value {
+                Value::Several(all) => &all[..],
+                Value::Text(one) => std::slice::from_ref(one),
+                Value::Tick(_) => &[],
             };
-            let mut places: Vec<usize> = all.iter().filter_map(at).collect();
-            places.sort_unstable();
-            places.dedup();
-            all.sort_by_key(at);
-            all.dedup();
+            let known = field.choice_places();
+            // In the order the list has them, and each once.
+            let places = all.iter().filter_map(|v| known.get(v.as_str()).copied());
+            let places: BTreeSet<usize> = places.collect();
+            let places: Vec<usize> = places.into_iter().collect();
+            let all = places.iter().filter_map(|n| field.choices.get(*n));
+            let all: Vec<&String> = all.map(|c| &c.value).collect();
             let object = match &all[..] {
                 [] => Object::Null,
                 [one] => said(one),
@@ -411,8 +476,10 @@ pub(crate) struct Changes<'a> {
     pub gone: HashSet<u32>,
     /// The form as it is now; nothing in it if no field is left. None if it stays as it was.
     pub form: Option<Dict<'a>>,
-    /// Every field that has a value has a look.
-    pub drawn: bool,
+    /// The pages on which every field that has a value has a look.
+    pub pages: HashSet<usize>,
+    /// The fields that were given a value, by their places in the form.
+    asked: HashSet<usize>,
     count: u32,
 }
 
@@ -433,20 +500,56 @@ impl<'a> Changes<'a> {
         )
     }
 
+    /// Writes a typeface whose letters have codes of two bytes, and which they stand for.
+    fn composite(&mut self, name: Object<'a>, letters: Dict<'a>, texts: &[String]) -> Object<'a> {
+        let text = |t: &'static str| Object::Text(Cow::Borrowed(t.as_bytes()));
+        let order = Dict::default()
+            .with("Registry", text("Adobe"))
+            .with("Ordering", text("Identity"))
+            .with("Supplement", Object::Int(0));
+        let letters = letters
+            .with("Type", Object::name("Font"))
+            .with("BaseFont", name.clone())
+            .with("CIDSystemInfo", Object::Dict(order));
+        let letters = self.add(Object::Dict(letters));
+        let told = self.add(Object::Stream(Dict::default(), Cow::Owned(told(texts))));
+        self.add(Object::Dict(
+            Dict::default()
+                .with("Type", Object::name("Font"))
+                .with("Subtype", Object::name("Type0"))
+                .with("BaseFont", name)
+                .with("Encoding", Object::name("Identity-H"))
+                .with("DescendantFonts", Object::List(vec![letters]))
+                .with("ToUnicode", told),
+        ))
+    }
+
     /// Writes down a fill: values, looks and typefaces.
     fn put(&mut self, file: &'a File, fill: &Fill<'a>, every: &Object<'a>) {
+        self.pages.extend(&fill.pages);
+        self.asked.extend(fill.asked.keys());
         #[cfg(feature = "typefaces")]
         let given: Vec<Object<'a>> = fill
             .given
             .iter()
             .map(|e| e.as_ref().map_or(Object::Null, |e| self.typeface(e)))
             .collect();
+        // Named only: nothing is drawn with it, and those who read the page find the letters.
+        let lost = if fill.lost.len() > 1 {
+            let texts: Vec<String> = fill.lost.iter().map(|c| c.to_string()).collect();
+            let letters = Dict::default()
+                .with("Subtype", Object::name("CIDFontType2"))
+                .with("DW", Object::Num(LOST));
+            self.composite(Object::name("Lost"), letters, &texts)
+        } else {
+            Object::Null
+        };
         let font = |with: With, own: &Object<'a>| match with {
             With::Own => own.clone(),
             #[cfg(feature = "typefaces")]
             With::Given(n) => given.get(n).cloned().unwrap_or_default(),
             With::Helvetica => every.clone(),
-            With::Nothing => Object::Null,
+            With::Nothing => lost.clone(),
         };
         for (number, shown) in &fill.shown {
             let mut dict = self.dict(file, *number);
@@ -559,14 +662,8 @@ impl<'a> Changes<'a> {
             .with("StemV", Object::Int(80))
             .with(if own.cff { "FontFile3" } else { "FontFile2" }, file);
         let described = self.add(Object::Dict(described));
-        let text = |t: &'static str| Object::Text(Cow::Borrowed(t.as_bytes()));
-        let order = Dict::default()
-            .with("Registry", text("Adobe"))
-            .with("Ordering", text("Identity"))
-            .with("Supplement", Object::Int(0));
         let widths = own.widths.iter().map(|w| Object::Num(*w)).collect();
         let mut letters = Dict::default()
-            .with("Type", Object::name("Font"))
             .with(
                 "Subtype",
                 Object::name(if own.cff {
@@ -575,8 +672,6 @@ impl<'a> Changes<'a> {
                     "CIDFontType2"
                 }),
             )
-            .with("BaseFont", name())
-            .with("CIDSystemInfo", Object::Dict(order))
             .with("FontDescriptor", described)
             .with("DW", Object::Int(1000))
             .with(
@@ -586,25 +681,11 @@ impl<'a> Changes<'a> {
         if !own.cff {
             letters.set("CIDToGIDMap", Object::name("Identity"));
         }
-        let letters = self.add(Object::Dict(letters));
-        let told = self.add(Object::Stream(
-            Dict::default(),
-            Cow::Owned(told(&own.texts)),
-        ));
-        self.add(Object::Dict(
-            Dict::default()
-                .with("Type", Object::name("Font"))
-                .with("Subtype", Object::name("Type0"))
-                .with("BaseFont", name())
-                .with("Encoding", Object::name("Identity-H"))
-                .with("DescendantFonts", Object::List(vec![letters]))
-                .with("ToUnicode", told),
-        ))
+        self.composite(name(), letters, &own.texts)
     }
 }
 
 /// Which letters the codes of a typeface stand for, for those who copy or look for text.
-#[cfg(feature = "typefaces")]
 fn told(texts: &[String]) -> Vec<u8> {
     let mut out = String::from(
         "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n\
@@ -676,7 +757,11 @@ pub(crate) fn changes<'a>(
         .map(|n| Object::Ref(*n))
         .filter(&stays)
         .collect();
-    if fields.is_empty() {
+    let is_left = |f: &Found<'_>| {
+        f.field.kind == FieldKind::Signature && f.nodes.iter().any(|n| !gone.contains(n))
+    };
+    let to_sign = form.fields.iter().any(is_left);
+    if fields.is_empty() || (fills.iter().any(|f| f.all) && !to_sign) {
         dict = Dict::default();
     } else {
         dict.set("Fields", Object::List(fields));
@@ -684,10 +769,7 @@ pub(crate) fn changes<'a>(
             order.retain(&stays);
             dict.set("CO", Object::List(order));
         }
-        let is_left = |f: &Found<'_>| {
-            f.field.kind == FieldKind::Signature && f.nodes.iter().any(|n| !gone.contains(n))
-        };
-        if !form.fields.iter().any(is_left) {
+        if !to_sign {
             dict.remove("SigFlags");
         }
         if !fills.is_empty() {
@@ -697,32 +779,45 @@ pub(crate) fn changes<'a>(
         }
     }
     changes.gone = gone;
-    changes.drawn = !fills.is_empty();
     changes.form = Some(dict);
     Ok(changes)
 }
 
-/// Draws the fields of a file that have a value and no look, or one that may be out of date. Letters the form has no typeface for are boxes.
-pub(crate) fn redraw<'a>(pdf: &'a Pdf, changes: &mut Changes<'a>) -> Result<(), Error> {
-    changes.drawn = true;
+/// Draws the fields of a file that are on these pages and have a value and no look, or one that may be out of date; they stay fields or become part of the page. What cannot be drawn is told.
+pub(crate) fn redraw<'a>(
+    new: &Builder<'a>,
+    pdf: &'a Pdf,
+    pages: HashSet<usize>,
+    stay: bool,
+    changes: &mut Changes<'a>,
+) -> Result<Vec<FieldFault>, Error> {
     let form = Form::read(pdf)?;
     let usual = FillOptions::default();
     let mut case = Case::new(usual.letters);
-    case.boxes = true;
+    case.boxes = new.for_screen;
+    #[cfg(feature = "typefaces")]
+    if let Some(typefaces) = &new.typefaces {
+        case.given = typefaces.sorts();
+    }
     let mut painter = Painter::new(&pdf.file, &form.dict, case, usual.smallest);
-    let mut fill = Fill::default();
+    let mut told = Told::default();
+    let mut fill = Fill {
+        pages: pages.difference(&changes.pages).copied().collect(),
+        flat: form.pages.keys().copied().filter(|_| !stay).collect(),
+        ..Fill::default()
+    };
+    let known: HashSet<usize> = changes.asked.clone();
     draw(
         &mut painter,
         &form,
-        &HashMap::new(),
-        |_| false,
+        |n| known.contains(&n),
         &mut fill,
-        &mut Vec::new(),
-        &mut Vec::new(),
+        &mut told,
     )?;
+    fill.finish(&painter.case)?;
     let every = changes.add(Object::Dict(Font::helvetica_dict()));
     changes.put(&pdf.file, &fill, &every);
-    Ok(())
+    Ok(told.faults)
 }
 
 /// Whether a file has a form, and if so whether it asks for its fields to be drawn anew.

@@ -15,7 +15,7 @@ use typst_pdf::{PdfOptions, PdfStandard, PdfStandards};
 
 use crate::build::{Builder, SaveOptions};
 use crate::error::{Error, Fault, Limit};
-use crate::pdf::Pdf;
+use crate::pdf::{Pdf, Size};
 use crate::read::OpenOptions;
 
 /// What the template reads its data from.
@@ -59,7 +59,7 @@ pub enum Standard {
 }
 
 /// How to print.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct PrintOptions {
     /// Pictures and other files of this one print, by the names the template uses.
     pub files: Vec<(String, Vec<u8>)>,
@@ -69,6 +69,18 @@ pub struct PrintOptions {
     pub tagged: bool,
     /// Bytes of data at most, as JSON. Laying out takes about 1500 times as much memory as that.
     pub data: usize,
+}
+
+impl std::fmt::Debug for PrintOptions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let files = self.files.iter().map(|(name, b)| (name, Size(b.len())));
+        f.debug_struct("PrintOptions")
+            .field("files", &files.collect::<Vec<_>>())
+            .field("standard", &self.standard)
+            .field("tagged", &self.tagged)
+            .field("data", &self.data)
+            .finish()
+    }
 }
 
 impl Default for PrintOptions {
@@ -83,7 +95,7 @@ impl Default for PrintOptions {
 }
 
 /// What came out.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Printed {
     /// The PDF.
     pub bytes: Vec<u8>,
@@ -93,6 +105,17 @@ pub struct Printed {
     pub missing: Vec<char>,
     /// What the template should see to, a family that is not there for one.
     pub warnings: Vec<Fault>,
+}
+
+impl std::fmt::Debug for Printed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Printed")
+            .field("bytes", &Size(self.bytes.len()))
+            .field("pages", &self.pages)
+            .field("missing", &self.missing)
+            .field("warnings", &self.warnings)
+            .finish()
+    }
 }
 
 /// How words look that are put on pages.

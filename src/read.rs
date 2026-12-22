@@ -13,7 +13,7 @@ use crate::filter::{Budget, unpack};
 use crate::object::{Dict, Lexer, Object};
 
 /// How to open a file.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct OpenOptions {
     /// Opens a locked file: the password of its reader or of its owner.
     pub password: String,
@@ -25,6 +25,20 @@ pub struct OpenOptions {
     pub unpacked: u64,
     /// Fields of a form at most.
     pub fields: usize,
+}
+
+impl std::fmt::Debug for OpenOptions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // Secrets do not go into logs: only whether there is one.
+        let password = if self.password.is_empty() { "" } else { "***" };
+        f.debug_struct("OpenOptions")
+            .field("password", &password)
+            .field("objects", &self.objects)
+            .field("pages", &self.pages)
+            .field("unpacked", &self.unpacked)
+            .field("fields", &self.fields)
+            .finish()
+    }
 }
 
 impl Default for OpenOptions {
@@ -162,6 +176,11 @@ impl Trailer {
 }
 
 impl File {
+    /// Its bytes, counted.
+    pub fn len(&self) -> usize {
+        self.bytes.len()
+    }
+
     pub fn open(bytes: Vec<u8>, options: &OpenOptions) -> Result<Self, Error> {
         let mut file = Self {
             bytes,

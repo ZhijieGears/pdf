@@ -11,19 +11,32 @@ use crate::build::{Builder, SaveOptions};
 use crate::check::check;
 use crate::error::{Error, Limit};
 use crate::letters::encoding;
-use crate::pdf::Pdf;
+use crate::pdf::{Pdf, Size};
+#[cfg(feature = "typefaces")]
+use crate::typeface::Typefaces;
 
 /// How to draw a page.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct PreviewOptions {
     /// Dots an inch: 96 for a screen, 200 to read the text on it by machine.
     pub dpi: u32,
-    /// A typeface for Chinese, Japanese and Korean that the file only names and does not hold: a file of TTF, OTF, TTC or OTC. Without one such text is left out.
+    /// A typeface for Chinese, Japanese and Korean that the file only names and does not hold: a file of TTF, OTF, TTC or OTC. Without one such text is left out. With feature `typefaces` also for values of fields that nobody has drawn yet; without one those are boxes.
     pub font: Option<Arc<Vec<u8>>>,
     /// Dots at most, of the picture and of each one on the page.
     pub dots: u64,
     /// Bytes at most of what is unpacked for the page. What is used many times counts each time, a picture with a byte for each dot.
     pub unpacked: u64,
+}
+
+impl std::fmt::Debug for PreviewOptions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PreviewOptions")
+            .field("dpi", &self.dpi)
+            .field("font", &self.font.as_ref().map(|f| Size(f.len())))
+            .field("dots", &self.dots)
+            .field("unpacked", &self.unpacked)
+            .finish()
+    }
 }
 
 impl Default for PreviewOptions {
@@ -41,6 +54,13 @@ impl Pdf {
     /// Draws a page, by its number from 0, as a PNG.
     pub fn preview(&self, page: usize, options: &PreviewOptions) -> Result<Vec<u8>, Error> {
         let mut one = Builder::new();
+        one.for_screen = true;
+        #[cfg(feature = "typefaces")]
+        if let Some(font) = &options.font
+            && let Ok(typefaces) = Typefaces::shared([font.clone()])
+        {
+            one.typefaces(&typefaces);
+        }
         one.add_page(self, page)?;
         // A file with this page alone, no longer locked: what draws it finds nothing else.
         let bytes = one.save(&SaveOptions::default())?;

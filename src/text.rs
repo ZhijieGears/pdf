@@ -52,7 +52,7 @@ pub struct Word {
     pub size: f64,
     /// Degrees it is turned to the left: 0 for a word that stands upright, 90 for one that runs upwards.
     pub turn: f64,
-    /// It is there and not seen: put behind the picture of a page by what read it, mostly.
+    /// It is there and not seen: put behind the picture of a page by what read it, mostly; or the value of a field nobody has drawn yet, in letters the form has no typeface for.
     pub hidden: bool,
 }
 
@@ -85,6 +85,7 @@ impl Pdf {
 
     fn runs(&self, page: usize, options: &TextOptions) -> Result<Vec<Run>, Error> {
         let mut one = Builder::new();
+        one.for_screen = true;
         one.add_page(self, page)?;
         // A file with this page alone, no longer locked: what reads it finds nothing else.
         let bytes = one.save(&SaveOptions::default())?;

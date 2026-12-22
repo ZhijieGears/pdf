@@ -1,6 +1,6 @@
 //! Draws what a field looks like with a value in it, so that every program shows it the same.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
 
 use crate::content::balance;
@@ -9,9 +9,9 @@ use crate::filter::{Budget, unpack};
 use crate::font::Font;
 use crate::form::{Field, FieldKind, Found, Value, Widget};
 use crate::object::{Dict, Lexer, Object};
-use crate::page::{Matrix, number, numbers};
-use crate::pdf::dict_of;
-use crate::pen::{Case, Ink, LEADING, Line, Room, With, Written};
+use crate::page::{Matrix, around, fitted, number, numbers, ordered, shared};
+use crate::pdf::{dict_of, words};
+use crate::pen::{Case, Ink, LEADING, Line, Room, With, Written, composed};
 use crate::read::{File, Patience};
 
 /// What a place of a field looks like.
@@ -144,6 +144,21 @@ impl Frame {
         }
     }
 
+    /// How what is drawn upright in a box as large as this one inside is turned, and how large that is.
+    fn turned(&self, width: f64, height: f64) -> (Option<Matrix>, f64, f64) {
+        let matrix = match self.turn {
+            90 => Matrix([0.0, 1.0, -1.0, 0.0, width, 0.0]),
+            180 => Matrix([-1.0, 0.0, 0.0, -1.0, width, height]),
+            270 => Matrix([0.0, -1.0, 1.0, 0.0, 0.0, height]),
+            _ => return (None, width, height),
+        };
+        if self.turn == 180 {
+            (Some(matrix), width, height)
+        } else {
+            (Some(matrix), height, width)
+        }
+    }
+
     /// How far it goes inwards.
     fn deep(&self) -> f64 {
         if matches!(self.sort, b'B' | b'I') {
@@ -258,30 +273,31 @@ impl From<Error> for Bad {
 pub(crate) struct Seen<'v> {
     /// The text, for people.
     text: &'v str,
-    /// Those of a list that are chosen.
-    chosen: HashSet<usize>,
-    first: Option<usize>,
+    /// Those of a list that are chosen: of several with one value the first.
+    chosen: BTreeSet<usize>,
 }
 
 impl<'v> Seen<'v> {
     pub fn new(field: &'v Field, value: &'v Value) -> Self {
         let mut seen = Self {
             text: "",
-            chosen: HashSet::new(),
-            first: None,
+            chosen: BTreeSet::new(),
         };
-        let values: HashSet<&str> = match value {
-            Value::Text(one) => [one.as_str()].into(),
-            Value::Several(all) => all.iter().map(String::as_str).collect(),
-            Value::Tick(_) => HashSet::new(),
-        };
-        let all = field.choices.iter().enumerate();
-        let mut all = all.filter(|(_, c)| values.contains(c.value.as_str()));
-        if field.kind == FieldKind::List {
-            seen.chosen = all.map(|(n, _)| n).collect();
-            seen.first = seen.chosen.iter().min().copied();
-        } else if let Value::Text(one) = value {
-            seen.text = all.next().map_or(one, |(_, c)| &c.label);
+        match value {
+            Value::Text(one) if field.kind != FieldKind::List => {
+                let known = field.choices.iter().find(|c| c.value == *one);
+                seen.text = known.map_or(one, |c| &c.label);
+            }
+            Value::Text(_) | Value::Several(_) => {
+                let places = field.choice_places();
+                let one = |v: &str| places.get(v).copied();
+                seen.chosen = match value {
+                    Value::Text(text) => one(text).into_iter().collect(),
+                    Value::Several(all) => all.iter().filter_map(|v| one(v)).collect(),
+                    Value::Tick(_) => BTreeSet::new(),
+                };
+            }
+            Value::Tick(_) => {}
         }
         seen
     }
@@ -381,7 +397,7 @@ impl<'a, 't> Painter<'a, 't> {
         let before = format!("q {before}{}Q\n", "Q ".repeat(open));
         Ok(Some(Kept {
             before,
-            around: [a.min(c), b.min(d), a.max(c), b.max(d)],
+            around: ordered([a, b, c, d]),
             matrix,
             uses: dict_of(file.find(&dict, "Resources")),
         }))
@@ -393,7 +409,7 @@ impl<'a, 't> Painter<'a, 't> {
         frame.ground.is_some() || frame.line.is_some()
     }
 
-    /// Draws a place of a text, a drop-down or a list. The other tells whether all of the value is seen; there is no look where there is no room.
+    /// Draws a place of a text, a drop-down, a list or a push button. The other tells whether all of the value is seen; there is no look where there is no room.
     pub fn text(
         &mut self,
         found: &Found<'a>,
@@ -401,26 +417,12 @@ impl<'a, 't> Painter<'a, 't> {
         value: &Seen<'_>,
     ) -> Result<Option<(Look<'a>, bool)>, Bad> {
         let file = self.file;
-        let Some([a, b, c, d]) =
-            numbers(file, &widget.dict, "Rect").and_then(|r| <[f64; 4]>::try_from(r).ok())
-        else {
+        let Some((width, height)) = widget.size() else {
             return Ok(None);
         };
-        let (mut width, mut height) = ((c - a).abs(), (d - b).abs());
-        if !(width > 0.0 && height > 0.0 && width < 1e5 && height < 1e5) {
-            return Ok(None);
-        }
         let field = &found.field;
         let frame = Frame::read(file, &widget.dict);
-        let matrix = match frame.turn {
-            90 => Some(Matrix([0.0, 1.0, -1.0, 0.0, width, 0.0])),
-            180 => Some(Matrix([-1.0, 0.0, 0.0, -1.0, width, height])),
-            270 => Some(Matrix([0.0, -1.0, 1.0, 0.0, 0.0, height])),
-            _ => None,
-        };
-        if frame.turn % 180 != 0 {
-            (width, height) = (height, width);
-        }
+        let (matrix, width, height) = frame.turned(width, height);
         let mut look = Look {
             content: Vec::new(),
             around: [0.0, 0.0, width, height],
@@ -446,9 +448,15 @@ impl<'a, 't> Painter<'a, 't> {
         let clip = [
             left + edge,
             low + edge,
-            (right - left - 2.0 * edge).max(0.0),
-            (top - low - 2.0 * edge).max(0.0),
+            (right - edge).max(left + edge),
+            (top - edge).max(low + edge),
         ];
+        // A page may end in the middle of a field.
+        let back = fitted(look.matrix, look.around, widget.rect).and_then(Matrix::back);
+        let on_page = widget.part.filter(|p| *p != widget.rect).zip(back);
+        let view = on_page.map_or(clip, |(part, back)| {
+            shared(clip, around(back, part)).unwrap_or([0.0; 4])
+        });
         let style = found_style(&found.style, &widget.dict, file);
         self.budget.take(style.len())?;
         let style = Style::read(&style);
@@ -461,7 +469,7 @@ impl<'a, 't> Painter<'a, 't> {
             color: &style.color,
             own: "Own",
         };
-        let mut seen = true;
+        let mut seen;
         let mut ground = String::new();
         let mut room = Room {
             left: left + aside,
@@ -471,28 +479,35 @@ impl<'a, 't> Painter<'a, 't> {
             side: found.side,
             size: style.size,
             smallest: self.smallest,
+            clip,
+            view,
         };
         let case = &mut self.case;
         let mut lay = |text: &str, apart: bool| -> Result<Vec<Line>, Bad> {
             let shown = text.replace('\t', " ");
-            case.lines(own, &shown, apart)?.map_err(Bad::Letters)
+            let lines = case.lines(own, &composed(&shown), apart)?;
+            lines.map_err(Bad::Letters)
         };
         match field.kind {
             FieldKind::List => {
                 room.size = if room.size > 0.0 { room.size } else { 12.0 };
                 let step = room.size * LEADING;
                 let count = (room.height / step).floor().max(1.0) as usize;
-                let mut top = found.top.min(field.choices.len().saturating_sub(count));
-                // Of those chosen the first is seen.
-                if let Some(first) = value.first.filter(|n| !(top..top + count).contains(n)) {
-                    top = first.min(field.choices.len().saturating_sub(count));
+                let mut top = found.top;
+                // All that are chosen are seen, or, if they are too far from each other, the first.
+                if let (Some(first), Some(last)) = (value.chosen.first(), value.chosen.last()) {
+                    top = top.max((last + 1).saturating_sub(count)).min(*first);
                 }
+                top = top.min(field.choices.len().saturating_sub(count));
                 // One more may be seen in part.
-                let some = field.choices.iter().skip(top).take(count + 1);
-                for (n, choice) in some.enumerate() {
-                    let low = room.low + room.height - step * (n + 1) as f64;
-                    if value.chosen.contains(&(top + n)) {
-                        let all = [clip[0], low, clip[2], step].map(number).join(" ");
+                let some = top..top + count + 1;
+                seen = value.chosen.iter().all(|n| some.contains(n));
+                for (n, choice) in some.zip(field.choices.iter().skip(top)) {
+                    let low = room.low + room.height - step * (n - top + 1) as f64;
+                    let chosen = value.chosen.contains(&n);
+                    if chosen {
+                        let all = [clip[0], low, clip[2] - clip[0], step].map(number);
+                        let all = all.join(" ");
                         ground.push_str(&format!("0.6 0.75686 0.8549 rg {all} re f\n"));
                     }
                     let own = Room {
@@ -502,12 +517,19 @@ impl<'a, 't> Painter<'a, 't> {
                         ..room
                     };
                     for one in lay(&choice.label.replace('\n', " "), false)? {
-                        own.one(&one, &ink, wide, &mut written);
+                        let whole = own.one(&one, &ink, wide, &mut written);
+                        seen &= whole || !chosen;
                     }
                 }
             }
             _ => {
                 let mut text = value.text.to_owned();
+                if field.kind == FieldKind::PushButton {
+                    text = words(&frame.sign);
+                    room.side = 1;
+                    // As large as what else is written on a form, not as large as the button.
+                    room.size = if room.size > 0.0 { room.size } else { 12.0 };
+                }
                 if field.password {
                     text = "*".repeat(text.chars().count());
                 }
@@ -522,13 +544,14 @@ impl<'a, 't> Painter<'a, 't> {
                             width: right - left,
                             ..room
                         };
-                        own.boxes(one, cells, &ink, wide, &mut written);
+                        seen = own.boxes(one, cells, &ink, wide, &mut written);
                     }
                     (None, [one]) if !field.lines => seen = room.one(one, &ink, wide, &mut written),
                     _ => seen = room.many(&lines, &ink, wide, &mut written),
                 }
             }
         }
+        let clip = [clip[0], clip[1], clip[2] - clip[0], clip[3] - clip[1]];
         let clip = clip.map(number).join(" ");
         out.push_str(&format!(
             "/Tx BMC\nq {clip} re W n\n{ground}{}Q\nEMC\n",
@@ -544,12 +567,9 @@ impl<'a, 't> Painter<'a, 't> {
 
     /// Draws a box or a round button, ticked or not, where the file has no look for it.
     pub fn tick(&self, found: &Found<'a>, widget: &Widget<'a>, on: bool) -> Option<Look<'a>> {
-        let [a, b, c, d] = <[f64; 4]>::try_from(numbers(self.file, &widget.dict, "Rect")?).ok()?;
-        let (width, height) = ((c - a).abs(), (d - b).abs());
-        if !(width > 0.0 && height > 0.0 && width < 1e5 && height < 1e5) {
-            return None;
-        }
+        let (width, height) = widget.size()?;
         let frame = Frame::read(self.file, &widget.dict);
+        let (matrix, width, height) = frame.turned(width, height);
         let round =
             found.field.kind == FieldKind::RoundButtons && matches!(&frame.sign[..], b"" | b"l");
         let mut out = String::new();
@@ -594,7 +614,7 @@ impl<'a, 't> Painter<'a, 't> {
         Some(Look {
             content: out.into_bytes(),
             around: [0.0, 0.0, width, height],
-            matrix: None,
+            matrix,
             uses: Dict::default(),
             with: Vec::new(),
             own: Object::Null,

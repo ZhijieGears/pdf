@@ -27,7 +27,7 @@ struct Typeface {
 
 /// Typefaces for letters that a form has none for: Chinese in most. Keep it: it holds the files, and a clone of it holds the same.
 #[derive(Clone)]
-pub struct Typefaces(Arc<Vec<Typeface>>);
+pub struct Typefaces(Vec<Arc<Typeface>>);
 
 impl std::fmt::Debug for Typefaces {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -77,11 +77,14 @@ impl Face<'_> {
 }
 
 impl Typefaces {
-    /// Takes files of TTF, OTF, TTC or OTC.
+    /// Takes files of TTF, OTF, TTC or OTC. One without outlines, of pictures or colors only, is refused, and which one it was is told.
     pub fn new(files: impl IntoIterator<Item = Vec<u8>>) -> Result<Self, Error> {
+        Self::shared(files.into_iter().map(Arc::new))
+    }
+
+    pub(crate) fn shared(files: impl IntoIterator<Item = Arc<Vec<u8>>>) -> Result<Self, Error> {
         let mut all = Vec::new();
         for (n, bytes) in files.into_iter().enumerate() {
-            let bytes = Arc::new(bytes);
             let before = all.len();
             let count = match FileRef::new(&bytes) {
                 Ok(FileRef::Collection(all)) => all.len(),
@@ -93,19 +96,19 @@ impl Typefaces {
                 };
                 let family = face.name(StringId::TYPOGRAPHIC_FAMILY_NAME);
                 let family = family.or_else(|| face.name(StringId::FAMILY_NAME));
-                all.push(Typeface {
+                all.push(Arc::new(Typeface {
                     bytes: bytes.clone(),
                     nth,
                     family: family.unwrap_or_default(),
                     file: n,
                     rules: OnceLock::new(),
-                });
+                }));
             }
             if all.len() == before {
                 return Err(Error::BadFont(n));
             }
         }
-        Ok(Self(Arc::new(all)))
+        Ok(Self(all))
     }
 
     /// The families there are, in the order they are asked for a letter.
@@ -119,18 +122,25 @@ impl Typefaces {
         all
     }
 
-    /// All of them ready to be written with, those of these families first.
-    pub(crate) fn sorts(&self, families: &[String]) -> Result<Vec<Sort<'_>>, Error> {
-        let mut order: Vec<&Typeface> = Vec::new();
+    /// The same files, asked in another order: first these families, by their exact names, then the others.
+    pub fn starting_with(&self, families: &[&str]) -> Result<Self, Error> {
+        let mut order: Vec<Arc<Typeface>> = Vec::new();
         for (n, family) in families.iter().enumerate() {
+            let own = self.0.iter().filter(|f| f.family == *family);
             let before = order.len();
-            order.extend(self.0.iter().filter(|f| f.family == *family));
+            order.extend(own.cloned());
             if order.len() == before {
                 return Err(Error::BadFont(n));
             }
         }
-        order.extend(self.0.iter().filter(|f| !families.contains(&f.family)));
-        Ok(order.into_iter().map(Sort::new).collect())
+        let others = self.0.iter();
+        order.extend(others.filter(|f| !families.contains(&&*f.family)).cloned());
+        Ok(Self(order))
+    }
+
+    /// All of them ready to be written with.
+    pub(crate) fn sorts(&self) -> Vec<Sort<'_>> {
+        self.0.iter().map(|f| Sort::new(f)).collect()
     }
 }
 
