@@ -1,9 +1,12 @@
 //! Typefaces the caller gives, for letters a form has none for. Only the letters used go into the file.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
-use rustybuzz::ttf_parser::{GlyphId, Tag, name_id};
-use rustybuzz::{Direction, Face, UnicodeBuffer, Variation};
+use harfrust::{Direction, ShapeOptions, ShaperData, ShaperInstance, UnicodeBuffer};
+use skrifa::instance::{Location, Size};
+use skrifa::raw::{FileRef, TableProvider};
+use skrifa::string::StringId;
+use skrifa::{FontRef, GlyphId, MetadataProvider, Tag};
 use subsetter::{GlyphRemapper, subset_with_variations};
 use unicode_bidi::BidiInfo;
 use unicode_script::{Script, UnicodeScript};
@@ -12,11 +15,14 @@ use crate::error::Error;
 use crate::pen::Glyph;
 
 /// One face of a file: a file may hold many.
-#[derive(Clone)]
 struct Typeface {
     bytes: Arc<Vec<u8>>,
     nth: u32,
     family: String,
+    /// Which of the files given it is from.
+    file: usize,
+    /// How its letters are put together, read when it is first written with.
+    rules: OnceLock<ShaperData>,
 }
 
 /// Typefaces for letters that a form has none for: Chinese in most. Keep it: it holds the files, and a clone of it holds the same.
@@ -30,20 +36,44 @@ impl std::fmt::Debug for Typefaces {
 }
 
 /// The weight of a face that can take any: that of plain text.
-const PLAIN: (Tag, f32) = (Tag::from_bytes(b"wght"), 400.0);
+const PLAIN: (&str, f32) = ("wght", 400.0);
+
+/// A face that is read.
+struct Face<'t> {
+    font: FontRef<'t>,
+    /// One of its own units, in thousandths of the height of a letter.
+    unit: f64,
+    /// The weight it is written with, for what lays letters out and for what measures them.
+    instance: ShaperInstance,
+    location: Location,
+}
 
 fn open(bytes: &[u8], nth: u32) -> Option<Face<'_>> {
-    let mut face = Face::from_slice(bytes, nth)?;
-    let tables = face.tables();
-    let drawn = tables.glyf.is_some() || tables.cff.is_some() || tables.cff2.is_some();
-    if !drawn || face.units_per_em() <= 0 {
+    let font = FontRef::from_index(bytes, nth).ok()?;
+    let has = |tag: &[u8; 4]| font.table_data(Tag::new(tag)).is_some();
+    let units = font.head().ok()?.units_per_em();
+    if !(has(b"glyf") || has(b"CFF ") || has(b"CFF2")) || units == 0 {
         return None;
     }
-    if face.variation_axes().into_iter().any(|a| a.tag == PLAIN.0) {
-        let (tag, value) = PLAIN;
-        face.set_variations(&[Variation { tag, value }]);
+    Some(Face {
+        unit: 1000.0 / f64::from(units),
+        instance: ShaperInstance::from_variations(&font, [PLAIN]),
+        location: font.axes().location([PLAIN]),
+        font,
+    })
+}
+
+impl Face<'_> {
+    /// The first name of this kind that is not empty, in English if there is one.
+    fn name(&self, id: StringId) -> Option<String> {
+        let name = self.font.localized_strings(id).english_or_first()?;
+        Some(name.chars().collect()).filter(|n: &String| !n.is_empty())
     }
-    Some(face)
+
+    fn letter(&self, letter: char) -> Option<GlyphId> {
+        let id = self.font.charmap().map(letter);
+        id.filter(|id| *id != GlyphId::NOTDEF)
+    }
 }
 
 impl Typefaces {
@@ -53,20 +83,22 @@ impl Typefaces {
         for (n, bytes) in files.into_iter().enumerate() {
             let bytes = Arc::new(bytes);
             let before = all.len();
-            let count = rustybuzz::ttf_parser::fonts_in_collection(&bytes).unwrap_or(1);
+            let count = match FileRef::new(&bytes) {
+                Ok(FileRef::Collection(all)) => all.len(),
+                _ => 1,
+            };
             for nth in 0..count.min(1000) {
                 let Some(face) = open(&bytes, nth) else {
                     continue;
                 };
-                let name = |id: u16| {
-                    let mut names = face.names().into_iter().filter(|n| n.name_id == id);
-                    names.find_map(|n| n.to_string())
-                };
-                let family = name(name_id::TYPOGRAPHIC_FAMILY).or_else(|| name(name_id::FAMILY));
+                let family = face.name(StringId::TYPOGRAPHIC_FAMILY_NAME);
+                let family = family.or_else(|| face.name(StringId::FAMILY_NAME));
                 all.push(Typeface {
                     bytes: bytes.clone(),
                     nth,
                     family: family.unwrap_or_default(),
+                    file: n,
+                    rules: OnceLock::new(),
                 });
             }
             if all.len() == before {
@@ -146,11 +178,12 @@ impl<'t> Sort<'t> {
     }
 
     pub fn has(&self, letter: char) -> bool {
-        self.face().is_some_and(|f| f.glyph_index(letter).is_some())
+        self.face().is_some_and(|f| f.letter(letter).is_some())
     }
 
     /// Lays out letters of one script that go one way. Each is told with where in the text it begins, in the order they are drawn.
     pub fn lay(&mut self, text: &str, leftwards: bool) -> Vec<(usize, Glyph)> {
+        let source = self.source;
         let Some(face) = self.face() else {
             return Vec::new();
         };
@@ -162,11 +195,14 @@ impl<'t> Sort<'t> {
         } else {
             Direction::LeftToRight
         });
-        let unit = 1000.0 / f64::from(face.units_per_em());
-        let laid = rustybuzz::shape(face, &[], buffer);
+        let rules = source.rules.get_or_init(|| ShaperData::new(&face.font));
+        let shaper = rules.shaper(&face.font).instance(Some(&face.instance));
+        let laid = shaper.build().shape(buffer, ShapeOptions::new());
+        let unit = face.unit;
+        let sizes = face.font.glyph_metrics(Size::unscaled(), &face.location);
         let own = |id: u32| {
-            let id = GlyphId(id as u16);
-            f64::from(face.glyph_hor_advance(id).unwrap_or(0)) * unit
+            let wide = sizes.advance_width(GlyphId::new(id)).unwrap_or(0.0);
+            f64::from(wide) * unit
         };
         let all: Vec<(usize, u16, f64, [f64; 3])> = laid
             .glyph_infos()
@@ -231,35 +267,29 @@ impl<'t> Sort<'t> {
             return Ok(None);
         };
         let place = [(subsetter::Tag::new(b"wght"), PLAIN.1)];
-        let place = if face.is_variable() { &place[..] } else { &[] };
+        let place = if face.font.axes().is_empty() {
+            &[]
+        } else {
+            &place[..]
+        };
         let source = self.source;
         let made = subset_with_variations(&source.bytes, source.nth, place, &self.used);
-        // Nothing the caller can mend but by another typeface.
-        let made = made.map_err(|_| Error::BadFont(0))?;
-        let own = rustybuzz::ttf_parser::RawFace::parse(&made, 0).ok();
-        let cff = own.and_then(|f| f.table(Tag::from_bytes(b"CFF ")));
-        let unit = 1000.0 / f64::from(face.units_per_em());
-        let around = face.global_bounding_box();
-        let name = face
-            .names()
-            .into_iter()
-            .filter(|n| n.name_id == name_id::POST_SCRIPT_NAME);
-        let name = name
-            .into_iter()
-            .find_map(|n| n.to_string())
-            .unwrap_or_default();
+        // It could be read, and is broken where nobody looked before.
+        let made = made.map_err(|_| Error::BadFont(source.file))?;
+        let own = FontRef::new(&made).ok();
+        let cff = own.and_then(|f| f.table_data(Tag::new(b"CFF ")));
+        let cff = cff.map(|data| data.as_bytes().to_vec());
+        let sizes = face.font.metrics(Size::unscaled(), &face.location);
+        let around = sizes.bounds.unwrap_or_default();
+        let own = |n: f32| f64::from(n) * face.unit;
         Ok(Some(Embedded {
-            name,
+            name: face.name(StringId::POSTSCRIPT_NAME).unwrap_or_default(),
             cff: cff.is_some(),
-            data: cff.map(<[u8]>::to_vec).unwrap_or(made),
+            data: cff.unwrap_or(made),
             widths: self.widths.clone(),
             texts: self.texts.clone(),
-            shape: [around.x_min, around.y_min, around.x_max, around.y_max]
-                .map(|n| f64::from(n) * unit),
-            rise: (
-                f64::from(face.ascender()) * unit,
-                f64::from(face.descender()) * unit,
-            ),
+            shape: [around.x_min, around.y_min, around.x_max, around.y_max].map(own),
+            rise: (own(sizes.ascent), own(sizes.descent)),
         }))
     }
 }

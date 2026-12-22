@@ -17,7 +17,7 @@ What it does **not** do: change the text in a file, turn files into Word or HTML
 pdf = { git = "https://github.com/ZhijieGears/pdf", tag = "v0.3.0", features = ["layout", "preview", "text", "typefaces"] }
 ```
 
-Without features it is small and builds in seconds. `layout` adds about 60 MB to the program and some minutes to its first build; `preview` about 10 MB, `text` about 6 MB, both together as much as `preview` alone. `typefaces` adds 2 MB, and nothing to a program that has `layout`.
+Without features it is small and builds in seconds: a program that fills in forms is 1.3 MB large. `layout` adds about 60 MB to the program and some minutes to its first build; `preview` about 10 MB, `text` about 6 MB, both together as much as `preview` alone. `typefaces` adds 2 MB; most of it is there already with `layout`.
 
 Pages, stamps, pictures and typefaces are counted **from 0**; only the lines and columns of a `Fault` count from 1. Lengths are millimetres as `f64`, the size of letters is in points.
 
@@ -227,7 +227,7 @@ let typefaces = Typefaces::new([/* std::fs::read("NotoSansCJK-Regular.ttc")? */]
 - **Signed files** are refused with `signed`, and locked ones with `not_allowed` if the reader may not fill in fields and the password was not the owner's. A place where nobody signed yet stays one.
 - A filled file is saved as a whole and without its lock, as all others are.
 
-Tried with forms of authorities of the United States, Canada, the United Kingdom, Hong Kong, Japan and Czechia, and those other programs are tested with; looked at with Poppler, Ghostscript, MuPDF and the preview here, read back with pypdf and pikepdf. Never tried: Adobe's programs, Apple's Preview, browsers; forms that are written in columns; what a screen reader makes of fields that became part of the page.
+Tried with forms of authorities of the United States, Canada, the United Kingdom, Hong Kong, Japan and Czechia, and those other programs are tested with; looked at with Poppler, Ghostscript, MuPDF and the preview here, read back with pypdf and pikepdf. Never tried: Adobe's programs, Apple's Preview, browsers; forms that are written in columns; whether a PDF/A file is still one when it is filled in; what a screen reader makes of fields that became part of the page.
 
 ## Lock with a password
 
@@ -399,7 +399,7 @@ Words outside the page are left out; words drawn twice to look bolder come once.
 | `no_page` | `(usize)` | No page of this number; `save` without any page | Fix the call |
 | `bad_picture` | | Neither PNG nor JPEG, broken, or above 100 million dots | Ask for another picture |
 | `bad_size` | | A length, size or place that is nought, less, not a number or beyond all paper; `words` without texts | Fix the call |
-| `bad_font` | `(usize)` | This one of the typefaces is none; no typeface has this one of `families` | Fix the file, or the name |
+| `bad_font` | `(usize)` | This one of the typefaces is none, or broken; no typeface has this one of `families` | Fix the file, or the name |
 | `bad_data` | | The data cannot be said in JSON | Fix the type |
 | `bad_fields` | `(Vec<FieldFault>)` | Values that do not go into their fields, see above | Show them to whoever filled it in |
 | `xfa` | | The form is of a kind only Adobe's programs know | Ask for a plain one |
@@ -430,6 +430,7 @@ Measured on one core of a laptop (Intel Core i5-12450H). Memory is what comes on
 | Join 100 files of 5 pages | 0.008 s | 2 MB |
 | Join 1000 labels, each with the letters it needs, 7 MB together | 0.04 s | about their size, and 17 MB |
 | Put page numbers on 69 pages | 0.06 s | 18 MB |
+| Fill in a form of 100 fields; with Chinese, from a typeface of 19 MB | 0.004 s; 0.005 s | 2 MB; 4 MB |
 | Draw a page of A4 at 96 dots an inch | 0.011 s | 15 MB |
 | Read the words of 75 pages with 3000 lines | 0.11 s | 5 MB |
 | Lay out 1 page; 7 pages with 300 lines; 69 pages with 3000 lines, 146 KB of data | 0.0015 s; 0.05 s; 0.5 s | 10 MB; 31 MB; 220 MB |
@@ -449,7 +450,7 @@ An opened file keeps its bytes, and a table of where its objects are; what is on
 | Forms | pdfluent-forms 2.0 | Letters beyond those of western Europe are left for the program that opens the file to draw |
 | | pdfcraft-forms 0.3 | Always takes the form out; typefaces of one kind only; not the letters of the form itself |
 | | acroform 0.1 | Writes values and draws none |
-| | rustybuzz 0.20, subsetter 0.2 | Used, in the versions Typst has: lay letters out, and take those out that are used |
+| | harfrust 0.8, subsetter 0.2 | Used, in versions that go with those Typst has: lay letters out, and take those out that are used. rustybuzz, which Typst has, is no longer looked after |
 | Previews and words | hayro 0.7 | Used, in the version Typst has, so that it is there once. Knows no limits: they are checked here before. Loses its place after a letter that a named Chinese typeface has not: put right here |
 | Words | pdf-extract 0.12, lopdf 0.48 | Text only, or not where it stands |
 

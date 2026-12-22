@@ -260,4 +260,30 @@ mod typefaces {
         let seen = words(&form, &[("f0", "张三".into())], with_boxes(&[]));
         assert!(seen.iter().any(|w| w.text == "张三"));
     }
+
+    #[test]
+    fn spoilt_typefaces_are_used_or_refused() {
+        let form = open("order.pdf");
+        let mut chance = crate::broken::Chance(0xF0E7_1234_5678_9ABC);
+        let mut used = 0;
+        for good in [bytes("boxes.ttf"), bytes("boxes.otf")] {
+            for _ in 0..1500 {
+                let spoilt = crate::broken::spoil(&good, &mut chance);
+                let Ok(typefaces) = Typefaces::new([spoilt]) else {
+                    continue;
+                };
+                let options = FillOptions {
+                    typefaces: Some(typefaces),
+                    ..FillOptions::default()
+                };
+                let mut builder = Builder::edit(&form);
+                let values = [("notes", "张三 A ببا".into())];
+                if builder.fill(&values, &options).is_ok() {
+                    save(&builder);
+                    used += 1;
+                }
+            }
+        }
+        assert!(used > 300, "only {used} used");
+    }
 }

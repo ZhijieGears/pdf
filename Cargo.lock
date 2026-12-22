@@ -706,6 +706,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "harfrust"
+version = "0.8.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d12c7c642d4ce8c2e784b4751a6634bd89583912265add4a679a8882d123fbcd"
+dependencies = [
+ "bitflags",
+ "bytemuck",
+ "read-fonts",
+ "smallvec",
+]
+
+[[package]]
 name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1469,16 +1481,17 @@ version = "0.3.0"
 dependencies = [
  "aes",
  "flate2",
+ "harfrust",
  "hayro",
  "hayro-interpret",
  "kurbo",
  "md-5",
  "memchr",
  "png",
- "rustybuzz",
  "serde",
  "serde_json",
  "sha2",
+ "skrifa",
  "subsetter",
  "typst",
  "typst-assets",

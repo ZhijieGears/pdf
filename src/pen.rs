@@ -175,8 +175,11 @@ impl<'t> Case<'t> {
         let letters: Vec<(usize, char)> = text.char_indices().collect();
         #[cfg(feature = "typefaces")]
         let ways = crate::typeface::ways(text);
+        // Without typefaces of the caller every letter stands by itself, and goes to the right.
         #[cfg(not(feature = "typefaces"))]
-        let (ways, _): (Vec<u8>, bool) = (Vec::new(), apart);
+        let ways: Vec<u8> = Vec::new();
+        #[cfg(not(feature = "typefaces"))]
+        let _ = apart;
         let way = |at: usize| ways.get(at).copied().unwrap_or(0);
         let mut line = Line::default();
         let mut at = 0;

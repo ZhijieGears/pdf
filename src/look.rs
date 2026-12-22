@@ -234,6 +234,14 @@ impl Frame {
     }
 }
 
+/// What stays of an old look: what is drawn before its text.
+struct Kept<'a> {
+    before: String,
+    around: [f64; 4],
+    matrix: Option<Matrix>,
+    uses: Dict<'a>,
+}
+
 /// Why no look could be made: letters no typeface has, or something of the file.
 pub(crate) enum Bad {
     Letters(String),
@@ -342,10 +350,7 @@ impl<'a, 't> Painter<'a, 't> {
     }
 
     /// What is around the text of the old look, if the file says it nowhere else.
-    fn kept(
-        &self,
-        widget: &Widget<'a>,
-    ) -> Result<Option<(String, [f64; 4], Option<Matrix>, Dict<'a>)>, Error> {
+    fn kept(&self, widget: &Widget<'a>) -> Result<Option<Kept<'a>>, Error> {
         let file = self.file;
         let looks = dict_of(file.find(&widget.dict, "AP"));
         let Object::Stream(dict, data) = file.find(&looks, "N") else {
@@ -374,13 +379,12 @@ impl<'a, 't> Painter<'a, 't> {
             return Ok(None);
         };
         let before = format!("q {before}{}Q\n", "Q ".repeat(open));
-        let uses = dict_of(file.find(&dict, "Resources"));
-        Ok(Some((
+        Ok(Some(Kept {
             before,
-            [a.min(c), b.min(d), a.max(c), b.max(d)],
+            around: [a.min(c), b.min(d), a.max(c), b.max(d)],
             matrix,
-            uses,
-        )))
+            uses: dict_of(file.find(&dict, "Resources")),
+        }))
     }
 
     /// Whether a place has a ground or a border.
@@ -429,9 +433,9 @@ impl<'a, 't> Painter<'a, 't> {
         let mut out = String::new();
         let plain = frame.ground.is_none() && frame.line.is_none();
         let old = if plain { self.kept(widget)? } else { None };
-        if let Some((before, around, matrix, uses)) = old {
-            out = before;
-            (look.around, look.matrix, look.uses) = (around, matrix, uses);
+        if let Some(old) = old {
+            out = old.before;
+            (look.around, look.matrix, look.uses) = (old.around, old.matrix, old.uses);
         } else {
             frame.draw(width, height, cells.unwrap_or(1).min(1000), &mut out);
         }

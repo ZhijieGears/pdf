@@ -107,7 +107,7 @@ pub enum Error {
     BadPicture,
     /// A size or place that is none: nought, less, or without end.
     BadSize,
-    /// The typeface at this place of those given, from 0, is none.
+    /// The typeface at this place of those given, from 0, is none or broken; of a form also: no typeface has the family at this place.
     BadFont(usize),
     /// The data cannot be said in JSON.
     BadData,
