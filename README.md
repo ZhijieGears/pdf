@@ -186,7 +186,7 @@ assert_eq!(fields[1].choices[1].label, "Portugal");
 
 A `Field` also has `default`, `longest` (letters at most), `comb` (a box for each letter), `required`, `read_only`, `password`, `tooltip`, and `places`: page, millimetres from the upper left of the page as it is shown, the `choice` a round button stands for, whether it is `hidden`. What `required` and `read_only` ask of people is told and not enforced.
 
-Every place of a field is drawn here, with its color, border, size, side, boxes and turn, so that it looks the same in every program; text that does not fit is made smaller. The fields of the file that have a value and are not drawn yet are drawn, too. All of `FillOptions`:
+Every place of a field is drawn here, with its color, border, size, side, boxes and turn, so that it looks the same in every program; text that does not fit is made smaller. The fields of the file that have a value or a frame and are not drawn yet are drawn, too. All of `FillOptions`:
 
 | Field | Without | |
 | --- | --- | --- |

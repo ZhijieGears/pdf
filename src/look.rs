@@ -383,6 +383,12 @@ impl<'a, 't> Painter<'a, 't> {
         )))
     }
 
+    /// Whether a place has a ground or a border.
+    pub fn is_framed(&self, widget: &Widget<'a>) -> bool {
+        let frame = Frame::read(self.file, &widget.dict);
+        frame.ground.is_some() || frame.line.is_some()
+    }
+
     /// Draws a place of a text, a drop-down or a list. The other tells whether all of the value is seen; there is no look where there is no room.
     pub fn text(
         &mut self,

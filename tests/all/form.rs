@@ -415,6 +415,18 @@ fn every_place_gets_a_look_of_its_own() {
 }
 
 #[test]
+fn an_empty_field_is_seen_by_its_frame() {
+    let file = fields(&["/FT/Tx/T(a)", "/FT/Tx/T(b)/MK<</BG[0 1 0]>>", "/FT/Tx/T(c)"]);
+    let mut builder = Builder::edit(&file);
+    builder
+        .fill(&[("a", "x".into())], &FillOptions::default())
+        .unwrap();
+    let all = inside(&save(&builder));
+    assert!(all.contains("0 1 0 rg"));
+    assert_eq!(all.matches("/AP<<").count(), 2);
+}
+
+#[test]
 fn a_form_is_drawn_before_its_page_goes_elsewhere() {
     // The fault of 0.2: a value without a look was lost, and nothing said so.
     let file = fields(&["/FT/Tx/T(a)/V(there)", "/FT/Btn/T(b)/V/On/AS/On"]);

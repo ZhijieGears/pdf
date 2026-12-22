@@ -265,7 +265,7 @@ impl<'a> Builder<'a> {
     }
 }
 
-/// Draws the fields that get a value, and those that have one and no look. Not those whose value is known by now.
+/// Draws the fields that get a value, and those that have one, or a frame, and no look. Not those whose value is known by now.
 fn draw<'a>(
     painter: &mut Painter<'a, '_>,
     form: &Form<'a>,
@@ -295,7 +295,8 @@ fn draw<'a>(
             }
             let shown = match field.kind {
                 FieldKind::Text | FieldKind::DropDown | FieldKind::List => {
-                    if own.is_none() && empty {
+                    // Nothing in it, and nothing to be seen of it.
+                    if own.is_none() && empty && !stale && !painter.is_framed(widget) {
                         continue;
                     }
                     match painter.text(found, widget, &seen) {
