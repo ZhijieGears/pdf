@@ -3,7 +3,7 @@
 PDF files for programs written in Rust:
 
 - **Pages**: joins files, takes pages out, turns them, puts pictures, page numbers, watermarks and other pages on them, writes a table of contents, locks with a password.
-- **Forms**: lists the fields of a form, fills them in, and makes them part of the page. Chinese and all else the form has no letters for: feature `typefaces`.
+- **Forms**: lists the fields of a form, fills them in, makes them part of the page, and tells where a form that came back shows something else than it says. Needs no feature for the languages of western Europe; Chinese and all else the form has no letters for: feature `typefaces`.
 - **Layouts** (feature `layout`): makes a file from data and a template: invoices, packing lists, labels, reports of a hundred pages with the head of the table on each. Laid out by [Typst](https://typst.app/docs), which is built in: no other program is started.
 - **Previews** (feature `preview`): draws a page as a PNG.
 - **Words** (feature `text`): takes the words out of a page, with where each stands.
@@ -17,7 +17,7 @@ What it does **not** do: change the text in a file, turn files into Word or HTML
 pdf = { git = "https://github.com/ZhijieGears/pdf", tag = "v0.3.0", features = ["layout", "preview", "text", "typefaces"] }
 ```
 
-Without features it is small and builds in seconds: a program that fills in forms is 1.3 MB large. `layout` adds about 60 MB to the program and some minutes to its first build; `preview` about 10 MB, `text` about 6 MB, both together as much as `preview` alone. `typefaces` adds 2 MB; most of it is there already with `layout`.
+Without features it is small and builds in seconds, pages and forms are all there, and a program that fills in forms is 1.3 MB large. `layout` is the one that is slow to build: some minutes the first time, and about 60 MB more in the program; the others add seconds: `preview` about 10 MB, `text` about 6 MB, both together as much as `preview` alone, `typefaces` 2 MB, most of it there already with `layout`.
 
 Pages, stamps, pictures and typefaces are counted **from 0**; only the lines and columns of a `Fault` count from 1. Lengths are millimetres as `f64`, the size of letters is in points.
 
@@ -63,7 +63,7 @@ The table of contents goes by the pages. A line of `bookmark` stands before the 
 
 Equal typefaces and pictures of all files are written once: a thousand labels of the same carrier are hardly larger than what differs on them.
 
-Each file is opened by itself, so the one that is locked or damaged is known. `remove(page)` takes a page out again, `pages()` tells the sizes there are now.
+A `Builder` borrows each `Pdf` and `Picture` until it is saved: open them all before, in a `Vec` say, not one by one within the loop that adds them. Each file is opened by itself, so the one that is locked or damaged is known. `remove(page)` takes a page out again, with its fields and the lines of the table of contents that lead to it; `pages()` tells the sizes there are now.
 
 ```rust
 use pdf::{OpenOptions, Pdf};
@@ -178,56 +178,99 @@ assert_eq!(fields[1].choices[1].label, "Portugal");
 
 | `FieldKind` | `Value` |
 | --- | --- |
-| `Text` | `Text`. A new line, `\n`, only where `lines` says so |
-| `TickBox` | `Tick(true)` or `Tick(false)`. Boxes of one name that stand for different things are `RoundButtons` |
+| `Text` | `Text`. A new line only where `lines` says so; `\r\n` and `\r` are read back as `\n`, and a tab is drawn as a space |
+| `TickBox` | `Tick(true)` or `Tick(false)`. Its `choices` hold one: what the form calls it when it is ticked. Boxes of one name that stand for different things are `RoundButtons` |
 | `RoundButtons`, `DropDown` | `Text` with the `value` of one of `choices`; empty for none. A drop-down that is `open` takes any text |
 | `List` | The same, or `Several(Vec<String>)` where `several` says so: that is also how it is read back there |
 | `PushButton`, `Signature` | Nothing. `Tick(true)` is read from a signature that was given |
 
-A `Field` also has `default`, `longest` (letters at most), `comb` (a box for each letter), `required`, `read_only`, `password`, `tooltip`, and `places`: page, millimetres from the upper left of the page as it is shown, the `choice` a round button stands for, whether it is `hidden`. What `required` and `read_only` ask of people is told and not enforced.
+The other fields of a `Field`:
 
-Every place of a field is drawn here, with its color, border, size, side, boxes and turn, so that it looks the same in every program; text that does not fit is made smaller. The fields of the file that have a value or a frame and are not drawn yet are drawn, too. All of `FillOptions`:
+| Field | |
+| --- | --- |
+| `default: Value` | What the form begins with |
+| `longest: Option<usize>`, `comb` | Letters at most, `None` if the form does not say; whether there is a box for each |
+| `required`, `read_only` | What the form asks of people: told, and not enforced here |
+| `password` | People do not see what they write. It cannot be filled in, but if the file holds a password it is in `value`; `{:?}` leaves it out |
+| `tooltip: String` | What the form tells people about it: often better to show than its name |
+| `calculated`, `scripted` | A script reckons its value; one checks or shapes it. **Scripts are not run**: reckon the total yourself, and fill it in, too, written as people are to see it |
+| `places: Vec<FieldPlace>` | `page`, `left`, `top`, `width`, `height` in millimetres from the upper left of the page as it is shown, the `choice` a round button stands for, whether it is `hidden`. A field without places is seen nowhere |
+
+To put a picture where a field is, a photograph or a drawn signature, take its place for a `Stamp::Picture`: `Place { anchor: Anchor::TopLeft, x: place.left, y: place.top, width: Some(place.width), height: Some(place.height), ..Place::default() }`.
+
+Every place of a field is drawn here, with its color, border, size, side, boxes and turn, so that it looks the same in every program; text that does not fit is made smaller. All of `FillOptions`:
 
 | Field | Without | |
 | --- | --- | --- |
-| `flatten` | `No` | `All` or `These(names)` become part of the page: seen, and no field any more. `All` leaves a place where somebody is still to sign |
-| `typefaces: Option<Typefaces>` | `None` | For letters the form has none for, with feature `typefaces` |
-| `families: Vec<String>` | empty | Which of them to ask first; then the others, in the order they were given |
+| `flatten` | `No` | `All` or `These(names)` become part of the page: seen, and no field any more, for what is to be kept, or for what the next one is not to change. `All` leaves a place where somebody is still to sign |
 | `smallest` | 4 | Points: text is not made smaller than this to make it fit |
 | `signed` | `false` | Fills in a signed file, too: its signatures are invalid then |
-| `letters` | 1000000 | Letters at most, of all fields together |
+| `letters` | 1000000 | Letters at most, of all fields that are drawn |
 
-A text is written with the typeface the form names, if that has all its letters; else with the first of yours that has them all; else with Helvetica, for the languages of western Europe; else each letter with the first that has it. Chinese, Greek or Russian need a typeface from you in most forms, those made for these languages, too: they often name one and do not hold it.
+What `fill` gives back is worth a look:
+
+| `Filled` | Names the fields |
+| --- | --- |
+| `cut: Vec<String>` | Whose text is not seen whole, however small: by the widths of its letters, not by the ink of each |
+| `unseen: Vec<String>` | That you gave a value which is seen on no page: they are hidden, of no size, beside the page or without a place, or their page was taken out before; one that is taken out afterwards is not told. Where such a field becomes part of the page the value is nowhere in the new file |
+
+- **If anything is wrong nothing is filled in**, and all of it is told: `Error::BadFields(Vec<FieldFault { field, why, file }>)`. `why.code()` is `unknown` (no field of this name), `wrong_kind` (a `Value` it does not take), `no_choice`, `too_long` (holds how many letters it takes), `one_line`, `password`, `no_letters` (holds the letters no typeface has).
+- **Fields you do not name are drawn, too**, if they have a value, a frame or a caption and nobody has drawn them yet: many programs write values and leave drawing them to others. So `no_letters` may name a field you did not fill in, and `letters` counts them.
+- The same goes for a form that is joined or put on a page: what nobody has drawn is drawn when it is saved, and if letters are lacking `save` gives `BadFields`, with the `file` it is in, by the order they were given to the `Builder` from 0.
+- **What becomes part of the page** is what people see on the screen: hidden fields are left out, and so are buttons that are not to be printed, "Print" or "Next page". A form that is joined or put on a page is treated alike. It is done when the file is saved: until then a later `fill` can change the same field again.
+- Of a name that comes twice the last value counts. Where fields of different kinds have one name, each takes the value of its kind.
+- Letters written as two, a `u` and the dots over it, as macOS has them, are put together, in the value as well.
+- **XFA**, the other kind of form of Adobe's programs: a file that has only that is refused with `xfa`. Many forms of authorities have both; they are filled in, and the XFA part is taken out, as it would show other values.
+- **Signed files** are refused with `signed`, and locked ones with `not_allowed` if the reader may not fill in fields and the password was not the owner's. A place where nobody signed yet stays one. So fill in all first, and have it signed then: a form that several people fill in and sign in turn cannot be made here.
+- A filled file is saved as a whole and without its lock, as all others are.
+
+### Chinese, and all other letters
+
+A text is written with the typeface the form names, if that has all its letters; else with the first of yours that has them all; else with Helvetica, for the languages of western Europe; else each letter with the first that has it. Chinese, Greek or Russian need a typeface from you in most forms, those made for these languages, too: they often name one and do not hold it. That takes the feature `typefaces`:
 
 ```rust
 use pdf::{Builder, Error, FillOptions, Pdf, Typefaces};
 
 fn name(form: &Pdf, typefaces: &Typefaces) -> Result<Vec<u8>, Error> {
-    let options = FillOptions {
-        typefaces: Some(typefaces.clone()), // the same files, not another copy
-        families: vec!["Noto Sans CJK SC".into()],
-        ..FillOptions::default()
-    };
     let mut new = Builder::edit(form);
-    new.fill(&[("customer.name", "张三".into())], &options)?;
+    new.typefaces(typefaces); // for all it draws from now on; for `new()` and `add` as well
+    new.fill(&[("customer.name", "张三".into())], &FillOptions::default())?;
     new.save(&Default::default())
 }
 // Once, when the program starts: TTF, OTF, TTC, OTC. Only the letters used go into a file.
 let typefaces = Typefaces::new([/* std::fs::read("NotoSansCJK-Regular.ttc")? */])?;
-# let typefaces = Typefaces::new([std::fs::read("tests/files/boxes.ttf").unwrap()])?;
-# let options = FillOptions { typefaces: Some(typefaces), ..FillOptions::default() };
+// Which of them to ask first, by its exact name in `families()`; the others follow as they were given.
+// let typefaces = typefaces.starting_with(&["Noto Sans CJK SC"])?;
+# let typefaces = Typefaces::new([std::fs::read("tests/files/boxes.ttf").unwrap()])?.starting_with(&["Boxes"])?;
 # let form = Pdf::open(std::fs::read("tests/files/order.pdf").unwrap(), &Default::default())?;
-# Builder::edit(&form).fill(&[("customer.name", "张三".into())], &options)?;
+# name(&form, &typefaces)?;
 # Ok::<(), Error>(())
 ```
 
-- **If anything is wrong nothing is filled in**, and all of it is told: `Error::BadFields(Vec<FieldFault { field, why }>)`. `why.code()` is `unknown` (no field of this name), `wrong_kind` (a `Value` it does not take), `no_choice`, `too_long` (holds how many letters it takes), `one_line`, `password` (a form keeps no passwords), `no_letters` (holds the letters no typeface has).
-- **Scripts are not run**, neither those that reckon (`calculated`) nor those that check or shape what is written (`scripted`): reckon the total yourself, and fill it in, too.
-- **XFA**, the other kind of form of Adobe's programs: a file that has only that is refused with `xfa`. Many forms of authorities have both; they are filled in, and the XFA part is taken out, as it would show other values.
-- **Signed files** are refused with `signed`, and locked ones with `not_allowed` if the reader may not fill in fields and the password was not the owner's. A place where nobody signed yet stays one.
-- A filled file is saved as a whole and without its lock, as all others are.
+A typeface of colored letters or of pictures only, as most of emoji are, cannot be used: `bad_font`, with its number among the files given.
+
+### A form that comes back
+
+`fields()` reads the values a file says. What people see is a drawing beside each, and some programs change the one and leave the other. `differing()` compares them:
+
+```rust
+# let form = pdf::Pdf::open(std::fs::read("tests/files/order.pdf").unwrap(), &Default::default())?;
+for field in form.differing()? {
+    match field.shown {
+        Some(text) => println!("{}: people see `{text}`", field.field), // empty: they see nothing
+        None => println!("{}: cannot be read here, look at it", field.field),
+    }
+}
+# Ok::<(), pdf::Error>(())
+```
+
+An empty list means that all agree. A field whose script shapes the value, `1234.5` to `1,234.50`, is in it as well, and so is one of which only the beginning is drawn. `None` comes with letters from right to left, and with drawings that are pictures or do not say which letters they show. It finds what programs did by mistake, not what somebody wants to hide. Joining, flattening and previews take the drawing as it is.
+
+### What was tried, and what is not there
 
 Tried with forms of authorities of the United States, Canada, the United Kingdom, Hong Kong, Japan and Czechia, and those other programs are tested with; looked at with Poppler, Ghostscript, MuPDF and the preview here, read back with pypdf and pikepdf. Never tried: Adobe's programs, Apple's Preview, browsers; forms that are written in columns; whether a PDF/A file is still one when it is filled in; what a screen reader makes of fields that became part of the page.
+
+Other libraries can do these, and this one cannot: make new fields, rename them or change what they ask for; join two forms so that both can still be filled in; fill in a file behind its signatures so that these stay valid; read and write FDF and XFDF; fill in XFA; run the scripts of a form; text of several looks in one field, which is taken out where a new value comes in.
 
 ## Lock with a password
 
@@ -349,7 +392,7 @@ fn thumbnail(file: &Pdf) -> Result<Vec<u8>, Error> {
 # Ok::<(), Error>(())
 ```
 
-`PreviewOptions { dpi, font, dots, unpacked }`: 96 dots an inch usually. `font: Option<Arc<Vec<u8>>>` is for Chinese, Japanese and Korean text whose typeface the file names and does not hold.
+`PreviewOptions { dpi, font, dots, unpacked }`: 96 dots an inch usually. `font: Option<Arc<Vec<u8>>>` is for Chinese, Japanese and Korean text whose typeface the file names and does not hold; with `typefaces` also for values of fields that nobody has drawn yet, which are boxes without it.
 
 ## Words
 
@@ -384,7 +427,7 @@ A `Word` is letters that stand together with no space in them, so a line of Chin
 | `turn` | Degrees to the left: 0 upright, 90 upwards, -90 downwards, as Chinese written in columns |
 | `hidden: bool` | It is there and not seen: the words put behind the picture of a scanned page |
 
-Words outside the page are left out; words drawn twice to look bolder come once. A page that is only a picture has none. Notes and filled fields are read as they look.
+Words outside the page are left out; words drawn twice to look bolder come once. A page that is only a picture has none. Notes and filled fields are read as they look; a value nobody has drawn yet, in letters the form has no typeface for, comes as `hidden`.
 
 ## Errors
 
@@ -399,9 +442,9 @@ Words outside the page are left out; words drawn twice to look bolder come once.
 | `no_page` | `(usize)` | No page of this number; `save` without any page | Fix the call |
 | `bad_picture` | | Neither PNG nor JPEG, broken, or above 100 million dots | Ask for another picture |
 | `bad_size` | | A length, size or place that is nought, less, not a number or beyond all paper; `words` without texts | Fix the call |
-| `bad_font` | `(usize)` | This one of the typefaces is none, or broken; no typeface has this one of `families` | Fix the file, or the name |
+| `bad_font` | `(usize)` | This one of the typefaces given is none, is broken, or has only colored letters or pictures; `starting_with`: no typeface has this one of the families | Give another file, or the exact name |
 | `bad_data` | | The data cannot be said in JSON | Fix the type |
-| `bad_fields` | `(Vec<FieldFault>)` | Values that do not go into their fields, see above | Show them to whoever filled it in |
+| `bad_fields` | `(Vec<FieldFault>)` | Values that do not go into their fields, or cannot be drawn; `save` too, see above | Show them to whoever filled it in; for `no_letters` give a typeface |
 | `xfa` | | The form is of a kind only Adobe's programs know | Ask for a plain one |
 | `signed` | | Somebody signed it: filling it in would make that invalid | Leave it, or say `signed: true` |
 | `not_allowed` | | The reader may not fill it in | Open it with the password of the owner |
@@ -415,7 +458,7 @@ Words outside the page are left out; words drawn twice to look bolder come once.
 | --- | --- |
 | `OpenOptions { objects, pages, unpacked }`: objects and pages of a file; bytes unpacked to find them, and for `attachments()` | 2000000; 100000; 512 MiB |
 | `OpenOptions { fields }`: fields of its form; one may be in 64 others at most | 100000 |
-| `FillOptions { letters }`: letters of all fields together | 1000000 |
+| `FillOptions { letters }`: letters of all fields that are drawn | 1000000 |
 | `PrintOptions { data }` | 1 MiB |
 | `PreviewOptions { dots, unpacked }`: dots of the picture drawn, and of each on the page; bytes unpacked for it | 50000000; 256 MiB |
 | `TextOptions { letters, unpacked }`: letters on the page; bytes unpacked for it | 1000000; 256 MiB |
@@ -435,7 +478,7 @@ Measured on one core of a laptop (Intel Core i5-12450H). Memory is what comes on
 | Read the words of 75 pages with 3000 lines | 0.11 s | 5 MB |
 | Lay out 1 page; 7 pages with 300 lines; 69 pages with 3000 lines, 146 KB of data | 0.0015 s; 0.05 s; 0.5 s | 10 MB; 31 MB; 220 MB |
 
-An opened file keeps its bytes, and a table of where its objects are; what is on the pages is copied as it is packed. `Press`, `Template`, `Pdf` and `Picture` are `Send` and `Sync`: keep one of each, and share it between threads.
+`{:?}` of what holds files, passwords or keys tells how large they are, not what is in them. An opened file keeps its bytes, and a table of where its objects are; what is on the pages is copied as it is packed. `Press`, `Template`, `Pdf` and `Picture` are `Send` and `Sync`: keep one of each, and share it between threads.
 
 ## Why not other libraries
 
