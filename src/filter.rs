@@ -25,7 +25,7 @@ impl Budget {
         Ok(())
     }
 
-    fn take(&self, bytes: usize) -> Result<(), Error> {
+    pub fn take(&self, bytes: usize) -> Result<(), Error> {
         let bytes = bytes as u64;
         let less = |left: u64| left.checked_sub(bytes);
         let all = self

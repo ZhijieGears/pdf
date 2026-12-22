@@ -310,6 +310,14 @@ impl<'a> Lexer<'a> {
         there
     }
 
+    /// The word that is next, if it is one that does something: neither a number nor a name.
+    pub fn verb(&mut self) -> Option<&'a [u8]> {
+        self.space();
+        let begins = |b: u8| b.is_ascii_alphabetic() || matches!(b, b'\'' | b'"');
+        self.peek().filter(|b| begins(*b))?;
+        Some(self.while_(is_regular))
+    }
+
     /// A whole number without a sign.
     pub fn count(&mut self) -> Option<u64> {
         self.space();

@@ -92,13 +92,32 @@ fn files_inside_come_out() {
 
 #[test]
 fn signed_files_say_so() {
+    let signed = |value: &str| {
+        let text = format!(
+            "%PDF-1.7\n1 0 obj<</Type/Catalog/Pages 2 0 R/AcroForm<</SigFlags 1/Fields[4 0 R]>>>>endobj\n\
+            2 0 obj<</Type/Pages/Count 1/Kids[3 0 R]>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 72 72]>>endobj\n\
+            4 0 obj<</FT/Sig/T(a){value}>>endobj trailer<</Root 1 0 R>>"
+        );
+        let pdf = Pdf::open(text, &OpenOptions::default()).unwrap();
+        assert!((pdf.pages()[0].width - 25.4).abs() < 1e-9);
+        pdf.is_signed()
+    };
     assert!(!open("form.pdf").is_signed());
-    let text = "%PDF-1.7\n1 0 obj<</Type/Catalog/Pages 2 0 R/AcroForm<</SigFlags 3/Fields[]>>>>endobj\n\
-        2 0 obj<</Type/Pages/Count 1/Kids[3 0 R]>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 72 72]>>endobj\n\
-        trailer<</Root 1 0 R>>";
-    let pdf = Pdf::open(text, &OpenOptions::default()).unwrap();
-    assert!(pdf.is_signed());
-    assert!((pdf.pages()[0].width - 25.4).abs() < 1e-9);
+    assert!(signed("/V<</Type/Sig/Filter/Adobe.PPKLite/Contents<00>>>"));
+    // A place to sign is no signature.
+    assert!(!signed(""));
+}
+
+#[test]
+fn an_opened_file_is_asked_again_and_again() {
+    let options = OpenOptions {
+        unpacked: 100_000,
+        ..OpenOptions::default()
+    };
+    let pdf = Pdf::open(crate::bytes("attached.pdf"), &options).unwrap();
+    for _ in 0..200 {
+        assert!(!pdf.attachments().unwrap().is_empty());
+    }
 }
 
 #[test]

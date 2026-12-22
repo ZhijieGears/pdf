@@ -7,6 +7,9 @@
 )]
 
 mod broken;
+#[cfg(feature = "text")]
+mod drawn;
+mod form;
 mod join;
 #[cfg(feature = "layout")]
 mod layout;

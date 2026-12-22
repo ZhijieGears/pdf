@@ -9,6 +9,7 @@ use sha2::{Digest, Sha256};
 use crate::content::balance;
 use crate::crypt::Locker;
 use crate::error::{Error, Limit};
+use crate::fill::{Changes, Fill, changes, has_stale_form, needs_look, redraw};
 use crate::filter::{Budget, unpack};
 use crate::object::{Dict, Object};
 use crate::page::{MM, Matrix, Place, Shape, around, numbers, rect};
@@ -84,9 +85,11 @@ struct Mark {
 /// Makes a new file: from pages of others, from empty ones, with things put on them.
 #[derive(Clone, Debug, Default)]
 pub struct Builder<'a> {
-    files: Vec<&'a Pdf>,
+    pub(crate) files: Vec<&'a Pdf>,
     /// The first file goes on in this one.
-    goes_on: bool,
+    pub(crate) goes_on: bool,
+    /// What was filled in, in the first file.
+    pub(crate) fills: Vec<Fill<'a>>,
     pages: Vec<New<'a>>,
     marks: Vec<Mark>,
 }
@@ -266,7 +269,19 @@ impl<'a> Builder<'a> {
             forms: HashMap::new(),
             seen: HashMap::new(),
             dests: HashMap::new(),
+            changes: HashMap::new(),
+            stale: HashMap::new(),
         };
+        if self.goes_on
+            && let Some(pdf) = self.files.first()
+        {
+            let pages = self
+                .pages
+                .iter()
+                .filter_map(|p| p.from.filter(|(file, _)| *file == 0));
+            let pages = pages.map(|(_, page)| page).collect();
+            copy.changes.insert(0, changes(pdf, &self.fills, &pages)?);
+        }
         copy.all()?;
         let (root, info) = copy.root(options);
         copy.rest();
@@ -310,11 +325,42 @@ struct Copier<'b, 'a> {
     seen: HashMap<u32, u32>,
     /// Where the names in a file lead.
     dests: HashMap<usize, HashMap<Vec<u8>, Object<'a>>>,
+    /// What is no longer as it was in a file.
+    changes: HashMap<usize, Changes<'a>>,
+    /// Which files have a form, and whether it asks for its fields to be drawn anew.
+    stale: HashMap<usize, Option<bool>>,
 }
 
 impl<'a> Copier<'_, 'a> {
     fn file(&self, file: usize) -> Option<&'a Pdf> {
         self.files.get(file).copied()
+    }
+
+    /// An object of a file as it is now.
+    fn object(&self, file: usize, number: u32) -> Object<'a> {
+        let changed = self.changes.get(&file).and_then(|c| c.objects.get(&number));
+        match (changed, self.file(file)) {
+            (Some(object), _) => object.clone(),
+            (None, Some(pdf)) => pdf.file.get(number),
+            (None, None) => Object::Null,
+        }
+    }
+
+    /// Whether something of a file does not come along any more.
+    fn is_gone(&self, file: usize, object: &Object<'_>) -> bool {
+        let gone = self
+            .changes
+            .get(&file)
+            .map(|c| &c.gone)
+            .filter(|g| !g.is_empty());
+        gone.is_some_and(|g| object.reference().is_some_and(|n| g.contains(&n)))
+    }
+
+    /// Whether it leads those who have a page read aloud to a field that is gone.
+    fn is_astray(&self, file: usize, object: &Object<'_>) -> bool {
+        object.dict().is_some_and(|d| {
+            d.is("Type", "OBJR") && d.get("Obj").is_some_and(|o| self.is_gone(file, o))
+        })
     }
 
     /// Whether a file goes on in the new one.
@@ -346,10 +392,9 @@ impl<'a> Copier<'_, 'a> {
 
     fn rest(&mut self) {
         while let Some((file, number, new)) = self.waiting.pop_front() {
-            let Some(pdf) = self.file(file) else { continue };
-            let mut object = pdf.file.get(number);
-            if let Some(dict) = object.dict()
-                && dict.is("Type", "Catalog")
+            let mut object = self.object(file, number);
+            if object.dict().is_some_and(|d| d.is("Type", "Catalog"))
+                || self.is_astray(file, &object)
             {
                 object = Object::Null;
             }
@@ -378,7 +423,10 @@ impl<'a> Copier<'_, 'a> {
     fn carry(&mut self, file: usize, object: &mut Object<'a>) {
         match object {
             Object::Ref(n) => *object = self.refer(file, *n).map_or(Object::Null, Object::New),
-            Object::List(list) => list.iter_mut().for_each(|o| self.carry(file, o)),
+            Object::List(list) => {
+                list.retain(|o| !self.is_astray(file, o));
+                list.iter_mut().for_each(|o| self.carry(file, o));
+            }
             Object::Dict(dict) | Object::Stream(dict, _) => self.carry_dict(file, dict),
             Object::Null
             | Object::Bool(_)
@@ -409,11 +457,11 @@ impl<'a> Copier<'_, 'a> {
             return Some(*new);
         }
         let pdf = self.file(file)?;
-        // A page that is not in the new file, or the tree they hang in.
-        if pdf.file.tree.contains(&number) {
+        // A page that is not in the new file, or the tree they hang in; a field that is gone.
+        if pdf.file.tree.contains(&number) || self.is_gone(file, &Object::Ref(number)) {
             return None;
         }
-        let new = match pdf.file.get(number) {
+        let new = match self.object(file, number) {
             Object::Null => return None,
             Object::Stream(mut dict, data) => {
                 dict.remove("Length");
@@ -479,22 +527,30 @@ impl<'a> Copier<'_, 'a> {
                 }
                 let notes = pdf.file.find(&dict, "Annots");
                 dict.remove("Annots");
-                let kept = self.notes(file, pdf, &notes, &mut fields);
+                let kept = self.notes(file, pdf, &notes, true, &mut fields)?;
                 if !kept.is_empty() {
                     dict.set("Annots", Object::List(kept));
                 }
+            } else if self.changes.get(&file).is_some_and(|c| !c.gone.is_empty())
+                && let Object::List(mut notes) = pdf.file.find(&dict, "Annots")
+            {
+                let flat: Vec<Object<'a>> =
+                    notes.extract_if(.., |o| self.is_gone(file, o)).collect();
+                for number in flat.iter().filter_map(Object::reference) {
+                    let note = dict_of(self.object(file, number));
+                    if is_seen(pdf, &note) {
+                        fields.extend(self.look(file, pdf, &note));
+                    }
+                }
+                dict.set("Annots", Object::List(notes));
             }
             if let Some(object) = dict.remove("Contents") {
                 content = contents(pdf, object);
             }
             if !puts.is_empty() || !fields.is_empty() {
                 state = joined(pdf, &content).map_or((0, 0), |c| balance(&c));
-                let mut own = dict_of(pdf.file.find(&dict, "Resources"));
-                for name in ["XObject", "ExtGState"] {
-                    let there = dict_of(pdf.file.find(&own, name));
-                    own.set(name, Object::Dict(there));
-                }
-                dict.set("Resources", Object::Dict(own));
+                let uses = self.open_uses(pdf, &dict);
+                dict.set("Resources", uses);
             }
             self.carry_dict(file, &mut dict);
             content.iter_mut().for_each(|o| self.carry(file, o));
@@ -511,10 +567,9 @@ impl<'a> Copier<'_, 'a> {
         if !before.is_empty() || !after.is_empty() {
             let mut end = Vec::new();
             if !content.is_empty() {
-                let (open, lacking) = state;
-                before.extend_from_slice("q ".repeat(lacking + 1).as_bytes());
-                end.push(b'\n');
-                end.extend_from_slice("Q ".repeat(open + 1).as_bytes());
+                let (open, close) = around_content(state);
+                before.extend_from_slice(open.as_bytes());
+                end.extend_from_slice(close.as_bytes());
             }
             end.extend_from_slice(&after);
             for (at, bytes) in [(0, before), (content.len() + 1, end)] {
@@ -531,19 +586,34 @@ impl<'a> Copier<'_, 'a> {
         Ok(dict)
     }
 
+    /// What a page uses, with the lists in it to which something is added.
+    fn open_uses(&self, pdf: &'a Pdf, page: &Dict<'a>) -> Object<'a> {
+        let mut own = dict_of(pdf.file.find(page, "Resources"));
+        for name in ["XObject", "ExtGState"] {
+            let there = dict_of(pdf.file.find(&own, name));
+            own.set(name, Object::Dict(there));
+        }
+        Object::Dict(own)
+    }
+
     /// What of the notes on a page comes along: links within the new file and to the web. Fields become what they look like.
     fn notes(
         &mut self,
         file: usize,
         pdf: &'a Pdf,
         notes: &Object<'a>,
+        links: bool,
         fields: &mut Vec<(Matrix, u32)>,
-    ) -> Vec<Object<'a>> {
+    ) -> Result<Vec<Object<'a>>, Error> {
         let mut kept = Vec::new();
-        for note in notes.list().unwrap_or_default() {
-            let mut note = dict_of(pdf.file.follow(note));
+        for object in notes.list().unwrap_or_default() {
+            let now = |copy: &Self| match object.reference() {
+                Some(number) => dict_of(copy.object(file, number)),
+                None => dict_of(object.clone()),
+            };
+            let mut note = now(self);
             if note.is("Subtype", "Link") {
-                if self.link(file, pdf, &mut note) {
+                if links && self.link(file, pdf, &mut note) {
                     for name in ["P", "StructParent", "AA", "PA"] {
                         note.remove(name);
                     }
@@ -552,16 +622,22 @@ impl<'a> Copier<'_, 'a> {
                 }
                 continue;
             }
-            // What is hidden, and what is on no screen; and windows that pop up.
-            let flags = pdf.file.find(&note, "F").int().unwrap_or(0);
-            if flags & 0b10_0010 != 0 || note.is("Subtype", "Popup") {
+            if !is_seen(pdf, &note) {
                 continue;
+            }
+            // Of a file that leaves drawing its fields to others there would be nothing to see.
+            let drawn = self.changes.get(&file).is_some_and(|c| c.drawn);
+            let form = self.stale.entry(file);
+            let form = *form.or_insert_with(|| has_stale_form(&pdf.file));
+            if !drawn && form.is_some_and(|stale| needs_look(&pdf.file, stale, &note)) {
+                redraw(pdf, self.changes.entry(file).or_default())?;
+                note = now(self);
             }
             if let Some(field) = self.look(file, pdf, &note) {
                 fields.push(field);
             }
         }
-        kept
+        Ok(kept)
     }
 
     /// Whether a link still leads somewhere; where it leads is then said without names.
@@ -634,14 +710,18 @@ impl<'a> Copier<'_, 'a> {
         let looks = dict_of(pdf.file.find(note, "AP"));
         let normal = looks.get("N")?.clone();
         let mut object = normal;
-        if let Object::Dict(states) = pdf.file.follow(&object) {
+        let first = match object.reference() {
+            Some(number) => self.object(file, number),
+            None => object.clone(),
+        };
+        if let Object::Dict(states) = first {
             let Object::Name(state) = pdf.file.find(note, "AS") else {
                 return None;
             };
             object = states.get(std::str::from_utf8(&state).ok()?)?.clone();
         }
         let number = object.reference()?;
-        let Object::Stream(form, _) = pdf.file.get(number) else {
+        let Object::Stream(form, _) = self.object(file, number) else {
             return None;
         };
         let own = <[f64; 4]>::try_from(numbers(&pdf.file, &form, "BBox")?).ok()?;
@@ -809,7 +889,11 @@ impl<'a> Copier<'_, 'a> {
         let page = dict_of(pdf.file.get(leaf.number));
         let content = page.get("Contents").cloned().unwrap_or_default();
         let mut content = contents(pdf, content);
-        let one = if content.len() == 1 {
+        // What is written into its fields is seen on it, too.
+        let mut fields = Vec::new();
+        let notes = pdf.file.find(&page, "Annots");
+        self.notes(file, pdf, &notes, false, &mut fields)?;
+        let one = if content.len() == 1 && fields.is_empty() {
             content.pop()
         } else {
             None
@@ -838,7 +922,16 @@ impl<'a> Copier<'_, 'a> {
             "Group",
             page.get("Group").cloned().unwrap_or(Object::Dict(group)),
         );
-        self.carry_dict(file, &mut dict);
+        let mut data = data;
+        if fields.is_empty() {
+            self.carry_dict(file, &mut dict);
+        } else {
+            let uses = self.open_uses(pdf, &dict);
+            dict.set("Resources", uses);
+            self.carry_dict(file, &mut dict);
+            let (_, after) = self.draw(&mut dict, shape, &[], fields)?;
+            data = Cow::Owned(within(balance(&data), &data, &after));
+        }
         let number = self.writer.number();
         self.write(number, Object::Stream(dict, data));
         self.forms.insert((file, n), number);
@@ -867,6 +960,14 @@ impl<'a> Copier<'_, 'a> {
                 .unwrap_or_default();
         }
         root.remove("Pages");
+        // What Adobe signed so that its reader fills it in, or somebody so that nobody changes it: both are not so any more.
+        root.remove("Perms");
+        if let Some(form) = self.changes.get(&0).and_then(|c| c.form.clone()) {
+            root.remove("AcroForm");
+            if !form.0.is_empty() {
+                root.set("AcroForm", Object::Dict(form));
+            }
+        }
         let marks = self.marks(base.is_some(), options.only_bookmarks);
         if !marks.is_empty() || options.only_bookmarks {
             root.remove("Outlines");
@@ -980,6 +1081,26 @@ impl<'a> Copier<'_, 'a> {
         self.writer.object(number, &Object::Dict(dict));
         number
     }
+}
+
+/// What has to stand before and after a content so that nothing it leaves open or closes changes what is drawn next.
+fn around_content((open, lacking): (usize, usize)) -> (String, String) {
+    (
+        "q ".repeat(lacking + 1),
+        format!("\n{}", "Q ".repeat(open + 1)),
+    )
+}
+
+/// A content with more after it.
+fn within(state: (usize, usize), content: &[u8], after: &[u8]) -> Vec<u8> {
+    let (open, close) = around_content(state);
+    [open.as_bytes(), content, close.as_bytes(), after].concat()
+}
+
+/// Whether a note or a field is seen: not one that is hidden or on no screen, nor a window that pops up.
+fn is_seen(pdf: &Pdf, note: &Dict<'_>) -> bool {
+    let flags = pdf.file.find(note, "F").int().unwrap_or(0);
+    flags & 0b10_0010 == 0 && !note.is("Subtype", "Popup")
 }
 
 /// The streams of what is on a page.

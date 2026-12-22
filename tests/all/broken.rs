@@ -3,10 +3,10 @@ use pdf::{Anchor, Builder, OpenOptions, Pdf, Place, SaveOptions, Stamp};
 use crate::{bytes, open};
 
 /// Numbers that look like chance, and are the same every time.
-struct Chance(u64);
+pub struct Chance(pub u64);
 
 impl Chance {
-    fn below(&mut self, most: usize) -> usize {
+    pub fn below(&mut self, most: usize) -> usize {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
@@ -14,7 +14,7 @@ impl Chance {
     }
 }
 
-fn spoil(good: &[u8], chance: &mut Chance) -> Vec<u8> {
+pub fn spoil(good: &[u8], chance: &mut Chance) -> Vec<u8> {
     const WORDS: [&[u8]; 12] = [
         b"-1",
         b"0",

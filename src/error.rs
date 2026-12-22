@@ -13,8 +13,10 @@ pub enum Limit {
     Data,
     /// Dots of a picture of a page.
     Dots,
-    /// Letters on a page.
+    /// Letters on a page, or in the values of a form.
     Letters,
+    /// Fields of a form, or how deep one is in others.
+    Fields,
 }
 
 impl Limit {
@@ -27,6 +29,7 @@ impl Limit {
             Self::Data => "data",
             Self::Dots => "dots",
             Self::Letters => "letters",
+            Self::Fields => "fields",
         }
     }
 }
@@ -42,6 +45,49 @@ pub struct Fault {
     pub column: usize,
     /// What is wrong, in English, for those who write layouts.
     pub message: String,
+}
+
+/// Why a value cannot be filled in.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Why {
+    /// There is no field of this name.
+    Unknown,
+    /// It takes a value of another kind, or none at all: a push button, a signature.
+    WrongKind,
+    /// It is none of those the field lets one choose from.
+    NoChoice,
+    /// It has more letters than this.
+    TooLong(usize),
+    /// It has several lines, and the field takes one.
+    OneLine,
+    /// It is asked for by the field in a way that must not be written into a file: a password.
+    Password,
+    /// These letters are in no typeface of the form, and in none that was given.
+    NoLetters(String),
+}
+
+impl Why {
+    /// What it is called: never changes once published.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Unknown => "unknown",
+            Self::WrongKind => "wrong_kind",
+            Self::NoChoice => "no_choice",
+            Self::TooLong(_) => "too_long",
+            Self::OneLine => "one_line",
+            Self::Password => "password",
+            Self::NoLetters(_) => "no_letters",
+        }
+    }
+}
+
+/// A field that cannot be filled in as asked.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FieldFault {
+    /// Its full name.
+    pub field: String,
+    /// What is wrong.
+    pub why: Why,
 }
 
 /// Why something could not be done. [`Error::code`] is what programs go by.
@@ -67,6 +113,14 @@ pub enum Error {
     BadData,
     /// The layout has faults, or does not fit the data.
     BadLayout(Vec<Fault>),
+    /// These values cannot be filled in.
+    BadFields(Vec<FieldFault>),
+    /// Its form is of another kind, XFA, that only programs of Adobe know.
+    Xfa,
+    /// Somebody signed it: filling it in would make that invalid.
+    Signed,
+    /// Its author does not allow filling it in, and it was not opened with the password of the owner.
+    NotAllowed,
 }
 
 impl Error {
@@ -83,6 +137,10 @@ impl Error {
             Self::BadFont(_) => "bad_font",
             Self::BadData => "bad_data",
             Self::BadLayout(_) => "bad_layout",
+            Self::BadFields(_) => "bad_fields",
+            Self::Xfa => "xfa",
+            Self::Signed => "signed",
+            Self::NotAllowed => "not_allowed",
         }
     }
 }
@@ -102,12 +160,27 @@ impl fmt::Display for Error {
                 } = fault;
                 write!(f, "\n{file}:{line}:{column}: {message}")
             }),
+            Self::BadFields(faults) => faults.iter().try_for_each(|fault| {
+                write!(f, "\n{}: {}", fault.field, fault.why.code())?;
+                match &fault.why {
+                    Why::TooLong(most) => write!(f, ": {most}"),
+                    Why::NoLetters(letters) => write!(f, ": {letters}"),
+                    Why::Unknown
+                    | Why::WrongKind
+                    | Why::NoChoice
+                    | Why::OneLine
+                    | Why::Password => Ok(()),
+                }
+            }),
             Self::Damaged
             | Self::Locked
             | Self::UnknownLock
             | Self::BadPicture
             | Self::BadSize
-            | Self::BadData => Ok(()),
+            | Self::BadData
+            | Self::Xfa
+            | Self::Signed
+            | Self::NotAllowed => Ok(()),
         }
     }
 }

@@ -1,10 +1,10 @@
 [package]
 name = "pdf"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.100"
 license = "Apache-2.0"
-description = "PDF files laid out from data, joined, split, numbered, stamped, locked and read"
+description = "PDF files laid out from data, joined, split, numbered, stamped, filled in, locked and read"
 repository = "https://github.com/ZhijieGears/pdf"
 publish = false
 
@@ -20,12 +20,16 @@ sha2 = "0.11"
 hayro = { version = "0.7.1", optional = true }
 hayro-interpret = { version = "0.7.0", optional = true }
 kurbo = { version = "0.13", optional = true }
+rustybuzz = { version = "0.20.1", optional = true }
 serde = { version = "1", optional = true }
 serde_json = { version = "1.0.157", optional = true }
+subsetter = { version = "0.2.6", optional = true }
 typst = { version = "0.15.1", optional = true }
 typst-assets = { version = "0.15.1", features = ["fonts"], optional = true }
 typst-layout = { version = "0.15.1", optional = true }
 typst-pdf = { version = "0.15.1", optional = true }
+unicode-bidi = { version = "0.3", optional = true }
+unicode-script = { version = "0.5", optional = true }
 
 [dev-dependencies]
 serde_json = "1.0.157"
@@ -43,6 +47,8 @@ layout = ["dep:serde", "dep:serde_json", "dep:typst", "dep:typst-assets", "dep:t
 preview = ["dep:hayro", "dep:hayro-interpret"]
 # Takes the words out of pages.
 text = ["dep:hayro-interpret", "dep:kurbo"]
+# Fills in forms with letters they have no typeface for, Chinese above all, from typefaces the caller gives.
+typefaces = ["dep:rustybuzz", "dep:subsetter", "dep:unicode-bidi", "dep:unicode-script"]
 
 [package.metadata.docs.rs]
 all-features = true

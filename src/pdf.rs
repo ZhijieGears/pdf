@@ -3,7 +3,8 @@
 use std::collections::HashSet;
 
 use crate::error::Error;
-use crate::filter::unpack;
+use crate::filter::{Budget, unpack};
+use crate::form::Form;
 use crate::object::{Dict, Object};
 use crate::page::{MM, Shape};
 use crate::read::{File, OpenOptions};
@@ -146,13 +147,8 @@ impl Pdf {
 
     /// Whether somebody signed it: any change, even a stamp, makes the signature invalid.
     pub fn is_signed(&self) -> bool {
-        let root = self.file.get(self.file.root);
-        let form = root.dict().map(|d| self.file.find(d, "AcroForm"));
-        let flags = form
-            .as_ref()
-            .and_then(Object::dict)
-            .map(|d| self.file.find(d, "SigFlags"));
-        flags.and_then(|f| f.int()).is_some_and(|f| f & 1 == 1)
+        // A form too large to look through may be signed.
+        Form::read(self).map_or(true, |form| form.is_signed())
     }
 
     /// Its title; empty if it has none.
@@ -168,6 +164,7 @@ impl Pdf {
     /// The files in it.
     pub fn attachments(&self) -> Result<Vec<Attachment>, Error> {
         let mut all = Vec::new();
+        let budget = Budget::new(self.file.unpacked);
         for (_, object) in names(&self.file, "EmbeddedFiles") {
             let said = self.file.follow(&object);
             let Some(said) = said.dict() else { continue };
@@ -183,7 +180,7 @@ impl Pdf {
             let name = ["UF", "F"].iter().map(|n| self.file.find(said, n));
             let name = name.into_iter().find_map(|o| o.text().map(words));
             let sort = self.file.find(&dict, "Subtype");
-            let Some(bytes) = unpack(&dict, &data, &self.file.budget)? else {
+            let Some(bytes) = unpack(&dict, &data, &budget)? else {
                 return Err(Error::Damaged);
             };
             all.push(Attachment {

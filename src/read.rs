@@ -1,6 +1,7 @@
 //! Finds the objects of a file: by its own table, or, where that is broken, by looking at all of it.
 
 use std::borrow::Cow;
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
@@ -22,6 +23,8 @@ pub struct OpenOptions {
     pub pages: usize,
     /// Bytes at most of what is unpacked to find pages and objects. What is on the pages is not unpacked.
     pub unpacked: u64,
+    /// Fields of a form at most.
+    pub fields: usize,
 }
 
 impl Default for OpenOptions {
@@ -31,7 +34,34 @@ impl Default for OpenOptions {
             objects: 2_000_000,
             pages: 100_000,
             unpacked: 512 << 20,
+            fields: 100_000,
         }
+    }
+}
+
+thread_local! {
+    /// The bytes objects were read from here, over and over again if they were asked for so.
+    static READ: Cell<u64> = const { Cell::new(0) };
+}
+
+/// Ends work that reads the same large objects again and again: a small file could ask for years of it.
+#[derive(Debug)]
+pub(crate) struct Patience {
+    until: u64,
+}
+
+impl Patience {
+    pub fn new(file: &File) -> Self {
+        Self {
+            until: READ.get().saturating_add(file.unpacked),
+        }
+    }
+
+    pub fn check(&self) -> Result<(), Error> {
+        if READ.get() > self.until {
+            return Err(Error::TooLarge(Limit::Unpacked));
+        }
+        Ok(())
     }
 }
 
@@ -78,7 +108,12 @@ pub(crate) struct File {
     pub leaves: Vec<Leaf>,
     /// The pages and the nodes above them.
     pub tree: HashSet<u32>,
-    most: usize,
+    /// Objects at most.
+    pub most: usize,
+    /// Fields at most.
+    pub fields: usize,
+    /// Bytes at most of what is unpacked for one question.
+    pub unpacked: u64,
 }
 
 /// What the end of a file says.
@@ -141,6 +176,8 @@ impl File {
             leaves: Vec::new(),
             tree: HashSet::new(),
             most: options.objects,
+            fields: options.fields,
+            unpacked: options.unpacked,
         };
         let mut trailer = Trailer::default();
         let found = file.table(&mut trailer)? && file.is_true();
@@ -494,6 +531,12 @@ impl File {
         let mut lexer = Lexer::new(&self.bytes, at);
         let (_, version) = lexer.head().filter(|(n, _)| *n == number)?;
         let mut object = self.body(&mut lexer)?;
+        // What is in a stream is only read if it is unlocked.
+        let held = match &object {
+            Object::Stream(_, data) if self.lock.is_none() => data.len(),
+            _ => 0,
+        };
+        READ.set(READ.get() + (lexer.at - at).saturating_sub(held) as u64);
         let Some(lock) = &self.lock else {
             return Some(object);
         };
@@ -527,7 +570,10 @@ impl File {
                     .get(*nth as usize)
                     .filter(|(n, _)| *n == number);
                 let place = named.or_else(|| packed.places.iter().find(|(n, _)| *n == number))?;
-                Lexer::new(&packed.bytes, place.1).object()
+                let mut lexer = Lexer::new(&packed.bytes, place.1);
+                let object = lexer.object();
+                READ.set(READ.get() + lexer.at.saturating_sub(place.1) as u64);
+                object
             }),
         };
         object.unwrap_or_default()
