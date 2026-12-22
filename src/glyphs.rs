@@ -1,4 +1,5 @@
 //! What the letters of a form are called, where its typefaces have them, and how wide they are in those every program has.
+//! The names come from the Adobe Glyph List, see the file NOTICE.
 
 /// Letters of western Europe: what each is, its name in a typeface, and its width in Helvetica, Helvetica bold, Times, Times bold,
 /// Times italic and Times bold italic, in thousandths of the height of a letter.
