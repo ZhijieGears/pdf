@@ -430,7 +430,7 @@ Measured on one core of a laptop (Intel Core i5-12450H). Memory is what comes on
 | Join 100 files of 5 pages | 0.008 s | 2 MB |
 | Join 1000 labels, each with the letters it needs, 7 MB together | 0.04 s | about their size, and 17 MB |
 | Put page numbers on 69 pages | 0.06 s | 18 MB |
-| Fill in a form of 100 fields; with Chinese, from a typeface of 19 MB | 0.004 s; 0.005 s | 2 MB; 4 MB |
+| Fill in a form of 100 fields; with Chinese, from a typeface of 19 MB | 0.005 s; 0.006 s | 3 MB; 4 MB |
 | Draw a page of A4 at 96 dots an inch | 0.011 s | 15 MB |
 | Read the words of 75 pages with 3000 lines | 0.11 s | 5 MB |
 | Lay out 1 page; 7 pages with 300 lines; 69 pages with 3000 lines, 146 KB of data | 0.0015 s; 0.05 s; 0.5 s | 10 MB; 31 MB; 220 MB |
