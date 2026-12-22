@@ -17,7 +17,7 @@ What it does **not** do: change the text in a file, turn files into Word or HTML
 pdf = { git = "https://github.com/ZhijieGears/pdf", tag = "v0.3.0", features = ["layout", "preview", "text", "typefaces"] }
 ```
 
-Without features it is small and builds in seconds, pages and forms are all there, and a program that fills in forms is 1.3 MB large. `layout` is the one that is slow to build: some minutes the first time, and about 60 MB more in the program; the others add seconds: `preview` about 10 MB, `text` about 6 MB, both together as much as `preview` alone, `typefaces` 2 MB, most of it there already with `layout`.
+Without features it is small and builds in seconds, pages and forms are all there, and a program that fills in forms is 1.5 MB large. `layout` is the one that is slow to build: some minutes the first time, and about 60 MB more in the program; the others add seconds: `preview` about 10 MB, `text` about 6 MB, both together as much as `preview` alone, `typefaces` 2 MB, most of it there already with `layout`.
 
 Pages, stamps, pictures and typefaces are counted **from 0**; only the lines and columns of a `Fault` count from 1. Lengths are millimetres as `f64`, the size of letters is in points.
 
