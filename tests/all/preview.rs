@@ -75,3 +75,31 @@ fn a_picture_too_large_is_not_drawn() {
         Error::TooLarge(Limit::Unpacked)
     );
 }
+
+#[test]
+fn a_page_that_never_ends_is_not_drawn() {
+    let bomb = Pdf::open(crate::bomb(), &OpenOptions::default()).unwrap();
+    assert_eq!(
+        bomb.preview(0, &PreviewOptions::default()).unwrap_err(),
+        Error::TooLarge(Limit::Unpacked)
+    );
+    // It may be longer than most, as long as it ends.
+    assert!(
+        drawn_often(20)
+            .preview(0, &PreviewOptions::default())
+            .is_ok()
+    );
+}
+
+/// The same picture many times.
+fn drawn_often(times: usize) -> Pdf {
+    let mark = Picture::open(&bytes("stamp.png")).unwrap();
+    let mut builder = Builder::new();
+    builder.add_blank(50.0, 50.0).unwrap();
+    for _ in 0..times {
+        builder
+            .stamp(0, Stamp::Picture(&mark), &Place::default())
+            .unwrap();
+    }
+    again(&builder)
+}

@@ -2,18 +2,16 @@
 
 use std::sync::Arc;
 
-use hayro::hayro_interpret::InterpreterSettings;
-use hayro::hayro_interpret::font::FontQuery;
 use hayro::vello_cpu::color::palette::css::WHITE;
 use hayro::{RenderCache, RenderSettings};
+use hayro_interpret::InterpreterSettings;
+use hayro_interpret::font::FontQuery;
 
 use crate::build::{Builder, SaveOptions};
+use crate::check::check;
 use crate::error::{Error, Limit};
-use crate::filter::{Budget, peel};
-use crate::object::Object;
+use crate::letters::encoding;
 use crate::pdf::Pdf;
-use crate::picture::Picture;
-use crate::read::{File, OpenOptions};
 
 /// How to draw a page.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -24,7 +22,7 @@ pub struct PreviewOptions {
     pub font: Option<Arc<Vec<u8>>>,
     /// Dots at most, of the picture and of each one on the page.
     pub dots: u64,
-    /// Bytes at most of what is unpacked for the page.
+    /// Bytes at most of what is unpacked for the page. What is used many times counts each time, a picture with a byte for each dot.
     pub unpacked: u64,
 }
 
@@ -46,7 +44,7 @@ impl Pdf {
         one.add_page(self, page)?;
         // A file with this page alone, no longer locked: what draws it finds nothing else.
         let bytes = one.save(&SaveOptions::default())?;
-        check(&bytes, options)?;
+        check(&bytes, Some(options.dots), options.unpacked)?;
         let size = self.pages().get(page).ok_or(Error::NoPage(page))?;
         let scale = options.dpi as f32 / 72.0;
         let dots = |mm: f64| mm / 25.4 * f64::from(options.dpi);
@@ -58,7 +56,7 @@ impl Pdf {
         if width * height > options.dots as f64 || width >= side || height >= side {
             return Err(Error::TooLarge(Limit::Dots));
         }
-        let pdf = hayro::hayro_syntax::Pdf::new(bytes).map_err(|_| Error::Damaged)?;
+        let pdf = hayro_interpret::hayro_syntax::Pdf::new(bytes).map_err(|_| Error::Damaged)?;
         let page = pdf.pages().first().ok_or(Error::Damaged)?;
         // What a page is measured in may be another than a point.
         let (own, _) = page.render_dimensions();
@@ -80,6 +78,7 @@ impl Pdf {
                     Some(font_asked.pick_standard_font().get_font_data())
                 }
             }),
+            cmap_resolver: Arc::new(encoding),
             ..InterpreterSettings::default()
         };
         let drawn = hayro::render(
@@ -118,41 +117,4 @@ impl Pdf {
         written.map_err(|_| Error::BadSize)?;
         Ok(out)
     }
-}
-
-/// Whether what is on a page stays within limits: what draws it knows none.
-fn check(bytes: &[u8], options: &PreviewOptions) -> Result<(), Error> {
-    let file = File::open(bytes.to_vec(), &OpenOptions::default())?;
-    let budget = Budget::new(options.unpacked);
-    for number in file.numbers() {
-        let Object::Stream(dict, data) = file.get(number) else {
-            continue;
-        };
-        let side = |name: &str| file.find(&dict, name).int().unwrap_or(0).max(0) as u64;
-        let mut dots = side("Width").saturating_mul(side("Height"));
-        let mut plain = dict.clone();
-        for name in ["Filter", "DecodeParms"] {
-            plain.set(name, file.find(&dict, name));
-        }
-        let (data, still) = peel(&plain, &data, &budget)?;
-        // These say how large they are themselves.
-        let own = match still {
-            Some(b"DCTDecode" | b"DCT") => Picture::open(&data).ok().map(|p| p.dots()),
-            Some(b"JPXDecode") => jpeg2000(&data),
-            _ => None,
-        };
-        if let Some((width, height)) = own {
-            dots = dots.max(u64::from(width) * u64::from(height));
-        }
-        if dots > options.dots {
-            return Err(Error::TooLarge(Limit::Dots));
-        }
-    }
-    Ok(())
-}
-
-fn jpeg2000(data: &[u8]) -> Option<(u32, u32)> {
-    let at = memchr::memmem::find(data, &[0xFF, 0x4F, 0xFF, 0x51])?;
-    let four = |n: usize| Some(u32::from_be_bytes(*data.get(at + n..)?.first_chunk::<4>()?));
-    Some((four(8)?, four(12)?))
 }

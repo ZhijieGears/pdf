@@ -5,17 +5,18 @@ PDF files for programs written in Rust:
 - **Pages**: joins files, takes pages out, turns them, puts pictures, page numbers, watermarks and other pages on them, writes a table of contents, locks with a password.
 - **Layouts** (feature `layout`): makes a file from data and a template: invoices, packing lists, labels, reports of a hundred pages with the head of the table on each. Laid out by [Typst](https://typst.app/docs), which is built in: no other program is started.
 - **Previews** (feature `preview`): draws a page as a PNG.
+- **Words** (feature `text`): takes the words out of a page, with where each stands.
 
 Everything is a plain function: no file is opened, no network, clock or random source is used, and what one print laid out is forgotten when it ends. The same input gives the same bytes. There is no `unsafe` code in this crate. Only Typst uses threads, those of `rayon` for the whole program; one is as fast for files of this kind.
 
-What it does **not** do: change the text in a file, take the text out of one, turn files into Word or HTML, read scanned pages, fill in fields, sign or check signatures, repair what is drawn on a page.
+What it does **not** do: change the text in a file, turn files into Word or HTML, read scanned pages (they are pictures), find out what is a table, fill in fields, sign or check signatures, repair what is drawn on a page.
 
 ```toml
 [dependencies]
-pdf = { git = "https://github.com/ZhijieGears/pdf", tag = "v0.1.0", features = ["layout", "preview"] }
+pdf = { git = "https://github.com/ZhijieGears/pdf", tag = "v0.2.0", features = ["layout", "preview", "text"] }
 ```
 
-Without features it is small and builds in seconds. `layout` adds about 60 MB to the program and some minutes to its first build; `preview` about 10 MB.
+Without features it is small and builds in seconds. `layout` adds about 60 MB to the program and some minutes to its first build; `preview` about 10 MB, `text` about 6 MB, both together as much as `preview` alone.
 
 Pages, stamps, pictures and typefaces are counted **from 0**; only the lines and columns of a `Fault` count from 1. Lengths are millimetres as `f64`, the size of letters is in points.
 
@@ -265,6 +266,41 @@ fn thumbnail(file: &Pdf) -> Result<Vec<u8>, Error> {
 
 `PreviewOptions { dpi, font, dots, unpacked }`: 96 dots an inch usually. `font: Option<Arc<Vec<u8>>>` is for Chinese, Japanese and Korean text whose typeface the file names and does not hold.
 
+## Words
+
+```rust
+use pdf::{Error, Pdf, TextOptions, Word};
+
+fn total(invoice: &Pdf) -> Result<Option<String>, Error> {
+    let words: Vec<Word> = invoice.words(0, &TextOptions::default())?;
+    let Some(label) = words.iter().find(|w| w.text == "Total") else { return Ok(None) };
+    // What stands on the same line, to the right of it.
+    let beside = words.iter().filter(|w| (w.top - label.top).abs() < 1.0 && w.left > label.left);
+    Ok(beside.min_by(|a, b| a.left.total_cmp(&b.left)).map(|w| w.text.clone()))
+}
+# let press = pdf::Press::new([])?;
+# let template = pdf::Template::new("#set page(width: 100mm, height: 50mm)\nTotal #h(20mm) 12.50\n\nThank you");
+# let bytes = press.print(&template, &(), &Default::default())?.bytes;
+let invoice = Pdf::open(bytes, &Default::default())?;
+assert_eq!(total(&invoice)?.as_deref(), Some("12.50"));
+assert_eq!(invoice.text(0, &TextOptions::default())?, "Total 12.50\nThank you"); // to search in, say
+# Ok::<(), Error>(())
+```
+
+`words` gives the words of one page, `text` the same words as one `String`: a space between words of a line, a new line wherever the next word is on another. Both keep the order the file has, which is mostly, not always, the order people read in; a program that needs places goes by `left` and `top`.
+
+A `Word` is letters that stand together with no space in them, so a line of Chinese is one. Its fields:
+
+| Field | |
+| --- | --- |
+| `text: String` | Its letters. One the file does not tell is `\u{FFFD}`; if all are, the file was made without saying which letters it shows |
+| `left`, `top`, `width`, `height` | Millimetres from the upper left of the page as it is shown; the height is that of any letter, not of these |
+| `size` | Of its letters, in points |
+| `turn` | Degrees to the left: 0 upright, 90 upwards, -90 downwards, as Chinese written in columns |
+| `hidden: bool` | It is there and not seen: the words put behind the picture of a scanned page |
+
+Words outside the page are left out; words drawn twice to look bolder come once. A page that is only a picture has none. Notes and filled fields are read as they look.
+
 ## Errors
 
 `Error::code()` never changes once published; `to_string()` adds what it holds. The variants are called as the codes are: `no_page` is `Error::NoPage(n)`.
@@ -274,7 +310,7 @@ fn thumbnail(file: &Pdf) -> Result<Vec<u8>, Error> {
 | `damaged` | | No PDF, or its pages cannot be found, not even by looking at every object | Ask for the file again |
 | `locked` | | The password is missing or wrong | Ask for the password |
 | `unknown_lock` | | Locked with a certificate, or by a program of its own | Ask for an open file |
-| `too_large` | `(Limit)` | More than a limit: `objects`, `pages`, `unpacked`, `data`, `dots` | Refuse, or raise that limit |
+| `too_large` | `(Limit)` | More than a limit: `objects`, `pages`, `unpacked`, `data`, `dots`, `letters` | Refuse, or raise that limit |
 | `no_page` | `(usize)` | No page of this number; `save` without any page | Fix the call |
 | `bad_picture` | | Neither PNG nor JPEG, broken, or above 100 million dots | Ask for another picture |
 | `bad_size` | | A length, size or place that is nought, less, not a number or beyond all paper; `words` without texts | Fix the call |
@@ -291,6 +327,9 @@ fn thumbnail(file: &Pdf) -> Result<Vec<u8>, Error> {
 | `OpenOptions { objects, pages, unpacked }`: objects and pages of a file; bytes unpacked to find them, and for `attachments()` | 2000000; 100000; 512 MiB |
 | `PrintOptions { data }` | 1 MiB |
 | `PreviewOptions { dots, unpacked }`: dots of the picture drawn, and of each on the page; bytes unpacked for it | 50000000; 256 MiB |
+| `TextOptions { letters, unpacked }`: letters on the page; bytes unpacked for it | 1000000; 256 MiB |
+
+What a page uses many times counts each time in `unpacked`, a picture with a byte for each dot: a file of a few KB can ask for a drawing within a drawing without end, and is refused. Within the limit a page made to be slow can still take minutes to draw: lower it for files of strangers, or draw them where they can be stopped.
 
 Measured on one core of a laptop (Intel Core i5-12450H). Memory is what comes on top of the program and its typefaces (56 MB with a Chinese one of 19 MB):
 
@@ -301,6 +340,7 @@ Measured on one core of a laptop (Intel Core i5-12450H). Memory is what comes on
 | Join 1000 labels, each with the letters it needs, 7 MB together | 0.04 s | about their size, and 17 MB |
 | Put page numbers on 69 pages | 0.06 s | 18 MB |
 | Draw a page of A4 at 96 dots an inch | 0.011 s | 15 MB |
+| Read the words of 75 pages with 3000 lines | 0.11 s | 5 MB |
 | Lay out 1 page; 7 pages with 300 lines; 69 pages with 3000 lines, 146 KB of data | 0.0015 s; 0.05 s; 0.5 s | 10 MB; 31 MB; 220 MB |
 
 An opened file keeps its bytes, and a table of where its objects are; what is on the pages is copied as it is packed. `Press`, `Template`, `Pdf` and `Picture` are `Send` and `Sync`: keep one of each, and share it between threads.
@@ -315,7 +355,8 @@ An opened file keeps its bytes, and a table of where its objects are; what is on
 | Joining and stamping | lopdf 0.48 | Works on single objects: pages, names, fields and tables of contents are left to the caller |
 | | hayro-write 0.7 | Drops links and notes; only reads locked files |
 | | qpdf, pdfium | C++: another compiler for every system, and a way in for hostile files |
-| Previews | hayro 0.7 | Used, in the version Typst has, so that it is there once. Knows no limits: they are checked here before |
+| Previews and words | hayro 0.7 | Used, in the version Typst has, so that it is there once. Knows no limits: they are checked here before. Loses its place after a letter that a named Chinese typeface has not: put right here |
+| Words | pdf-extract 0.12, lopdf 0.48 | Text only, or not where it stands |
 
 ## Licence
 

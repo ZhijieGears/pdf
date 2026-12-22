@@ -13,6 +13,8 @@ pub enum Limit {
     Data,
     /// Dots of a picture of a page.
     Dots,
+    /// Letters on a page.
+    Letters,
 }
 
 impl Limit {
@@ -24,6 +26,7 @@ impl Limit {
             Self::Unpacked => "unpacked",
             Self::Data => "data",
             Self::Dots => "dots",
+            Self::Letters => "letters",
         }
     }
 }

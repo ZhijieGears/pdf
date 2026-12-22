@@ -191,7 +191,7 @@ impl File {
     }
 
     /// The numbers of all its objects.
-    #[cfg(feature = "preview")]
+    #[cfg(any(feature = "preview", feature = "text"))]
     pub fn numbers(&self) -> impl Iterator<Item = u32> {
         self.entries.keys().copied()
     }

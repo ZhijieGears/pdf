@@ -241,67 +241,6 @@ impl Place {
     }
 }
 
-/// How many states of drawing a page leaves open at its end, and how many more it closes than it opened.
-pub(crate) fn balance(content: &[u8]) -> (usize, usize) {
-    let (mut open, mut lacking) = (0_usize, 0_usize);
-    let mut at = 0;
-    let regular = |b: u8| !crate::object::is_space(b) && !b"()<>[]{}/%".contains(&b);
-    while let Some(&b) = content.get(at) {
-        match b {
-            b'(' => {
-                let mut deep = 0;
-                while let Some(&b) = content.get(at) {
-                    match b {
-                        b'\\' => at += 1,
-                        b'(' => deep += 1,
-                        b')' => deep -= 1,
-                        _ => {}
-                    }
-                    at += 1;
-                    if deep == 0 {
-                        break;
-                    }
-                }
-            }
-            b'%' => {
-                let rest = content.get(at..).unwrap_or_default();
-                at += memchr::memchr2(b'\n', b'\r', rest).unwrap_or(rest.len());
-            }
-            b'/' => {
-                at += 1;
-                while content.get(at).copied().is_some_and(regular) {
-                    at += 1;
-                }
-            }
-            _ if regular(b) => {
-                let from = at;
-                while content.get(at).copied().is_some_and(regular) {
-                    at += 1;
-                }
-                match content.get(from..at).unwrap_or_default() {
-                    b"q" => open += 1,
-                    b"Q" if open == 0 => lacking += 1,
-                    b"Q" => open -= 1,
-                    // A picture in the page itself: any bytes, up to its end.
-                    b"ID" => {
-                        let rest = content.get(at..).unwrap_or_default();
-                        let end = memchr::memmem::find_iter(rest, b"EI").find(|n| {
-                            let before = n.checked_sub(1).and_then(|n| rest.get(n)).copied();
-                            let after = rest.get(n + 2).copied();
-                            before.is_some_and(crate::object::is_space)
-                                && after.is_none_or(|b| !regular(b))
-                        });
-                        at += end.map_or(rest.len(), |n| n + 2);
-                    }
-                    _ => {}
-                }
-            }
-            _ => at += 1,
-        }
-    }
-    (open, lacking)
-}
-
 pub(crate) fn rect([a, b, c, d]: [f64; 4]) -> Object<'static> {
     Object::List([a, b, c, d].map(Object::Num).to_vec())
 }
@@ -351,20 +290,6 @@ mod tests {
             );
             let (x, y) = shape.inwards().then(shape.outwards()).point(30.0, 40.0);
             assert!((x - 30.0).abs() < 1e-9 && (y - 40.0).abs() < 1e-9);
-        }
-    }
-
-    #[test]
-    fn states_that_are_left_open_are_counted() {
-        for (text, is) in [
-            ("q 1 0 0 1 0 0 cm Q", (0, 0)),
-            ("q q Q", (1, 0)),
-            ("Q Q q", (1, 2)),
-            ("(q \\) q) Tj /q gs % q\nq", (1, 0)),
-            ("BI /W 1 ID q q\x01 EI q", (1, 0)),
-            ("[(Q)] TJ qq", (0, 0)),
-        ] {
-            assert_eq!(balance(text.as_bytes()), is, "{text}");
         }
     }
 }

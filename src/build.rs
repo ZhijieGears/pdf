@@ -6,11 +6,12 @@ use std::ops::Range;
 
 use sha2::{Digest, Sha256};
 
+use crate::content::balance;
 use crate::crypt::Locker;
 use crate::error::{Error, Limit};
 use crate::filter::{Budget, unpack};
 use crate::object::{Dict, Object};
-use crate::page::{MM, Matrix, Place, Shape, around, balance, numbers, rect};
+use crate::page::{MM, Matrix, Place, Shape, around, numbers, rect};
 use crate::pdf::{Page, Pdf, Rights, dict_of, names, said, words};
 use crate::picture::Picture;
 use crate::read::HANDED_DOWN;

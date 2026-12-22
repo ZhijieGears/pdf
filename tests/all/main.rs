@@ -13,6 +13,8 @@ mod layout;
 mod open;
 #[cfg(feature = "preview")]
 mod preview;
+#[cfg(feature = "text")]
+mod text;
 
 use pdf::{Builder, Error, OpenOptions, Pdf, SaveOptions};
 
@@ -61,4 +63,35 @@ fn inside(bytes: &[u8]) -> String {
         }
     }
     all
+}
+
+/// A page drawn by these words, with Helvetica as `F`.
+#[cfg(feature = "text")]
+fn drawn(size: &str, content: &str) -> Pdf {
+    let file = format!(
+        "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj \
+        3 0 obj<</Type/Page/Parent 2 0 R/MediaBox{size}/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>endobj \
+        4 0 obj<</Length {}>>stream\n{content}\nendstream endobj \
+        5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>endobj trailer<</Root 1 0 R>>",
+        content.len()
+    );
+    Pdf::open(file, &OpenOptions::default()).unwrap()
+}
+
+/// A small file whose page uses something ten times that uses something else ten times, thirty times over.
+#[cfg(any(feature = "text", feature = "preview"))]
+fn bomb() -> String {
+    let mut file = String::from(
+        "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj \
+        3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 72 72]/Contents 10 0 R/Resources<</XObject<</A 11 0 R>>>>>>endobj ",
+    );
+    let content = "/A Do ".repeat(10);
+    for n in 10..40 {
+        file += &format!(
+            "{n} 0 obj<</Subtype/Form/BBox[0 0 72 72]/Resources<</XObject<</A {} 0 R>>>>/Length {}>>stream\n{content}\nendstream endobj ",
+            n + 1,
+            content.len()
+        );
+    }
+    file + "trailer<</Root 1 0 R>>"
 }
