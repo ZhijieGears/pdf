@@ -9,6 +9,10 @@ pub enum Limit {
     Pages,
     /// Bytes that had to be unpacked.
     Unpacked,
+    /// Bytes of data to lay out.
+    Data,
+    /// Dots of a picture of a page.
+    Dots,
 }
 
 impl Limit {
@@ -18,8 +22,23 @@ impl Limit {
             Self::Objects => "objects",
             Self::Pages => "pages",
             Self::Unpacked => "unpacked",
+            Self::Data => "data",
+            Self::Dots => "dots",
         }
     }
+}
+
+/// Something wrong with a layout, or worth a look.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Fault {
+    /// The file it is in; empty if in none.
+    pub file: String,
+    /// Its line, from 1; 0 if in none.
+    pub line: usize,
+    /// Its letter in the line, from 1; 0 if in none.
+    pub column: usize,
+    /// What is wrong, in English, for those who write layouts.
+    pub message: String,
 }
 
 /// Why something could not be done. [`Error::code`] is what programs go by.
@@ -39,6 +58,12 @@ pub enum Error {
     BadPicture,
     /// A size or place that is none: nought, less, or without end.
     BadSize,
+    /// The typeface at this place of those given, from 0, is none.
+    BadFont(usize),
+    /// The data cannot be said in JSON.
+    BadData,
+    /// The layout has faults, or does not fit the data.
+    BadLayout(Vec<Fault>),
 }
 
 impl Error {
@@ -52,6 +77,9 @@ impl Error {
             Self::NoPage(_) => "no_page",
             Self::BadPicture => "bad_picture",
             Self::BadSize => "bad_size",
+            Self::BadFont(_) => "bad_font",
+            Self::BadData => "bad_data",
+            Self::BadLayout(_) => "bad_layout",
         }
     }
 }
@@ -61,10 +89,22 @@ impl fmt::Display for Error {
         f.write_str(self.code())?;
         match self {
             Self::TooLarge(limit) => write!(f, ": {}", limit.code()),
-            Self::NoPage(n) => write!(f, ": {n}"),
-            Self::Damaged | Self::Locked | Self::UnknownLock | Self::BadPicture | Self::BadSize => {
-                Ok(())
-            }
+            Self::NoPage(n) | Self::BadFont(n) => write!(f, ": {n}"),
+            Self::BadLayout(faults) => faults.iter().try_for_each(|fault| {
+                let Fault {
+                    file,
+                    line,
+                    column,
+                    message,
+                } = fault;
+                write!(f, "\n{file}:{line}:{column}: {message}")
+            }),
+            Self::Damaged
+            | Self::Locked
+            | Self::UnknownLock
+            | Self::BadPicture
+            | Self::BadSize
+            | Self::BadData => Ok(()),
         }
     }
 }

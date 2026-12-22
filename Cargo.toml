@@ -16,6 +16,37 @@ memchr = "2.8"
 png = "0.18"
 sha2 = "0.11"
 
+# The version Typst has: one program, one of each.
+hayro = { version = "0.7.1", optional = true }
+serde = { version = "1", optional = true }
+serde_json = { version = "1.0.157", optional = true }
+typst = { version = "0.15.1", optional = true }
+typst-assets = { version = "0.15.1", features = ["fonts"], optional = true }
+typst-layout = { version = "0.15.1", optional = true }
+typst-pdf = { version = "0.15.1", optional = true }
+
+[dev-dependencies]
+serde_json = "1.0.157"
+
+# The heavy ones are made fast once; tests of spoilt files need it.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[features]
+default = []
+# Lays files out from data and a template, with Typst: about three minutes more to build, 60 MB more in the program.
+layout = ["dep:serde", "dep:serde_json", "dep:typst", "dep:typst-assets", "dep:typst-layout", "dep:typst-pdf"]
+# Draws pages as pictures.
+preview = ["dep:hayro"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[[test]]
+name = "all"
+path = "tests/all/main.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"

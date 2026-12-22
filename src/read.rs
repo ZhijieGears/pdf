@@ -186,6 +186,12 @@ impl File {
         Ok(())
     }
 
+    /// The numbers of all its objects.
+    #[cfg(feature = "preview")]
+    pub fn numbers(&self) -> impl Iterator<Item = u32> {
+        self.entries.keys().copied()
+    }
+
     pub fn lock(&self) -> Option<&Lock> {
         self.lock.as_ref()
     }

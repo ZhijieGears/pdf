@@ -1,5 +1,6 @@
 //! Unpacks what has to be looked into: lists of objects, mostly. Pages and pictures are copied as they are packed.
 
+use std::borrow::Cow;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use flate2::{Decompress, FlushDecompress, Status};
@@ -125,13 +126,129 @@ fn unpredict(data: Vec<u8>, how: Option<&Dict<'_>>) -> Option<Vec<u8>> {
     Some(out)
 }
 
-/// What is in a stream; none if it is packed in a way that only pictures are.
-pub(crate) fn unpack(
-    dict: &Dict<'_>,
-    data: &[u8],
+/// The packing of old files: codes of 9 to 12 bits for what was there before.
+fn lzw(data: &[u8], early: bool, budget: &Budget) -> Result<Vec<u8>, Error> {
+    const CLEAR: usize = 256;
+    const END: usize = 257;
+    let mut out: Vec<u8> = Vec::new();
+    // Where in `out` what a code stands for begins, and how long it is.
+    let mut table: Vec<(usize, usize)> = Vec::new();
+    let mut before: Option<(usize, usize)> = None;
+    let (mut held, mut bits, mut width) = (0_u32, 0, 9);
+    for byte in data {
+        held = held << 8 | u32::from(*byte);
+        bits += 8;
+        if bits < width {
+            continue;
+        }
+        bits -= width;
+        let code = (held >> bits) as usize & ((1 << width) - 1);
+        held &= (1 << bits) - 1;
+        if code == END {
+            break;
+        }
+        if code == CLEAR {
+            table.clear();
+            (before, width) = (None, 9);
+            continue;
+        }
+        let at = out.len();
+        if code < CLEAR {
+            budget.take(1)?;
+            out.push(code as u8);
+        } else {
+            let known = table.get(code - 258).copied();
+            // The code that is just being made: what was before, and its first byte again.
+            let (from, len) = match (known, before) {
+                (Some(known), _) => known,
+                (None, Some((from, len))) if code - 258 == table.len() => (from, len + 1),
+                _ => break,
+            };
+            budget.take(len)?;
+            for n in from..from + len {
+                let Some(b) = out.get(n).copied() else { break };
+                out.push(b);
+            }
+        }
+        if let Some((from, len)) = before
+            && table.len() < 4096 - 258
+        {
+            table.push((from, len + 1));
+        }
+        before = Some((at, out.len() - at));
+        width = match table.len() + 258 + usize::from(early) {
+            0..512 => 9,
+            512..1024 => 10,
+            1024..2048 => 11,
+            _ => 12,
+        };
+    }
+    Ok(out)
+}
+
+fn run_length(data: &[u8], budget: &Budget) -> Result<Vec<u8>, Error> {
+    let mut out = Vec::new();
+    let mut rest = data;
+    while let Some((n, more)) = rest.split_first() {
+        let n = usize::from(*n);
+        if n == 128 {
+            break;
+        }
+        if n < 128 {
+            let (now, more) = more.split_at((n + 1).min(more.len()));
+            budget.take(now.len())?;
+            out.extend_from_slice(now);
+            rest = more;
+        } else {
+            let Some((byte, more)) = more.split_first() else {
+                break;
+            };
+            budget.take(257 - n)?;
+            out.resize(out.len() + 257 - n, *byte);
+            rest = more;
+        }
+    }
+    Ok(out)
+}
+
+fn ascii85(data: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(data.len() / 5 * 4);
+    let (mut value, mut count) = (0_u32, 0);
+    for byte in data {
+        match byte {
+            b'z' if count == 0 => out.extend_from_slice(&[0; 4]),
+            b'!'..=b'u' => {
+                value = value.wrapping_mul(85).wrapping_add(u32::from(byte - b'!'));
+                count += 1;
+                if count == 5 {
+                    out.extend_from_slice(&value.to_be_bytes());
+                    (value, count) = (0, 0);
+                }
+            }
+            b'~' => break,
+            _ => {}
+        }
+    }
+    if count > 1 {
+        for _ in count..5 {
+            value = value.wrapping_mul(85).wrapping_add(84);
+        }
+        let last = value.to_be_bytes();
+        out.extend(last.iter().take(count - 1));
+    }
+    out
+}
+
+/// What came out of a stream, and what that is still packed with: a picture mostly.
+type Peeled<'a> = (Cow<'a, [u8]>, Option<&'a [u8]>);
+
+/// Unpacks a stream as far as it goes.
+pub(crate) fn peel<'a>(
+    dict: &'a Dict<'_>,
+    data: &'a [u8],
     budget: &Budget,
-) -> Result<Option<Vec<u8>>, Error> {
-    let filter = dict.get("Filter");
+) -> Result<Peeled<'a>, Error> {
+    let filter = dict.get("Filter").or_else(|| dict.get("F"));
     let how = dict.get("DecodeParms");
     let filters: Vec<(&Object<'_>, Option<&Dict<'_>>)> = match filter {
         None => Vec::new(),
@@ -144,30 +261,69 @@ pub(crate) fn unpack(
             how.and_then(|h| h.list().map_or(h.dict(), |l| l.first()?.dict())),
         )],
     };
-    if filters.len() > 4 {
-        return Ok(None);
-    }
-    let mut out: Option<Vec<u8>> = None;
-    for (filter, how) in filters {
-        let data = out.as_deref().unwrap_or(data);
-        let next = if filter.is_name("FlateDecode") || filter.is_name("Fl") {
-            unpredict(inflate(data, budget)?, how)
-        } else if filter.is_name("ASCIIHexDecode") || filter.is_name("AHx") {
-            let end = memchr::memchr(b'>', data).unwrap_or(data.len());
-            Some(from_hex(data.get(..end).unwrap_or_default()))
-        } else {
-            None
+    let mut out = Cow::Borrowed(data);
+    for (n, (filter, how)) in filters.into_iter().enumerate() {
+        let Object::Name(name) = filter else {
+            return Ok((out, Some(b"")));
+        };
+        if n >= 4 {
+            return Ok((out, Some(name)));
+        }
+        let next = match &**name {
+            b"FlateDecode" | b"Fl" => unpredict(inflate(&out, budget)?, how),
+            b"LZWDecode" | b"LZW" => {
+                let early = how.and_then(|h| h.get("EarlyChange")).and_then(Object::int);
+                unpredict(lzw(&out, early != Some(0), budget)?, how)
+            }
+            b"RunLengthDecode" | b"RL" => Some(run_length(&out, budget)?),
+            b"ASCII85Decode" | b"A85" => {
+                let from = if out.starts_with(b"<~") { 2 } else { 0 };
+                Some(ascii85(out.get(from..).unwrap_or_default()))
+            }
+            b"ASCIIHexDecode" | b"AHx" => {
+                let end = memchr::memchr(b'>', &out).unwrap_or(out.len());
+                Some(from_hex(out.get(..end).unwrap_or_default()))
+            }
+            _ => None,
         };
         match next {
-            Some(next) => out = Some(next),
-            None => return Ok(None),
+            Some(next) => out = Cow::Owned(next),
+            None => return Ok((out, Some(name))),
         }
     }
-    Ok(Some(match out {
-        Some(out) => out,
-        None => {
-            budget.take(data.len())?;
-            data.to_vec()
-        }
-    }))
+    Ok((out, None))
+}
+
+/// What is in a stream; none if it is packed in a way that only pictures are.
+pub(crate) fn unpack(
+    dict: &Dict<'_>,
+    data: &[u8],
+    budget: &Budget,
+) -> Result<Option<Vec<u8>>, Error> {
+    let (out, still) = peel(dict, data, budget)?;
+    if let Cow::Borrowed(data) = &out {
+        budget.take(data.len())?;
+    }
+    Ok(still.is_none().then(|| out.into_owned()))
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "tests")]
+    use super::*;
+
+    #[test]
+    fn old_packings_are_undone() {
+        let budget = Budget::new(1 << 20);
+        // The example of the standard itself.
+        let packed = [0x80, 0x0B, 0x60, 0x50, 0x22, 0x0C, 0x0C, 0x85, 0x01];
+        assert_eq!(lzw(&packed, true, &budget).unwrap(), b"-----A---B");
+        assert_eq!(
+            run_length(&[2, 1, 2, 3, 254, 9, 128, 7], &budget).unwrap(),
+            [1, 2, 3, 9, 9, 9]
+        );
+        assert_eq!(ascii85(b"87cURD]i,\"Ebo80~>"), b"Hello World!");
+        assert_eq!(ascii85(b"z87cUR~>"), b"\0\0\0\0Hell");
+        assert!(run_length(&[129, 0].repeat(20), &Budget::new(1000)).is_err());
+    }
 }

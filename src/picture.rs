@@ -3,6 +3,7 @@
 use png::{BitDepth, ColorType, Transformations};
 
 use crate::error::Error;
+use crate::page::Matrix;
 
 /// A PNG or a JPEG, made ready to be put on pages.
 #[derive(Clone, Debug)]
@@ -19,6 +20,8 @@ pub struct Picture {
     /// The bytes of a JPEG as they are, or rows of dots.
     pub(crate) data: Vec<u8>,
     pub(crate) jpeg: bool,
+    /// How a camera was held, as EXIF counts it: 1 is upright.
+    pub(crate) held: u8,
     /// How much of each dot is seen.
     pub(crate) mask: Option<Vec<u8>>,
 }
@@ -40,9 +43,27 @@ impl Picture {
             .ok_or(Error::BadPicture)
     }
 
-    /// Its width and height in dots.
+    /// Its width and height in dots, as it is seen.
     pub fn dots(&self) -> (u32, u32) {
-        (self.width, self.height)
+        if self.held >= 5 {
+            (self.height, self.width)
+        } else {
+            (self.width, self.height)
+        }
+    }
+
+    /// Puts it upright in its square.
+    pub(crate) fn upright(&self) -> Matrix {
+        Matrix(match self.held {
+            2 => [-1.0, 0.0, 0.0, 1.0, 1.0, 0.0],
+            3 => [-1.0, 0.0, 0.0, -1.0, 1.0, 1.0],
+            4 => [1.0, 0.0, 0.0, -1.0, 0.0, 1.0],
+            5 => [0.0, -1.0, -1.0, 0.0, 1.0, 1.0],
+            6 => [0.0, -1.0, 1.0, 0.0, 0.0, 1.0],
+            7 => [0.0, 1.0, 1.0, 0.0, 0.0, 0.0],
+            8 => [0.0, 1.0, -1.0, 0.0, 1.0, 0.0],
+            _ => [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+        })
     }
 
     fn png(bytes: &[u8]) -> Option<Self> {
@@ -98,6 +119,7 @@ impl Picture {
             bits: 8,
             colors,
             turned: false,
+            held: 1,
             data,
             jpeg: false,
             mask: mask.filter(|m| m.iter().any(|b| *b != 255)),
@@ -108,6 +130,7 @@ impl Picture {
         let mut rest = bytes.get(2..)?;
         let mut dense = (96.0, 96.0);
         let mut adobe = false;
+        let mut held = 1;
         loop {
             let from = rest.iter().position(|b| *b != 0xFF)?;
             let kind = *rest.get(from)?;
@@ -135,6 +158,9 @@ impl Picture {
                         dense = (x * inch, y * inch);
                     }
                 }
+                0xE1 if part.starts_with(b"Exif\0\0") => {
+                    held = part.get(6..).and_then(orientation).unwrap_or(1);
+                }
                 0xEE if part.starts_with(b"Adobe") => adobe = true,
                 0xC0..=0xC3 | 0xC5..=0xC7 | 0xC9..=0xCB | 0xCD..=0xCF => {
                     let two = |at: usize| {
@@ -145,13 +171,15 @@ impl Picture {
                     };
                     let (height, width) = (two(1)?, two(3)?);
                     let colors = *part.get(5)?;
+                    let (w, h) = (
+                        f64::from(width) * 72.0 / dense.0,
+                        f64::from(height) * 72.0 / dense.1,
+                    );
                     return matches!(colors, 1 | 3 | 4).then(|| Self {
                         width,
                         height,
-                        size: (
-                            f64::from(width) * 72.0 / dense.0,
-                            f64::from(height) * 72.0 / dense.1,
-                        ),
+                        size: if held >= 5 { (h, w) } else { (w, h) },
+                        held,
                         bits: part.first().copied().unwrap_or(8),
                         colors,
                         turned: adobe && colors == 4,
@@ -166,4 +194,31 @@ impl Picture {
             rest = rest.get(len..)?;
         }
     }
+}
+
+/// How the camera was held: what a TIFF inside says under 0x0112.
+fn orientation(tiff: &[u8]) -> Option<u8> {
+    let little = tiff.starts_with(b"II");
+    let two = |at: usize| {
+        let b = *tiff.get(at..)?.first_chunk::<2>()?;
+        Some(if little {
+            u16::from_le_bytes(b)
+        } else {
+            u16::from_be_bytes(b)
+        })
+    };
+    let first = *tiff.get(4..)?.first_chunk::<4>()?;
+    let first = if little {
+        u32::from_le_bytes(first)
+    } else {
+        u32::from_be_bytes(first)
+    };
+    let first = usize::try_from(first).ok().filter(|n| *n < tiff.len())?;
+    let count = usize::from(two(first)?);
+    let entry = (0..count)
+        .map(|n| first + 2 + n * 12)
+        .find(|at| two(*at) == Some(0x0112))?;
+    u8::try_from(two(entry + 8)?)
+        .ok()
+        .filter(|n| (1..=8).contains(n))
 }

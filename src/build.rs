@@ -679,18 +679,17 @@ impl<'a> Copier<'_, 'a> {
             things.push(number);
         }
         for put in puts {
-            let (size, number, to) = match put.stamp {
-                Stamp::Picture(picture) => (picture.size, self.picture(picture), None),
+            let (size, number, own) = match put.stamp {
+                Stamp::Picture(picture) => (picture.size, self.picture(picture), picture.upright()),
                 Stamp::Page(pdf, n) => {
                     let own = *pdf.shapes.get(n).ok_or(Error::NoPage(n))?;
-                    (own.size(), self.form(pdf, n)?, Some(own))
+                    let size = own.size();
+                    let unit = Matrix::stretched(1.0 / size.0, 1.0 / size.1);
+                    (size, self.form(pdf, n)?, own.outwards().then(unit))
                 }
             };
-            let mut matrix = put.place.matrix(size, shape.size())?.then(shape.inwards());
-            if let Some(own) = to {
-                let unit = Matrix::stretched(1.0 / size.0, 1.0 / size.1);
-                matrix = own.outwards().then(unit).then(matrix);
-            }
+            let to = put.place.matrix(size, shape.size())?;
+            let matrix = own.then(to).then(shape.inwards());
             let out = if put.place.behind {
                 &mut behind
             } else {

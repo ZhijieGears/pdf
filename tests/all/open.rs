@@ -1,0 +1,138 @@
+use pdf::{Error, Limit, OpenOptions, Pdf, Rights};
+
+use crate::{bytes, open, sizes, with};
+
+#[test]
+fn every_way_of_writing_a_file_is_read() {
+    for name in [
+        "plain",
+        "linear",
+        "packed",
+        "packed-bad",
+        "no-table",
+        "bad-offset",
+        "cut",
+    ] {
+        let pdf = open(&format!("{name}.pdf"));
+        assert_eq!(sizes(&pdf), [(210, 297); 5], "{name}");
+        assert_eq!(pdf.rights(), None);
+    }
+    assert_eq!(open("plain.pdf").title(), "Plain ä");
+}
+
+#[test]
+fn turned_and_cut_pages_have_the_size_people_see() {
+    let seen = [(210, 297), (297, 210), (106, 141), (594, 420), (210, 297)];
+    assert_eq!(sizes(&open("turned.pdf")), seen);
+}
+
+#[test]
+fn locked_files_open_with_either_password() {
+    let ciphers = [
+        ("rc4-40", "u"),
+        ("rc4-128", "u"),
+        ("aes-128", "u"),
+        ("aes-256", "ü"),
+    ];
+    for (name, reader) in ciphers {
+        let name = format!("{name}.pdf");
+        for password in [reader, "o"] {
+            let pdf = with(&name, password).unwrap();
+            assert_eq!(
+                (pdf.pages().len(), pdf.title()),
+                (5, "Plain ä".into()),
+                "{name}"
+            );
+        }
+        for password in ["", "x"] {
+            assert_eq!(with(&name, password).unwrap_err(), Error::Locked, "{name}");
+        }
+    }
+    let rights = open("open-lock.pdf").rights().unwrap();
+    let says = Rights {
+        copy: false,
+        change: false,
+        ..Rights::ALL
+    };
+    assert_eq!(
+        (rights.print, rights.change, rights.copy),
+        (says.print, says.change, says.copy)
+    );
+}
+
+#[test]
+fn a_lock_nobody_knows_is_said() {
+    let file = String::from_utf8_lossy(&bytes("aes-128.pdf")).into_owned();
+    // Another program of locking than the one everybody has.
+    let bytes = bytes("aes-128.pdf");
+    assert!(file.contains("/Filter /Standard"));
+    let at = memchr::memmem::find(&bytes, b"/Filter /Standard").unwrap();
+    let mut other = bytes;
+    other[at + 9..at + 17].copy_from_slice(b"Notknown");
+    let error = Pdf::open(other, &OpenOptions::default()).unwrap_err();
+    assert_eq!(error, Error::UnknownLock);
+}
+
+#[test]
+fn files_inside_come_out() {
+    let files = open("attached.pdf").attachments().unwrap();
+    assert_eq!(files.len(), 1);
+    assert_eq!(files[0].name, "rechnung.xml");
+    assert_eq!(files[0].media_type, "text/xml");
+    assert_eq!(files[0].bytes, "<a>é</a>".as_bytes());
+    assert_eq!(open("plain.pdf").attachments().unwrap(), []);
+}
+
+#[test]
+fn signed_files_say_so() {
+    assert!(!open("form.pdf").is_signed());
+    let text = "%PDF-1.7\n1 0 obj<</Type/Catalog/Pages 2 0 R/AcroForm<</SigFlags 3/Fields[]>>>>endobj\n\
+        2 0 obj<</Type/Pages/Count 1/Kids[3 0 R]>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 72 72]>>endobj\n\
+        trailer<</Root 1 0 R>>";
+    let pdf = Pdf::open(text, &OpenOptions::default()).unwrap();
+    assert!(pdf.is_signed());
+    assert!((pdf.pages()[0].width - 25.4).abs() < 1e-9);
+}
+
+#[test]
+fn what_is_no_pdf_is_damaged() {
+    for bytes in [&b""[..], b"hello", b"PK\x03\x04", b"%PDF-1.7\n%%EOF"] {
+        assert_eq!(
+            Pdf::open(bytes, &OpenOptions::default()).unwrap_err(),
+            Error::Damaged
+        );
+    }
+}
+
+#[test]
+fn limits_hold() {
+    let usual = OpenOptions::default;
+    let cases = [
+        (
+            OpenOptions {
+                objects: 10,
+                ..usual()
+            },
+            Limit::Objects,
+        ),
+        (
+            OpenOptions {
+                pages: 4,
+                ..usual()
+            },
+            Limit::Pages,
+        ),
+        (
+            OpenOptions {
+                unpacked: 100,
+                ..usual()
+            },
+            Limit::Unpacked,
+        ),
+    ];
+    for (options, limit) in cases {
+        let error = Pdf::open(bytes("packed.pdf"), &options).unwrap_err();
+        assert_eq!(error, Error::TooLarge(limit));
+        assert_eq!(error.to_string(), format!("too_large: {}", limit.code()));
+    }
+}

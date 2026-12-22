@@ -111,7 +111,11 @@ impl Shape {
     pub fn size(&self) -> (f64, f64) {
         let [a, b, c, d] = self.seen;
         let (w, h) = ((c - a) * self.unit, (d - b) * self.unit);
-        if self.turn.is_multiple_of(2) { (w, h) } else { (h, w) }
+        if self.turn.is_multiple_of(2) {
+            (w, h)
+        } else {
+            (h, w)
+        }
     }
 
     /// From points as it is shown, from its lower left corner, to its own numbers.
@@ -199,6 +203,7 @@ impl Place {
         if !fine(self.x)
             || !fine(self.y)
             || !fine(self.turn)
+            || !fine(self.opacity)
             || !long(self.width)
             || !long(self.height)
         {
