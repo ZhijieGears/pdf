@@ -456,4 +456,4 @@ An opened file keeps its bytes, and a table of where its objects are; what is on
 
 ## Licence
 
-Apache-2.0. With `layout` the program holds typefaces under their own licences, which let them be given on and put in files: Libertinus Serif (SIL Open Font License 1.1), New Computer Modern (GUST Font License), DejaVu (Bitstream Vera).
+Apache-2.0. With `layout` the program holds typefaces under their own licences, which let them be given on and put in files: Libertinus Serif (SIL Open Font License 1.1), New Computer Modern (GUST Font License), DejaVu (Bitstream Vera). The names of letters come from the Adobe Glyph List, whose terms are in the file `NOTICE`; a program that holds this crate has to pass them on.
