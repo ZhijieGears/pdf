@@ -1,5 +1,5 @@
 use pdf::{
-    Builder, Choice, Error, Field, FieldFault, FieldKind, FieldPlace, FillOptions, Filled, Flatten,
+    Area, Builder, Choice, Error, Field, FieldFault, FieldKind, FillOptions, Filled, Flatten,
     Limit, OpenOptions, Pdf, Place, SaveOptions, Stamp, Value, Why,
 };
 
@@ -66,7 +66,7 @@ fn faults(pdf: &Pdf, values: &[(&str, Value)]) -> Vec<(String, &'static str)> {
     }
 }
 
-fn field(pdf: &Pdf, name: &str) -> Field {
+pub fn field(pdf: &Pdf, name: &str) -> Field {
     let all = pdf.fields().unwrap();
     all.into_iter().find(|f| f.name == name).unwrap()
 }
@@ -80,7 +80,7 @@ fn all_kinds() -> Pdf {
     Pdf::open(kinds(), &OpenOptions::default()).unwrap()
 }
 
-fn kinds() -> String {
+pub fn kinds() -> String {
     let place =
         |x: u32, says: &str| format!("<</Subtype/Widget/F 4/Rect[{x} 200 {} 214]{says}>>", x + 14);
     let look = "<</Subtype/Form/BBox[0 0 14 14]/Length 0>>stream\n\nendstream ";
@@ -199,14 +199,14 @@ fn places_are_in_millimetres_as_the_page_is_shown() {
     let place = |page: &str| {
         let text = text("/Fields[10 0 R]", page, &[&says]);
         let pdf = Pdf::open(text, &OpenOptions::default()).unwrap();
-        let place = field(&pdf, "a").places[0].clone();
-        let FieldPlace {
+        let area = field(&pdf, "a").places[0].area;
+        let Area {
             left,
             top,
             width,
             height,
             ..
-        } = place;
+        } = area;
         [left, top, width, height].map(|n| n.round() as i64)
     };
     assert_eq!(place(""), [10, 20, 60, 10]);
@@ -500,7 +500,7 @@ fn fields_go_with_their_page() {
     assert!(left.len() < all.len() && !left.is_empty());
     assert!(
         left.iter()
-            .all(|f| f.places.len() == 1 && f.places[0].page == 0)
+            .all(|f| f.places.len() == 1 && f.places[0].area.page == 0)
     );
     assert!(!inside(&save(&builder)).contains("(f0)"));
     // A page that comes twice has its fields once: the second shows what is in them.

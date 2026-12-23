@@ -8,16 +8,17 @@ use crate::error::{Error, Limit};
 use crate::file::{File, Patience};
 use crate::filter::{Budget, unpack};
 use crate::object::{Dict, Object};
-use crate::page::{MM, around, numbers, ordered, shared, upright};
+use crate::page::{Area, MM, around, numbers, ordered, shared, upright};
 use crate::pdf::{Pdf, dict_of, words};
 
 /// How deep fields may be in others.
 const DEEPEST: usize = 64;
 
 /// What a field is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum FieldKind {
     /// Text is written into it.
+    #[default]
     Text,
     /// It is ticked or not.
     TickBox,
@@ -42,6 +43,12 @@ pub enum Value {
     Tick(bool),
     /// The values chosen of a list that lets one choose several.
     Several(Vec<String>),
+}
+
+impl Default for Value {
+    fn default() -> Self {
+        Self::Text(String::new())
+    }
 }
 
 impl From<&str> for Value {
@@ -69,7 +76,7 @@ impl From<Vec<String>> for Value {
 }
 
 /// One of those a field lets one choose from.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Choice {
     /// What is filled in, and read back.
     pub value: String,
@@ -77,19 +84,11 @@ pub struct Choice {
     pub label: String,
 }
 
-/// Where a field stands. Lengths are millimetres, from the upper left of the page as it is shown.
-#[derive(Clone, Debug, PartialEq)]
+/// Where a field stands.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct FieldPlace {
-    /// The page, from 0.
-    pub page: usize,
-    /// From the left edge of the page.
-    pub left: f64,
-    /// From the upper edge of the page.
-    pub top: f64,
-    /// How wide it is.
-    pub width: f64,
-    /// How high it is.
-    pub height: f64,
+    /// The part of the page it takes.
+    pub area: Area,
     /// Of round buttons: the value this one stands for.
     pub choice: String,
     /// It is there and not seen.
@@ -97,7 +96,7 @@ pub struct FieldPlace {
 }
 
 /// A field of a form.
-#[derive(Clone, PartialEq)]
+#[derive(Clone, Default, PartialEq)]
 pub struct Field {
     /// Its full name: those of the fields it is in, and its own, with points between.
     pub name: String,
@@ -765,11 +764,13 @@ impl<'a> Form<'a> {
             }
             let [a, b, c, d] = around(stands.then(shape.outwards()), w.rect);
             Some(FieldPlace {
-                page,
-                left: a / MM,
-                top: (shape.size().1 - d) / MM,
-                width: (c - a) / MM,
-                height: (d - b) / MM,
+                area: Area {
+                    page,
+                    left: a / MM,
+                    top: (shape.size().1 - d) / MM,
+                    width: (c - a) / MM,
+                    height: (d - b) / MM,
+                },
                 choice: if kind == FieldKind::RoundButtons {
                     w.choice.clone()
                 } else {

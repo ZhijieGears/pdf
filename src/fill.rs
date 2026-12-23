@@ -96,7 +96,7 @@ pub(crate) struct Fill<'a> {
 
 impl Fill<'_> {
     /// Takes over what its looks were written with.
-    fn finish(&mut self, case: &Case<'_>) -> Result<(), Error> {
+    pub fn finish(&mut self, case: &Case<'_>) -> Result<(), Error> {
         self.lost.clone_from(&case.lost);
         #[cfg(feature = "typefaces")]
         for sort in &case.given {
@@ -107,7 +107,7 @@ impl Fill<'_> {
 }
 
 /// Checks a value against its field, and brings it into the form it is written in.
-fn fits(found: &Found<'_>, value: &Value) -> Result<Value, Why> {
+pub(crate) fn fits(found: &Found<'_>, value: &Value) -> Result<Value, Why> {
     let field = &found.field;
     // The value as the list has it, also where that is written in letters of two parts, or this one is.
     let (places, alike) = (OnceCell::new(), OnceCell::new());
@@ -309,8 +309,8 @@ impl<'a> Builder<'a> {
 
 /// What the caller is told when all is drawn.
 #[derive(Debug, Default)]
-struct Told {
-    faults: Vec<FieldFault>,
+pub(crate) struct Told {
+    pub faults: Vec<FieldFault>,
     cut: Vec<String>,
 }
 
@@ -325,7 +325,7 @@ impl Told {
 }
 
 /// Draws the fields that get a value, and on the pages asked for those that have one, or a frame, and no look. Not those whose value is known by now.
-fn draw<'a>(
+pub(crate) fn draw<'a>(
     painter: &mut Painter<'a, '_>,
     form: &Form<'a>,
     known: impl Fn(usize) -> bool,
@@ -425,7 +425,7 @@ pub(crate) fn lacks_look(file: &File, dict: &Dict<'_>, state: &[u8]) -> bool {
 }
 
 /// A value as the file has it, with the places in the list of those chosen.
-fn written(found: &Found<'_>, value: &Value) -> (Object<'static>, Option<Vec<usize>>) {
+pub(crate) fn written(found: &Found<'_>, value: &Value) -> (Object<'static>, Option<Vec<usize>>) {
     let field = &found.field;
     let state = |on: Option<&Vec<u8>>| {
         let state = on.map_or(&b"Off"[..], |s| s);
@@ -484,7 +484,7 @@ pub(crate) struct Changes<'a> {
 }
 
 impl<'a> Changes<'a> {
-    fn add(&mut self, object: Object<'a>) -> Object<'a> {
+    pub fn add(&mut self, object: Object<'a>) -> Object<'a> {
         self.count += 1;
         let number = u32::MAX - self.count;
         self.objects.insert(number, object);
@@ -492,7 +492,7 @@ impl<'a> Changes<'a> {
     }
 
     /// An object as it is now, to be changed.
-    fn dict(&mut self, file: &'a File, number: u32) -> Dict<'a> {
+    pub fn dict(&mut self, file: &'a File, number: u32) -> Dict<'a> {
         dict_of(
             self.objects
                 .remove(&number)
@@ -525,7 +525,7 @@ impl<'a> Changes<'a> {
     }
 
     /// Writes down a fill: values, looks and typefaces.
-    fn put(&mut self, file: &'a File, fill: &Fill<'a>, every: &Object<'a>) {
+    pub fn put(&mut self, file: &'a File, fill: &Fill<'a>, every: &Object<'a>) {
         self.pages.extend(&fill.pages);
         self.asked.extend(fill.asked.keys());
         #[cfg(feature = "typefaces")]

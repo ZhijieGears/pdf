@@ -346,7 +346,7 @@ fn fields_that_do_not_turn_with_their_page_stand_as_they_are_seen() {
             text("/Fields[10 0 R]", page, &[&own]),
             &OpenOptions::default(),
         );
-        let place = pdf.unwrap().fields().unwrap()[0].places[0].clone();
+        let place = pdf.unwrap().fields().unwrap()[0].places[0].area;
         [place.left, place.top, place.width, place.height].map(|n| n.round() as i64)
     };
     assert_eq!(place(""), [10, 20, 60, 10]);

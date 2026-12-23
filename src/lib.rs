@@ -25,6 +25,7 @@ mod fill;
 mod filter;
 mod font;
 mod form;
+mod forms;
 mod glyphs;
 #[cfg(feature = "read")]
 mod jpeg;
@@ -78,6 +79,7 @@ pub use error::{Error, Fault, FieldFault, Limit, Why};
 pub use file::OpenOptions;
 pub use fill::{FillOptions, Filled, Flatten};
 pub use form::{Choice, Field, FieldKind, FieldPlace, Value};
+pub use forms::{FieldStyle, Side};
 #[cfg(feature = "layout")]
 pub use layout::{Press, PrintOptions, Printed, Standard, Style, Template};
 pub use notes::{Note, NoteKind, Target};

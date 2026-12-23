@@ -14,6 +14,7 @@ mod clean;
 #[cfg(feature = "read")]
 mod drawn;
 mod form;
+mod forms;
 mod join;
 #[cfg(feature = "layout")]
 mod layout;

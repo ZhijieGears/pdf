@@ -62,6 +62,8 @@ pub enum Why {
     OneLine,
     /// It is asked for by the field in a way that must not be written into a file: a password.
     Password,
+    /// There is a field of this name already, or a group of fields.
+    Taken,
     /// These letters are in no typeface of the form, and in none that was given.
     NoLetters(String),
 }
@@ -76,6 +78,7 @@ impl Why {
             Self::TooLong(_) => "too_long",
             Self::OneLine => "one_line",
             Self::Password => "password",
+            Self::Taken => "taken",
             Self::NoLetters(_) => "no_letters",
         }
     }
@@ -185,7 +188,8 @@ impl fmt::Display for Error {
                     | Why::WrongKind
                     | Why::NoChoice
                     | Why::OneLine
-                    | Why::Password => Ok(()),
+                    | Why::Password
+                    | Why::Taken => Ok(()),
                 }
             }),
             Self::Damaged

@@ -15,6 +15,7 @@ use crate::file::HANDED_DOWN;
 use crate::fill::{Changes, Fill, changes, has_stale_form, needs_look, redraw};
 use crate::filter::{Budget, unpack};
 use crate::form::{Form, HIDDEN};
+use crate::forms::{Made, MadePlace, joined as joined_form, known, made, none};
 use crate::leads::{Leads, leads_to};
 use crate::notes::{Note, NoteKind, Target, written};
 use crate::object::{Dict, Object};
@@ -83,6 +84,8 @@ pub(crate) struct New<'a> {
     pub notes: Vec<Note>,
     /// What it is called where people see it.
     label: Option<String>,
+    /// The places of new fields on it.
+    pub made: Vec<MadePlace>,
 }
 
 /// A line of the table of contents people see beside the pages.
@@ -110,6 +113,12 @@ pub struct Builder<'a> {
     pub(crate) changed: HashMap<u32, Object<'a>>,
     pages: Vec<New<'a>>,
     marks: Vec<Mark>,
+    /// Which of the files stay forms, and what goes before the names of their fields.
+    pub(crate) forms: Vec<(usize, String)>,
+    /// New fields.
+    pub(crate) made: Vec<Made>,
+    /// What the names of fields begin with that are there already, once somebody asked for it.
+    pub(crate) named: Option<HashSet<String>>,
 }
 
 impl std::fmt::Debug for Builder<'_> {
@@ -161,6 +170,7 @@ impl<'a> Builder<'a> {
             puts: Vec::new(),
             notes: Vec::new(),
             label: None,
+            made: Vec::new(),
         });
         new.save(&SaveOptions::default())
     }
@@ -187,6 +197,11 @@ impl<'a> Builder<'a> {
         all.filter(move |(f, _)| *f == file).map(|(_, page)| page)
     }
 
+    /// Each page, with the places of new fields on it.
+    pub(crate) fn made_places(&self) -> impl Iterator<Item = (&Shape, &[MadePlace])> {
+        self.pages.iter().map(|p| (&p.shape, &p.made[..]))
+    }
+
     /// Those, and the pages of it that are put on others.
     fn seen_of(&self, file: usize) -> HashSet<usize> {
         let puts = self.pages.iter().flat_map(|p| &p.puts);
@@ -199,6 +214,15 @@ impl<'a> Builder<'a> {
 
     fn put_pages(&mut self, pdf: &'a Pdf, which: Range<usize>) {
         let file = self.file(pdf);
+        self.put_some(file, pdf, which);
+    }
+
+    /// Adds all pages of one of its files.
+    pub(crate) fn put_all(&mut self, file: usize, pdf: &'a Pdf) {
+        self.put_some(file, pdf, 0..pdf.shapes.len());
+    }
+
+    fn put_some(&mut self, file: usize, pdf: &'a Pdf, which: Range<usize>) {
         let shapes = pdf
             .shapes
             .iter()
@@ -211,6 +235,7 @@ impl<'a> Builder<'a> {
             puts: Vec::new(),
             notes: Vec::new(),
             label: None,
+            made: Vec::new(),
         }));
     }
 
@@ -242,6 +267,7 @@ impl<'a> Builder<'a> {
             puts: Vec::new(),
             notes: Vec::new(),
             label: None,
+            made: Vec::new(),
         });
         Ok(self)
     }
@@ -335,6 +361,18 @@ impl<'a> Builder<'a> {
 
     /// Writes the file.
     pub fn save(&self, options: &SaveOptions) -> Result<Vec<u8>, Error> {
+        if self.made.is_empty() {
+            return self.write(options, None);
+        }
+        // New fields are written as if they were the form of one more file.
+        let none = none()?;
+        let mut new = self.clone();
+        new.forms.push((new.files.len(), String::new()));
+        new.files.push(&none);
+        new.write(options, Some(&none))
+    }
+
+    fn write(&self, options: &SaveOptions, last: Option<&'a Pdf>) -> Result<Vec<u8>, Error> {
         if self.pages.is_empty() {
             return Err(Error::NoPage(0));
         }
@@ -372,6 +410,7 @@ impl<'a> Builder<'a> {
             stale: HashMap::new(),
             screens: HashMap::new(),
             faults: Vec::new(),
+            made: HashMap::new(),
         };
         if self.goes_on
             && let Some(pdf) = self.files.first()
@@ -388,6 +427,22 @@ impl<'a> Builder<'a> {
             let mut changed = Changes::default();
             changed.objects.clone_from(&self.changed);
             copy.changes.insert(0, changed);
+        }
+        let base = self.files.first().filter(|_| self.goes_on);
+        let mut fonts = base.map(|pdf| known(pdf)).unwrap_or_default();
+        for (file, prefix) in &self.forms {
+            let Some(pdf) = self.files.get(*file) else {
+                continue;
+            };
+            let own = match last.filter(|none| std::ptr::eq(*none, *pdf)) {
+                Some(none) => made(self, none, &mut fonts)?,
+                None => joined_form(self, (*file, pdf, prefix), &mut fonts)?,
+            };
+            let faults = own.faults.into_iter();
+            copy.faults
+                .extend(faults.map(|f| FieldFault { file: *file, ..f }));
+            copy.made.extend(own.places);
+            copy.changes.insert(*file, own.changes);
         }
         copy.all()?;
         if !copy.faults.is_empty() {
@@ -454,6 +509,8 @@ struct Copier<'b, 'a> {
     screens: HashMap<usize, HashSet<u32>>,
     /// Values that are to be seen, and cannot be drawn.
     faults: Vec<FieldFault>,
+    /// The places of new fields, by the page each is on.
+    made: HashMap<usize, Vec<u32>>,
 }
 
 impl<'a> Copier<'_, 'a> {
@@ -626,6 +683,7 @@ impl<'a> Copier<'_, 'a> {
     }
 
     fn page(&mut self, n: usize, page: &New<'a>) -> Result<Dict<'a>, Error> {
+        let new = self.new;
         let mut dict = Dict::default();
         let mut content: Vec<Object<'a>> = Vec::new();
         let mut fields = Vec::new();
@@ -654,11 +712,29 @@ impl<'a> Copier<'_, 'a> {
                 }
                 let notes = pdf.file.find(&dict, "Annots");
                 dict.remove("Annots");
-                let kept = self.notes((file, at), page.shape.turn, &notes, true, &mut fields)?;
+                let is_first = self.first.get(&(file, leaf.number)) == Some(&n);
+                let mut kept = Vec::new();
+                let notes = if is_first && new.forms.iter().any(|(f, _)| *f == file) {
+                    // Its fields stay fields.
+                    let mut all = notes.list().unwrap_or_default().to_vec();
+                    let is_place = |o: &mut Object<'a>| {
+                        let own = o.reference().map(|n| dict_of(self.object(file, n)));
+                        own.is_some_and(|d| d.is("Subtype", "Widget"))
+                    };
+                    let places: Vec<Object<'a>> = all.extract_if(.., is_place).collect();
+                    let places = places.iter().filter_map(Object::reference);
+                    kept.extend(places.filter_map(|n| self.refer(file, n)).map(Object::New));
+                    Object::List(all)
+                } else {
+                    notes
+                };
+                let others = self.notes((file, at), page.shape.turn, &notes, true, &mut fields)?;
+                kept.extend(others);
                 if !kept.is_empty() {
                     dict.set("Annots", Object::List(kept));
                 }
             } else if (!page.notes.is_empty()
+                || !page.made.is_empty()
                 || self.changes.get(&file).is_some_and(|c| !c.gone.is_empty()))
                 && let Object::List(mut notes) = pdf.file.find(&dict, "Annots")
             {
@@ -693,11 +769,15 @@ impl<'a> Copier<'_, 'a> {
         } else {
             dict.set("MediaBox", rect(page.shape.seen));
         }
-        if !page.notes.is_empty() {
+        let places = self.made.remove(&n).unwrap_or_default();
+        if !page.notes.is_empty() || !places.is_empty() {
             let mut all = match dict.remove("Annots") {
                 Some(Object::List(all)) => all,
                 _ => Vec::new(),
             };
+            let last = new.files.len().saturating_sub(1);
+            let places = places.into_iter().filter_map(|n| self.refer(last, n));
+            all.extend(places.map(Object::New));
             for note in &page.notes {
                 let (mut own, look) = written(note, &page.shape, &self.pages)?;
                 if let Some(look) = look {
@@ -1148,7 +1228,11 @@ impl<'a> Copier<'_, 'a> {
         if !marks.is_empty() || options.only_bookmarks {
             root.remove("Outlines");
         }
+        let form = self.whole_form(&mut root);
         self.carry_dict(0, &mut root);
+        if let Some(form) = form {
+            root.set("AcroForm", Object::Dict(form));
+        }
         self.carry_dict(0, &mut info);
         if !marks.is_empty() {
             let outlines = self.outlines(&marks, None);
@@ -1162,6 +1246,73 @@ impl<'a> Copier<'_, 'a> {
         }
         let info = (!info.0.is_empty()).then(|| self.writer.add(&Object::Dict(info)));
         Ok((number, info))
+    }
+
+    /// The form of the new file, if it is put together of several.
+    fn whole_form(&mut self, root: &mut Dict<'a>) -> Option<Dict<'a>> {
+        let new = self.new;
+        if new.forms.is_empty() {
+            return None;
+        }
+        let base = match root.remove("AcroForm") {
+            Some(Object::Ref(n)) => dict_of(self.object(0, n)),
+            Some(form) => dict_of(form),
+            None => Dict::default(),
+        };
+        let others = new.forms.iter().filter_map(|(file, _)| {
+            let form = self.changes.get(file)?.form.clone()?;
+            Some((*file, form))
+        });
+        let mut whole = Dict::default();
+        let (mut fields, mut order) = (Vec::new(), Vec::new());
+        let (mut uses, mut fonts) = (Dict::default(), Dict::default());
+        for (file, form) in [(0, base)].into_iter().chain(others.collect::<Vec<_>>()) {
+            let find = |dict: &Dict<'a>, name: &str| match dict.get(name) {
+                Some(Object::Ref(n)) => self.object(file, *n),
+                Some(own) => own.clone(),
+                None => Object::Null,
+            };
+            let mut own_uses = dict_of(find(&form, "DR"));
+            let mut own = [
+                find(&form, "Fields"),
+                find(&form, "CO"),
+                find(&own_uses, "Font"),
+            ];
+            own.iter_mut().for_each(|o| self.carry(file, o));
+            let [own_fields, own_order, own_fonts] = own;
+            for (all, own) in [(&mut fields, own_fields), (&mut order, own_order)] {
+                if let Object::List(own) = own {
+                    all.extend(own.into_iter().filter(|o| *o != Object::Null));
+                }
+            }
+            for (name, font) in dict_of(own_fonts).0 {
+                if !fonts.0.iter().any(|(n, _)| *n == name) {
+                    fonts.0.push((name, font));
+                }
+            }
+            if file == 0 && new.goes_on {
+                whole = form;
+                own_uses.remove("Font");
+                for name in ["Fields", "CO", "DR"] {
+                    whole.remove(name);
+                }
+                self.carry_dict(file, &mut own_uses);
+                self.carry_dict(file, &mut whole);
+                uses = own_uses;
+            }
+        }
+        if fields.is_empty() {
+            return None;
+        }
+        whole.set("Fields", Object::List(fields));
+        if !order.is_empty() {
+            whole.set("CO", Object::List(order));
+        }
+        if !fonts.0.is_empty() {
+            uses.set("Font", Object::Dict(fonts));
+        }
+        whole.set("DR", Object::Dict(uses));
+        Some(whole)
     }
 
     /// What the pages are called, if that is no longer as the first file has it, or if somebody said so.
