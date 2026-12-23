@@ -12,6 +12,8 @@ mod broken;
 #[cfg(feature = "read")]
 mod clean;
 #[cfg(feature = "read")]
+mod compare;
+#[cfg(feature = "read")]
 mod drawn;
 mod form;
 mod forms;

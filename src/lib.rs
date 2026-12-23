@@ -14,6 +14,8 @@ mod build;
 mod check;
 #[cfg(feature = "read")]
 mod clean;
+#[cfg(feature = "read")]
+mod compare;
 mod content;
 mod crypt;
 #[cfg(feature = "read")]
@@ -75,6 +77,8 @@ pub use blackout::{BlackOut, BlackedOut};
 pub use build::{Builder, Password, SaveOptions, Stamp};
 #[cfg(feature = "read")]
 pub use clean::{CleanOptions, Unseen};
+#[cfg(feature = "read")]
+pub use compare::Change;
 pub use drawn::Differing;
 pub use error::{Error, Fault, FieldFault, Limit, Why};
 pub use file::OpenOptions;
