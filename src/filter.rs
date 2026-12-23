@@ -39,7 +39,7 @@ impl Budget {
 }
 
 /// As much as can be unpacked: a stream that is cut off gives what it has.
-fn inflate(data: &[u8], budget: &Budget) -> Result<Vec<u8>, Error> {
+pub(crate) fn inflate(data: &[u8], budget: &Budget) -> Result<Vec<u8>, Error> {
     let mut out = Vec::new();
     let mut zip = Decompress::new(true);
     loop {

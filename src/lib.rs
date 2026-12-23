@@ -17,6 +17,8 @@ mod filter;
 mod font;
 mod form;
 mod glyphs;
+#[cfg(feature = "read")]
+mod jpeg;
 #[cfg(feature = "layout")]
 mod layout;
 #[cfg(any(feature = "preview", feature = "read"))]
@@ -27,10 +29,14 @@ mod page;
 mod pdf;
 mod pen;
 mod picture;
+#[cfg(feature = "read")]
+mod pictures;
 #[cfg(feature = "preview")]
 mod preview;
 #[cfg(feature = "read")]
 mod reader;
+#[cfg(feature = "read")]
+mod shrink;
 #[cfg(feature = "read")]
 mod table;
 #[cfg(feature = "read")]
@@ -50,10 +56,14 @@ pub use layout::{Press, PrintOptions, Printed, Standard, Style, Template};
 pub use page::{Anchor, Area, Place};
 pub use pdf::{Attachment, Page, Pdf, Rights};
 pub use picture::Picture;
+#[cfg(feature = "read")]
+pub use pictures::{PictureOptions, PlacedPicture};
 #[cfg(feature = "preview")]
 pub use preview::PreviewOptions;
 #[cfg(feature = "read")]
 pub use reader::ReadOptions;
+#[cfg(feature = "read")]
+pub use shrink::{PictureSize, ShrinkOptions, Shrunk};
 #[cfg(feature = "read")]
 pub use table::{Cell, Table, TableOptions};
 #[cfg(feature = "read")]

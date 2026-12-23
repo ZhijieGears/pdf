@@ -99,6 +99,8 @@ pub struct Builder<'a> {
     pub(crate) typefaces: Option<Typefaces>,
     /// It is made to be looked at here, not to be kept: buttons for the screen are there, and letters no typeface has are boxes.
     pub(crate) for_screen: bool,
+    /// Objects of the first file that are others now.
+    pub(crate) changed: HashMap<u32, Object<'a>>,
     pages: Vec<New<'a>>,
     marks: Vec<Mark>,
 }
@@ -322,6 +324,7 @@ impl<'a> Builder<'a> {
             if !self.fills.is_empty() && !pages.is_subset(&changed.pages) {
                 copy.faults = redraw(self, pdf, pages, true, &mut changed)?;
             }
+            changed.objects.extend(self.changed.clone());
             copy.changes.insert(0, changed);
         }
         copy.all()?;
@@ -556,11 +559,13 @@ impl<'a> Copier<'_, 'a> {
         if let Some((file, at)) = page.from {
             let pdf = self.file(file).ok_or(Error::NoPage(n))?;
             let leaf = *pdf.file.leaves.get(at).ok_or(Error::NoPage(n))?;
-            dict = dict_of(pdf.file.get(leaf.number));
+            dict = dict_of(self.object(file, leaf.number));
             for (which, name) in HANDED_DOWN.iter().enumerate() {
-                let object = pdf.file.handed(&leaf, which);
-                if object != Object::Null {
-                    dict.set(name, object);
+                if dict.get(name).is_none_or(|o| *o == Object::Null) {
+                    let object = pdf.file.handed(&leaf, which);
+                    if object != Object::Null {
+                        dict.set(name, object);
+                    }
                 }
             }
             // The threads of articles go through pages that are not here.
@@ -1034,11 +1039,11 @@ impl<'a> Copier<'_, 'a> {
         let mut info = Dict::default();
         if let Some(pdf) = base {
             self.known.insert((0, pdf.file.root), number);
-            root = dict_of(pdf.file.get(pdf.file.root));
+            root = dict_of(self.object(0, pdf.file.root));
             info = pdf
                 .file
                 .info
-                .map(|n| dict_of(pdf.file.get(n)))
+                .map(|n| dict_of(self.object(0, n)))
                 .unwrap_or_default();
         }
         root.remove("Pages");

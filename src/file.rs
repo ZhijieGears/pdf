@@ -181,6 +181,11 @@ impl File {
         self.bytes.len()
     }
 
+    #[cfg(feature = "read")]
+    pub fn bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+
     pub fn open(bytes: Vec<u8>, options: &OpenOptions) -> Result<Self, Error> {
         let mut file = Self {
             bytes,

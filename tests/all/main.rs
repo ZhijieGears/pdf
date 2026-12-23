@@ -14,6 +14,8 @@ mod join;
 #[cfg(feature = "layout")]
 mod layout;
 mod open;
+#[cfg(feature = "read")]
+mod pictures;
 #[cfg(feature = "preview")]
 mod preview;
 mod seen;

@@ -26,6 +26,25 @@ pub(crate) struct Writer {
 /// So many objects are packed together: more pack better, but all of them are unpacked to look at one.
 const TOGETHER: usize = 200;
 
+fn pack(zip: &mut Compress, data: &[u8]) -> Vec<u8> {
+    zip.reset();
+    let mut out = Vec::with_capacity(data.len() / 2 + 64);
+    loop {
+        let read = zip.total_in() as usize;
+        let rest = data.get(read..).unwrap_or_default();
+        match zip.compress_vec(rest, &mut out, FlushCompress::Finish) {
+            Ok(Status::StreamEnd) | Err(_) => return out,
+            Ok(Status::Ok | Status::BufError) => out.reserve(out.capacity().max(1024)),
+        }
+    }
+}
+
+/// Packs as small as can be, which takes longer.
+#[cfg(feature = "read")]
+pub(crate) fn tight(data: &[u8]) -> Vec<u8> {
+    pack(&mut Compress::new(Compression::new(9), true), data)
+}
+
 impl Writer {
     pub fn new(version: &[u8], locker: Option<Locker>) -> Self {
         let mut out = b"%PDF-".to_vec();
@@ -90,16 +109,7 @@ impl Writer {
     }
 
     pub fn pack(&mut self, data: &[u8]) -> Vec<u8> {
-        self.zip.reset();
-        let mut out = Vec::with_capacity(data.len() / 2 + 64);
-        loop {
-            let read = self.zip.total_in() as usize;
-            let rest = data.get(read..).unwrap_or_default();
-            match self.zip.compress_vec(rest, &mut out, FlushCompress::Finish) {
-                Ok(Status::StreamEnd) | Err(_) => return out,
-                Ok(Status::Ok | Status::BufError) => out.reserve(out.capacity().max(1024)),
-            }
-        }
+        pack(&mut self.zip, data)
     }
 
     /// Writes a stream that is not packed yet, packed.
