@@ -49,6 +49,8 @@ fn text_is_as_large_as_fits() {
     let size = |says: &str, value: &str| one(&format!("/FT/Tx/T(a){says}"), value)[0].size;
     let short = size("", "Oslo");
     assert!((20.0..28.0).contains(&short), "{short}");
+    // From the top of an `f` to the foot of a `g` there is room to the frame, 10 mm apart.
+    assert!(short * (0.94 + 0.21) < 0.95 * 28.346, "{short}");
     let long = size("", "Llanfairpwllgwyngyllgogerychwyrndrobwll");
     assert!((5.0..12.0).contains(&long), "{long}");
     // What the file says is made smaller only if it has to be.

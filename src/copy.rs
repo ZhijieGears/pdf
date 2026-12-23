@@ -842,6 +842,8 @@ impl<'b, 'a> Copier<'b, 'a> {
         }
         // What Adobe signed so that its reader fills it in, or somebody so that nobody changes it: both are not so any more.
         root.remove("Perms");
+        // What proves signatures long after: a file written anew has none.
+        root.remove("DSS");
         if let Some(form) = self.changes.get(&0).and_then(|c| c.form.clone()) {
             root.remove("AcroForm");
             if !form.0.is_empty() {

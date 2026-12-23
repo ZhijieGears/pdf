@@ -347,7 +347,7 @@ fn words_are_found_by_a_function_and_once_more_where_they_went() {
         ("DE12 3456 and GB99 1234, abab", 1)
     );
     let hits = pdf
-        .find(0, Seek::Text("3456 AND"), &ReadOptions::default())
+        .find(0..1, Seek::Text("3456 AND"), &ReadOptions::default())
         .unwrap();
     assert_eq!(hits[0].text, "3456 and");
     assert_eq!(hits[0].places.len(), 1);

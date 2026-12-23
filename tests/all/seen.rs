@@ -217,8 +217,8 @@ fn nothing_secret_or_endless_is_printed_for_programmers() {
     }
     let attachment = pdf::Attachment {
         name: "a.xml".into(),
-        media_type: String::new(),
         bytes: vec![7; 1000],
+        ..pdf::Attachment::default()
     };
     assert!(format!("{attachment:?}").len() < 200);
 }

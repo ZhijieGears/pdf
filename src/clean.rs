@@ -56,7 +56,7 @@ impl Default for CleanOptions {
 /// What people do not see of a file, or not at once.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Unseen {
-    /// What it says of itself, by the names PDF has for it: `Title`, `Author`, `Producer`, `CreationDate`. `XMP` is the same once more, as XML.
+    /// What it says of itself, by the names PDF has for it: `Title`, `Author`, `Producer`, `CreationDate`. `XMP` is the same once more, as XML. What programs wrote where PDF has no place for it is here too, by the names they gave it.
     pub about: Vec<(String, String)>,
     /// The names of the files in it.
     pub attachments: Vec<String>,
@@ -153,14 +153,27 @@ impl<'p, 'o> Cleaner<'p, 'o> {
                 .map(|n| dict_of(pdf.file.get(n)))
                 .unwrap_or_default();
             for (name, value) in &info.0 {
-                let value = pdf.file.follow(value);
-                let value = match &value {
-                    Object::Text(text) => words(text),
-                    Object::Name(name) => String::from_utf8_lossy(name).into_owned(),
-                    _ => continue,
+                let Some(value) = plain(&pdf.file.follow(value)) else {
+                    continue;
                 };
                 let name = String::from_utf8_lossy(name).into_owned();
                 self.unseen.about.push((name, value));
+            }
+            // What programs wrote where it does not belong, and nobody looks.
+            for (name, value) in root.0.iter().filter(|(name, _)| !is_known(name)) {
+                let name = String::from_utf8_lossy(name).into_owned();
+                let value = pdf.file.follow(value);
+                let mut all = Vec::new();
+                if let Object::Dict(dict) = &value {
+                    for (own, value) in &dict.0 {
+                        let own = String::from_utf8_lossy(own).into_owned();
+                        all.extend(plain(&pdf.file.follow(value)).map(|v| (own, v)));
+                    }
+                }
+                if all.is_empty() {
+                    all.push((name, plain(&value).unwrap_or_default()));
+                }
+                self.unseen.about.extend(all);
             }
             if let Object::Stream(dict, data) = pdf.file.find(&root, "Metadata") {
                 let budget = crate::filter::Budget::new(self.own.read.unpacked);
@@ -565,6 +578,9 @@ impl<'p, 'o> Cleaner<'p, 'o> {
             }
             // TeX writes down where on somebody's computer a drawing was, and who made it when.
             dict.0.retain(|(name, _)| !name.starts_with(b"PTEX."));
+            if dict.is("Type", "Catalog") {
+                dict.0.retain(|(name, _)| is_known(name));
+            }
         }
         if options.attachments {
             for name in ["EmbeddedFiles", "AF", "Collection"] {
@@ -585,15 +601,57 @@ impl<'p, 'o> Cleaner<'p, 'o> {
                 dict.remove("XFA");
             }
         }
-        // No signature is good any more, and each tells who signed.
-        if options.signed && dict.is("FT", "Sig") {
-            dict.remove("V");
-        }
-        if options.signed && dict.is("Type", "Catalog") {
-            dict.remove("DSS");
-        }
     }
 }
+
+/// A text, or a name.
+fn plain(value: &Object<'_>) -> Option<String> {
+    match value {
+        Object::Text(text) => Some(words(text)),
+        Object::Name(name) => Some(String::from_utf8_lossy(name).into_owned()),
+        _ => None,
+    }
+}
+
+/// Whether the first object of a file may say this, as PDF has it.
+fn is_known(name: &[u8]) -> bool {
+    KNOWN.iter().any(|n| n.as_bytes() == name)
+}
+
+const KNOWN: [&str; 32] = [
+    "Type",
+    "Version",
+    "Extensions",
+    "Pages",
+    "PageLabels",
+    "Names",
+    "Dests",
+    "ViewerPreferences",
+    "PageLayout",
+    "PageMode",
+    "Outlines",
+    "Threads",
+    "OpenAction",
+    "AA",
+    "URI",
+    "AcroForm",
+    "Metadata",
+    "StructTreeRoot",
+    "MarkInfo",
+    "Lang",
+    "SpiderInfo",
+    "OutputIntents",
+    "PieceInfo",
+    "OCProperties",
+    "Perms",
+    "Legal",
+    "Requirements",
+    "Collection",
+    "NeedsRendering",
+    "DSS",
+    "AF",
+    "DPartRoot",
+];
 
 /// What does more than to lead somewhere.
 const ACTIONS: [&str; 11] = [

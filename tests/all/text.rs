@@ -1,4 +1,4 @@
-use pdf::{Error, Limit, OpenOptions, Pdf, ReadOptions, Word};
+use pdf::{Error, Limit, OpenOptions, Pdf, ReadOptions, Seek, Word};
 
 use crate::{drawn, open};
 
@@ -166,4 +166,39 @@ fn the_text_of_a_part_of_a_page_is_read() {
         &ReadOptions::default(),
     );
     assert_eq!(error.unwrap_err(), pdf::Error::NoPage(1));
+}
+
+fn beside(content: &str, label: &str) -> Vec<String> {
+    let pdf = drawn("[0 0 400 200]", &format!("BT /F 10 Tf {content} ET"));
+    let hits = pdf.beside(0..1, Seek::Text(label), &ReadOptions::default());
+    hits.unwrap().into_iter().map(|h| h.text).collect()
+}
+
+#[test]
+fn what_stands_beside_a_label_is_told() {
+    let near = "20 100 Td (Invoice no.: A 17 b Date: 1 May 2026        Place) Tj";
+    assert_eq!(beside(near, "invoice no."), ["A 17 b"]);
+    assert_eq!(beside(near, "Date:"), ["1 May 2026"]);
+    // Nothing stands beside the last; and what does not begin there is no label.
+    assert_eq!(beside(near, "Place"), [""; 0]);
+    // The sum is far away, or behind dots; the line below is another.
+    let far = "20 100 Td (Total a pagar) Tj 250 0 Td (1.093,20 EUR) Tj 100 0 Td (x) Tj -350 -12 Td (Other 5) Tj";
+    assert_eq!(beside(far, "Total a pagar"), ["1.093,20 EUR"]);
+    assert_eq!(beside("20 100 Td (Sum ........ 5.00) Tj", "Sum"), ["5.00"]);
+    // The next label right behind an empty one is no value.
+    assert_eq!(beside("20 100 Td (Name: Town: Oslo) Tj", "Name"), [""; 0]);
+    // It has a place: right of the label, on its line.
+    let pdf = drawn("[0 0 400 200]", &format!("BT /F 10 Tf {near} ET"));
+    let hits = pdf
+        .beside(0..1, Seek::Word("Date"), &ReadOptions::default())
+        .unwrap();
+    let words = words(&pdf);
+    let first = words.iter().find(|w| w.text == "1").unwrap();
+    let place = hits[0].places[0];
+    assert!((place.left - first.left).abs() < 0.1 && (place.top - first.top).abs() < 0.1);
+    // Over pages: one that is not there is an error.
+    let error = pdf.beside(0..2, Seek::Word("Date"), &ReadOptions::default());
+    assert_eq!(error, Err(Error::NoPage(1)));
+    let found = pdf.find(0..1, Seek::Text("a"), &ReadOptions::default());
+    assert_eq!(found.unwrap().len(), 4);
 }

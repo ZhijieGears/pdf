@@ -4,13 +4,13 @@ use std::collections::HashSet;
 use std::fmt;
 use std::ops::Range;
 
-use kurbo::Rect;
+use kurbo::{Point, Rect};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::error::Error;
 use crate::page::{Area, MM};
 use crate::pdf::Pdf;
-use crate::reader::{ReadOptions, Run, Spot, With};
+use crate::reader::{Found, ReadOptions, Run, Spot, With};
 use crate::text::joined;
 
 /// What to look for in a text.
@@ -45,25 +45,123 @@ pub struct Hit {
 }
 
 impl Pdf {
-    /// Finds words on a page, by its number from 0, in the order the file has them. Those that are there and not seen are found, too.
+    /// Finds words on these pages, counted from 0, in the order the file has them. Those that are there and not seen are found, too.
     pub fn find(
         &self,
-        page: usize,
+        pages: Range<usize>,
         what: Seek<'_>,
         options: &ReadOptions,
     ) -> Result<Vec<Hit>, Error> {
-        let found = self.read(page, options, With::Spots)?;
+        self.hits(pages, what, options, |_, text, letters| {
+            Some((text, letters))
+        })
+    }
+
+    /// What stands beside a label on these pages, counted from 0: the number of an invoice, the sum to be paid. It is what comes next to the right on the same line, however far, without a colon, up to a wide gap or to a word that ends in a colon, which is the next label. Labels with nothing beside them are left out.
+    ///
+    /// Give the label as a whole: beside `Total` of `Total a pagar 12,50` stands `a pagar`.
+    pub fn beside(
+        &self,
+        pages: Range<usize>,
+        label: Seek<'_>,
+        options: &ReadOptions,
+    ) -> Result<Vec<Hit>, Error> {
+        self.hits(pages, label, options, |found, _, letters| {
+            beside(found, &letters)
+        })
+    }
+
+    fn hits(
+        &self,
+        pages: Range<usize>,
+        what: Seek<'_>,
+        options: &ReadOptions,
+        told: impl Fn(&Found, String, Vec<usize>) -> Option<(String, Vec<usize>)>,
+    ) -> Result<Vec<Hit>, Error> {
         let mut hits = Vec::new();
-        for (text, letters) in what.among(&found.runs) {
-            let own = letters.iter().filter_map(|n| found.spots.get(*n));
-            let places = lines(own, Spot::around);
-            hits.push(Hit {
-                text,
-                places: places.into_iter().map(|r| area(page, r)).collect(),
-            });
+        for page in pages {
+            let found = self.read(page, options, With::Spots)?;
+            for (text, letters) in what.among(&found.runs) {
+                let Some((text, letters)) = told(&found, text, letters) else {
+                    continue;
+                };
+                let own = letters.iter().filter_map(|n| found.spots.get(*n));
+                let places = lines(own, Spot::around);
+                hits.push(Hit {
+                    text,
+                    places: places.into_iter().map(|r| area(page, r)).collect(),
+                });
+            }
         }
         Ok(hits)
     }
+}
+
+const COLONS: [char; 2] = [':', '：'];
+
+/// What stands beside a label of these letters.
+fn beside(found: &Found, label: &[usize]) -> Option<(String, Vec<usize>)> {
+    let last = found.spots.get(*label.last()?)?;
+    let (along, up) = (last.to - last.from, last.up);
+    let long = along.hypot();
+    if long <= 0.0 || up.hypot() <= 0.0 {
+        return None;
+    }
+    let is_beside = |n: &usize| {
+        found.spots.get(*n).is_some_and(|s| {
+            let way = s.from.midpoint(s.to) - last.to;
+            let across = (s.from - last.to).dot(up).abs();
+            !label.contains(n) && way.dot(along) > 0.0 && across < 0.5 * up.hypot2()
+        })
+    };
+    let own = found
+        .runs
+        .iter()
+        .filter(|r| r.along.dot(along) > 0.99 * long);
+    let mut parts: Vec<(f64, f64, Run)> = own
+        .filter_map(|r| {
+            let part = r.part(is_beside)?;
+            let ends = part.letters.iter().filter_map(|(_, n)| {
+                let s = found.spots.get(*n)?;
+                let at = |p: Point| (p - last.to).dot(along) / long;
+                Some((at(s.from), at(s.to)))
+            });
+            let (from, to) = ends.reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))?;
+            Some((from, to, part))
+        })
+        .collect();
+    parts.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut all: Vec<(f64, Run)> = Vec::new();
+    for (from, to, mut part) in parts {
+        let Some((end, _)) = all.last() else {
+            // A colon that belongs to the label, and dots that lead from it to what is beside.
+            let is_dots = part.text.len() > 1 && part.text.chars().all(|c| ".·…_".contains(c));
+            while part.text.starts_with(COLONS) {
+                let first = part.letters.first()?.1;
+                let Some(rest) = part.part(|n| *n != first) else {
+                    part.text.clear();
+                    break;
+                };
+                part = rest;
+            }
+            if part.text.ends_with(COLONS) {
+                return None;
+            }
+            if !part.text.is_empty() && !is_dots {
+                all.push((to, part));
+            }
+            continue;
+        };
+        if from - end > 1.5 * part.size || part.text.ends_with(COLONS) || part.text.contains('：')
+        {
+            break;
+        }
+        all.push((end.max(to), part));
+    }
+    let runs: Vec<Run> = all.into_iter().map(|(_, r)| r).collect();
+    let letters = runs.iter().flat_map(|r| &r.letters).map(|(_, n)| *n);
+    let letters: Vec<usize> = letters.collect();
+    (!runs.is_empty()).then(|| (joined(&runs, ' ').0, letters))
 }
 
 /// Words that stand upright, line by line as they are read; all others are left out.

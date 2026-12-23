@@ -70,7 +70,7 @@ pub struct SaveOptions {
     pub about: About,
     /// Puts it under a password.
     pub password: Option<Password>,
-    /// Writes a file that somebody signed anew, too: its signatures are no longer good then. [`Builder::append`] leaves them as they are.
+    /// Writes a file that somebody signed anew, too. Its signatures would no longer be good, so they are not in the new one: their fields can be signed again, and what is seen of them on the page stays. [`Builder::append`] leaves them as they are.
     pub signed: bool,
     /// Leaves the lines of the files out of the table of contents: only those of [`Builder::bookmark`] are in it.
     pub only_bookmarks: bool,
@@ -434,6 +434,9 @@ impl<'a> Builder<'a> {
                 copy.faults = redraw(self, pdf, pages, true, &mut changed)?;
             }
             changed.objects.extend(self.changed.clone());
+            if options.signed {
+                changed.unsign(pdf)?;
+            }
             copy.changes.insert(0, changed);
         } else if !self.changed.is_empty() {
             let mut changed = Changes::default();

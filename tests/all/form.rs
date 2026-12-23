@@ -573,6 +573,29 @@ fn what_is_signed_stays_as_it_is() {
     };
     let anew = Pdf::open(builder.save(&options).unwrap(), &OpenOptions::default()).unwrap();
     assert_eq!(value(&anew, "a"), "one".into());
+    // The signature would not be good any more: it is gone, and its field can be signed again.
+    assert!(!anew.is_signed());
+    assert_eq!(value(&anew, "s"), false.into());
+    // Wherever it was written, and with all that says there is one.
+    let above = crate::made(&[
+        "<</Type/Catalog/Pages 3 0 R/DSS<</Certs[]>>/Perms<</DocMDP 6 0 R>>/AcroForm<</Fields[5 0 R]/SigFlags 3>>>>",
+        "<<>>",
+        "<</Type/Pages/Kids[4 0 R]/Count 1>>",
+        "<</Type/Page/Parent 3 0 R/MediaBox[0 0 200 200]/Annots[7 0 R]>>",
+        "<</FT/Sig/T(p)/V 6 0 R/Kids[7 0 R]>>",
+        "<</Type/Sig/Contents<00>/Name(Ann)>>",
+        "<</Type/Annot/Subtype/Widget/T(s)/Parent 5 0 R/Rect[0 0 50 50]>>",
+    ]);
+    let above = Pdf::open(above, &OpenOptions::default()).unwrap();
+    assert!(above.is_signed());
+    let bytes = Builder::edit(&above).save(&options).unwrap();
+    let all = inside(&bytes);
+    for gone in ["Ann)", "DSS", "Perms", "SigFlags"] {
+        assert!(!all.contains(gone), "{gone}");
+    }
+    let anew = Pdf::open(bytes, &OpenOptions::default()).unwrap();
+    assert_eq!(field(&anew, "p.s").kind, FieldKind::Signature);
+    assert!(!anew.is_signed());
     // A place to sign is no signature, and is still there when the rest is filled in.
     let empty = fields(&["/FT/Tx/T(a)", "/FT/Sig/T(s)"]);
     let filled = fill(&empty, &values);

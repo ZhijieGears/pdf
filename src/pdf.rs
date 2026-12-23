@@ -45,6 +45,16 @@ impl Rights {
         assemble: true,
     };
 
+    /// Nothing but to look at it.
+    pub const NONE: Self = Self {
+        print: false,
+        change: false,
+        copy: false,
+        annotate: false,
+        fill: false,
+        assemble: false,
+    };
+
     fn of(bits: i32) -> Self {
         let bit = |n: u32| bits >> (n - 1) & 1 == 1;
         Self {

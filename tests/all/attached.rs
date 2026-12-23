@@ -1,6 +1,6 @@
 //! Files inside a file.
 
-use pdf::{Attachment, Builder, Error, OpenOptions, Pdf};
+use pdf::{Attachment, Builder, Error, OpenOptions, Pdf, Relation};
 
 use crate::{again, inside, made, open, save, stream};
 
@@ -9,6 +9,7 @@ fn attachment(name: &str, bytes: &[u8]) -> Attachment {
         name: name.into(),
         media_type: "text/csv".into(),
         bytes: bytes.into(),
+        ..Attachment::default()
     }
 }
 
@@ -109,4 +110,47 @@ fn what_else_the_names_say_stays() {
     assert!(names(&again(&joined)).is_empty());
     joined.attach(pdf.attachments().unwrap().remove(1));
     assert_eq!(names(&again(&joined)), ["second"]);
+}
+
+#[test]
+fn what_a_file_is_to_the_pages_is_said() {
+    let plain = open("plain.pdf");
+    let invoice = Attachment {
+        name: "factur-x.xml".into(),
+        media_type: "text/xml".into(),
+        description: "The invoice as data".into(),
+        relation: Relation::Alternative,
+        bytes: b"<x/>".to_vec(),
+    };
+    let own = Attachment {
+        name: "own.json".into(),
+        relation: Relation::Other("Schema".into()),
+        ..Attachment::default()
+    };
+    let mut builder = Builder::edit(&plain);
+    builder.attach(invoice.clone()).attach(own.clone());
+    builder.attach(attachment("c", b""));
+    let with = again(&builder);
+    let mut all = with.attachments().unwrap();
+    all.sort_by_key(|a| a.name.len());
+    assert_eq!(all, [attachment("c", b""), own, invoice]);
+    // The catalogue names those that say it, once each, whatever is done to them later.
+    let named = |builder: &Builder<'_>| {
+        let text = inside(&save(builder));
+        let list = text.split_once("/AF[").map(|(_, l)| l.to_owned());
+        list.map_or(0, |l| l.split_once(']').unwrap().0.matches(" R").count())
+    };
+    assert_eq!(named(&builder), 2);
+    let mut later = Builder::edit(&with);
+    later.attach(Attachment {
+        relation: Relation::Data,
+        ..attachment("factur-x.xml", b"<y/>")
+    });
+    assert_eq!(named(&later), 2);
+    later
+        .detach("factur-x.xml")
+        .unwrap()
+        .detach("own.json")
+        .unwrap();
+    assert_eq!(named(&later), 0);
 }

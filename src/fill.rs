@@ -490,6 +490,35 @@ impl<'a> Changes<'a> {
         Object::Ref(number)
     }
 
+    /// Takes the signatures out: their fields stay.
+    pub fn unsign(&mut self, pdf: &'a Pdf) -> Result<(), Error> {
+        let form = Form::read(pdf)?;
+        if !form.is_signed() {
+            return Ok(());
+        }
+        let own = form.fields.iter();
+        let own = own.filter(|f| f.field.kind == FieldKind::Signature);
+        let mut seen = HashSet::new();
+        for node in own.flat_map(|f| &f.nodes) {
+            // It may be written in a field above.
+            let mut at = Some(*node);
+            while let Some(number) = at.filter(|n| seen.insert(*n)) {
+                let mut dict = self.dict(&pdf.file, number);
+                at = dict.get("Parent").and_then(Object::reference);
+                if dict.get("V").is_some() {
+                    dict.remove("V");
+                    at = None;
+                }
+                self.objects.insert(number, Object::Dict(dict));
+            }
+        }
+        // It says that there are signatures, and that nobody is to write the file anew.
+        let mut dict = self.form.take().unwrap_or(form.dict);
+        dict.remove("SigFlags");
+        self.form = Some(dict);
+        Ok(())
+    }
+
     /// An object as it is now, to be changed.
     pub fn dict(&mut self, file: &'a File, number: u32) -> Dict<'a> {
         dict_of(

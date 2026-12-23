@@ -105,7 +105,8 @@ fn what_was_there_stays_byte_for_byte() {
     };
     let new_table = Builder::edit(&read(&old_table)).save(&anew).unwrap();
     let picture = Picture::open(&bytes("stamp.png")).unwrap();
-    for before in [old_table, new_table] {
+    // Written anew it has no signature any more; the first keeps it.
+    for (before, is_signed) in [(old_table, true), (new_table, false)] {
         let mut now = before.clone();
         // One after the other, as people do it who sign or say something in turn.
         for (n, name) in ["Value", "Other"].into_iter().enumerate() {
@@ -123,7 +124,7 @@ fn what_was_there_stays_byte_for_byte() {
             now = next;
             let made = read(&now);
             assert_eq!(value(&made, name), "now".into());
-            assert_eq!(value(&made, "Who"), true.into());
+            assert_eq!(value(&made, "Who"), is_signed.into());
             let notes = made.notes().unwrap();
             let own: Vec<_> = notes
                 .iter()

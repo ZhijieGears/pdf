@@ -81,7 +81,7 @@ mod unread;
 mod write;
 
 pub use about::About;
-pub use attached::Attachment;
+pub use attached::{Attachment, Relation};
 #[cfg(feature = "read")]
 pub use blackout::{BlackOut, BlackedOut};
 pub use build::{Builder, Password, SaveOptions, Stamp};

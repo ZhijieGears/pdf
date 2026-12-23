@@ -152,3 +152,29 @@ fn a_signed_file_is_cleaned_only_if_allowed() {
     let (file, _) = signed.clean(&options).unwrap();
     assert!(!inside(&file).contains("ByteRange"));
 }
+
+#[test]
+fn what_programs_wrote_where_it_does_not_belong_goes() {
+    let file = made(&[
+        "<</Type/Catalog/Pages 3 0 R/Lang(en)/Info<</Producer(Maker 7)/Count 1>>/MakersOwn(Ann)/Odd[1]>>",
+        "<<>>",
+        "<</Type/Pages/Kids[4 0 R]/Count 1>>",
+        "<</Type/Page/Parent 3 0 R/MediaBox[0 0 100 100]>>",
+    ]);
+    let pdf = Pdf::open(file, &OpenOptions::default()).unwrap();
+    let pair = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+    let own = pdf.unseen(&ReadOptions::default()).unwrap();
+    let is = [
+        pair("Producer", "Maker 7"),
+        pair("MakersOwn", "Ann"),
+        pair("Odd", ""),
+    ];
+    assert_eq!(own.about, is);
+    let (file, went) = pdf.clean(&CleanOptions::default()).unwrap();
+    let all = inside(&file);
+    assert_eq!(went.about, is);
+    for gone in ["Info<", "Maker", "Ann", "Odd"] {
+        assert!(!all.contains(gone), "{gone}");
+    }
+    assert!(all.contains("/Lang(en)"));
+}

@@ -733,7 +733,7 @@ impl<'p, 'o> Taker<'p, 'o> {
 
     /// Goes through an object: words go out of its texts, and what went out of its lists. How many texts had some.
     fn sweep(&self, object: &mut Object<'p>) -> usize {
-        let (words_, signed) = (&self.options.words, self.options.signed);
+        let words_ = &self.options.words;
         let anything = !self.removed.is_empty() || !words_.is_empty();
         let mut texts = 0;
         sweep(object, &self.removed, &mut |swept| match swept {
@@ -757,13 +757,6 @@ impl<'p, 'o> Taker<'p, 'o> {
                 }
                 if anything && dict.get("Fields").is_some() {
                     dict.remove("XFA");
-                }
-                // No signature is good any more, and each tells who signed.
-                if signed && dict.is("FT", "Sig") {
-                    dict.remove("V");
-                }
-                if signed && dict.is("Type", "Catalog") {
-                    dict.remove("DSS");
                 }
             }
         });

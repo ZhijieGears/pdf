@@ -69,13 +69,13 @@ fn what_was_recognised_is_found_where_it_stands() {
             "{read:?}"
         );
         let hits = made
-            .find(0, Seek::Word(&own.text), &ReadOptions::default())
+            .find(0..1, Seek::Word(&own.text), &ReadOptions::default())
             .unwrap();
         assert_eq!(hits.len(), 1, "{own:?}");
     }
     // A part of a word is about where one would look for it.
     let hits = made
-        .find(0, Seek::Text("寸"), &ReadOptions::default())
+        .find(0..1, Seek::Text("寸"), &ReadOptions::default())
         .unwrap();
     let place = hits[0].places[0];
     assert!((place.left - 41.667).abs() < 0.01 && (place.width - 6.667).abs() < 0.01);

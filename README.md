@@ -26,7 +26,7 @@ Without features it is small and builds in seconds, and a program that fills in 
 
 Pages, stamps, pictures and typefaces are counted **from 0**; only the lines and columns of a `Fault` count from 1. Lengths are millimetres as `f64`, from the upper left of the page as it is shown; the size of letters is in points. An `Area { page, left, top, width, height }` is a part of a page: what is found comes with it, and what is put somewhere takes it.
 
-A `Pdf` is a file that was opened, and never changes. A `Builder` makes a new one. Every function that reads has options with limits, and `Default` for all of them is meant to be used.
+A `Pdf` is a file that was opened, and never changes. A `Builder` makes a new one. Every function that reads has options with limits, and `Default` for all of them is meant to be used. All functions with their signatures are in the [index](#index); how this was tried, and with which other programs, is in [TRIED.md](TRIED.md).
 
 ## Join, split, turn
 
@@ -60,7 +60,7 @@ There are two ways to begin:
 | `Builder::new()`, then `add` | The pages as they look. Fields and notes become part of the page, with what is in them: two forms with fields of the same names never mix. Links within the pages that came along and to the web stay, and the lines of the table of contents whose pages are there. A page may come twice. Attached files do not come along |
 | `Builder::edit(&pdf)`, then more | All the first file has: its form, the fields of the pages that are left, attachments, notes, what makes it PDF/A. Only its lock is gone, see below. More pages can be added, as above |
 
-Then, in any order:
+Then, in any order. Each gives the `Builder` back for the next call, within a `Result` that has to be looked at with `?`; only `add`, `attach` and `typefaces` cannot fail and give it as it is:
 
 | | |
 | --- | --- |
@@ -68,7 +68,7 @@ Then, in any order:
 | `turn(page, quarters)`, `crop(&area)` | `crop` shows only a part of a page, or more than there was: an area that goes beyond an edge gives an empty margin. Do it first: what is put on a page is placed by what is shown in the end. What is no longer shown is still in the file; `black_out` takes it out |
 | `bookmark(title, page, level)` | A line of the table of contents: 0 stands by itself, 1 under the last one of 0, and so on. The lines go by their pages, before those the files have for the same page |
 | `label(page, "iv")` | What the page is called where people see it |
-| `attach(Attachment { name, media_type, bytes })`, `detach(name)` | Puts a file in, in place of one of the same name, and takes one out |
+| `attach(attachment)`, `detach(name)` | Puts a file in, in place of one of the same name, and takes one out. `Attachment { name, media_type, description, relation, bytes }`: electronic invoices have to say what the file is to the pages, `Relation::Alternative` mostly; else `Source`, `Data`, `Supplement`, `Other(name)`, or `Unsaid`, the usual. That alone makes no ZUGFeRD or Factur-X file, which is PDF/A-3 and names the XML in its metadata once more |
 | `pages()` | The sizes there are now |
 
 All of `SaveOptions`:
@@ -78,7 +78,7 @@ All of `SaveOptions`:
 | `about: About` | empty | `title`, `author`, `subject`, `keywords`, `creator`, `producer`, `created` and `changed` as `2026-12-23T09:30:00+01:00`. What is empty stays as the file of `edit` has it; no time is written by itself |
 | `only_bookmarks: bool` | `false` | Leaves the lines the files have out of the table of contents |
 | `password: Option<Password>` | `None` | Locks it, see below |
-| `signed: bool` | `false` | Writes a file anew that somebody signed: its signatures are no longer good then, and without this it is the error `signed` |
+| `signed: bool` | `false` | Writes a file anew that somebody signed; without this it is the error `signed`. Its signatures would not be good any more, so they are taken out: `is_signed()` is `false` for the new file, their fields can be signed again, and what is seen of them on the page stays |
 
 Equal typefaces and pictures of all files are written once: a thousand labels of the same carrier are hardly larger than what differs on them.
 
@@ -98,7 +98,7 @@ assert!(!file.is_repaired());       // its table of objects was broken: somethin
 assert!(file.is_owner());           // not locked, or opened with the password of the owner
 assert!(file.rights().is_none());   // Some(Rights { .. }) if it is locked
 assert_eq!(file.labels()?, ["1"]);   // what each page is called
-assert!(file.bookmarks()?.is_empty()); // `title`, `page` and `level` of each line of the table of contents
+assert!(file.bookmarks()?.is_empty()); // the table of contents: `title`, `level`, and `page`, None if a line leads to none
 for inside in file.attachments()? { // the XML of an electronic invoice, say
     println!("{} ({}): {} bytes", inside.name, inside.media_type, inside.bytes.len());
 }
@@ -231,6 +231,8 @@ Every place of a field is drawn here, with its color, border, size, side, boxes 
 | `smallest` | 4 | Points: text is not made smaller than this to make it fit |
 | `letters` | 1000000 | Letters at most, of all fields that are drawn |
 
+To keep a form as it is, so that nobody can change it, make its fields part of the page. Without values of your own that is `new.fill(&[], &FillOptions { flatten: Flatten::All, ..FillOptions::default() })?` after `edit`; `These(names)` does it for some of them; and `Builder::new()` with `add(&form)` does it for all without a word, for a file that is put together of others. `Rights` only ask programs to keep to them.
+
 What `fill` gives back is worth a look:
 
 | `Filled` | Names the fields |
@@ -328,11 +330,7 @@ fn accept(contract: &Pdf, order: &Pdf, annex: &Pdf) -> Result<Vec<u8>, Error> {
 - **A new field** is told by the same `Field` that `fields()` gives: all of it counts but `calculated`, `scripted` and `hidden`. `value` is also what the form begins with. Round buttons have a place for each choice; a `Signature` is a place for somebody to sign; there are no push buttons, as they only do something. `FieldStyle { size, color, side, line, ground }`: 0 is as large as fits, black, left, a grey line, nothing behind it. Letters a new field needs beyond western Europe are asked for as in all others: `typefaces`.
 - **Joined forms** may not have fields whose names begin alike up to the first point: `bad_fields` with `taken`. That is what the second value of `add_form` is for; empty, the names stay. Scripts of fields come along and may look for others by their old names; those of the file do not. A signed form is refused with `signed`: `add` puts what is seen of it on the pages.
 
-### What was tried with forms
-
-Forms of authorities of the United States, Canada, the United Kingdom, Germany, France, Luxembourg, Czechia, Australia, Hong Kong and Japan, and those other programs are tested with; looked at with Poppler, Ghostscript, MuPDF, PDFium and the preview here, read back with pypdf and pikepdf. 54 of them joined to one of 173 pages keep all 3019 fields. Never tried: forms that are written in columns; what a screen reader makes of fields that became part of the page; and see the end of this page.
-
-What others can do and this library cannot: rename fields that are there or change what they ask for; fill in XFA; run the scripts of a form; text of several looks in one field, which is taken out where a new value comes in. FDF, XFDF and JSON are left to you: `fields()` and `fill` are plain names and values.
+What other programs can do with forms and this library cannot: rename fields that are there or change what they ask for; fill in XFA; run the scripts of a form; text of several looks in one field, which is taken out where a new value comes in. FDF, XFDF and JSON are left to you: `fields()` and `fill` are plain names and values. What was tried with forms, and what never was, is in [TRIED.md](TRIED.md).
 
 ## Lay out from data
 
@@ -431,21 +429,20 @@ fn thumbnail(file: &Pdf) -> Result<Vec<u8>, Error> {
 ## Read words and tables
 
 ```rust
-use pdf::{Error, Pdf, ReadOptions, Word};
+use pdf::{Error, Hit, Pdf, ReadOptions, Seek};
 
 fn total(invoice: &Pdf) -> Result<Option<String>, Error> {
-    let words: Vec<Word> = invoice.words(0, &ReadOptions::default())?;
-    let Some(label) = words.iter().find(|w| w.text == "Total") else { return Ok(None) };
-    // What stands on the same line, to the right of it.
-    let beside = words.iter().filter(|w| (w.top - label.top).abs() < 1.0 && w.left > label.left);
-    Ok(beside.min_by(|a, b| a.left.total_cmp(&b.left)).map(|w| w.text.clone()))
+    let pages = 0..invoice.pages().len();
+    // What stands beside the label: to the right of it, on the same line.
+    let hits: Vec<Hit> = invoice.beside(pages, Seek::Word("Total to pay"), &ReadOptions::default())?;
+    Ok(hits.into_iter().next().map(|h| h.text))
 }
 # let press = pdf::Press::new([])?;
-# let template = pdf::Template::new("#set page(width: 100mm, height: 50mm)\nTotal #h(20mm) 12.50\n\nThank you");
+# let template = pdf::Template::new("#set page(width: 100mm, height: 50mm)\nTotal to pay: #h(20mm) 12.50 EUR\n\nThank you");
 # let bytes = press.print(&template, &(), &Default::default())?.bytes;
 let invoice = Pdf::open(bytes, &Default::default())?;
-assert_eq!(total(&invoice)?.as_deref(), Some("12.50"));
-assert_eq!(invoice.text(0, &ReadOptions::default())?, "Total 12.50\nThank you"); // to search in, say
+assert_eq!(total(&invoice)?.as_deref(), Some("12.50 EUR"));
+assert_eq!(invoice.text(0, &ReadOptions::default())?, "Total to pay: 12.50 EUR\nThank you"); // to search in, say
 # Ok::<(), Error>(())
 ```
 
@@ -464,7 +461,9 @@ A `Word` is letters that stand together with no space in them, so a line of Chin
 Words outside the page are left out; words drawn twice to look bolder come once. A page that is only a picture has none. Notes and filled fields are read as they look; a value nobody has drawn yet, in letters the form has no typeface for, comes as `hidden`.
 
 - `text_in(&areas, &options)` gives the text within parts of pages: a field of a printed form, or what a highlight marks.
-- `find(page, Seek::Word("total"), &options)` gives each `Hit { text, places }`, with a place for each line it goes over. `Seek::Text` finds letters wherever they stand, `Word` only whole words; large and small letters, `ﬁ` and `fi`, spaces and ends of lines make no difference. `Seek::Any(&|text| ranges)` finds what a function of yours does, numbers of accounts say.
+- `find(0..2, Seek::Word("total"), &options)` looks at the first two pages and gives each `Hit { text, places }`, with a place for each line it goes over. `Seek::Text` finds letters wherever they stand, `Word` only whole words; large and small letters, `ﬁ` and `fi`, spaces and ends of lines make no difference. `Seek::Any(&|text| ranges)` finds what a function of yours does, numbers of accounts say.
+- `beside(pages, label, &options)` gives a `Hit` for what stands beside each such label: what comes next to the right on its line, however far, without a colon, up to a wide gap or to a word that ends in a colon, which begins the next label. Give the label as a whole, "Total a pagar" and not "Total". It does not look below a label, nor to its left, and cannot tell a value from another label that has no colon: look whether what you get is of the kind you asked for.
+- `unread(&options)` gives the pages that may say more than their words do: with a scan, or another large and dense picture that no words are laid over; with some dozens of letters or more drawn as shapes; with letters the file does not say the meaning of. A photograph is told, too, as nobody has looked whether letters are on it; a logo is not. A few letters drawn as shapes are not noticed.
 
 ### Tables
 
@@ -490,7 +489,7 @@ A table is found by the lines around its cells, by lines only across, or by its 
 | `TableOptions` | Without | |
 | --- | --- | --- |
 | `within: Option<Area>` | `None` | Looks only at this part of each page; its number does not count |
-| `columns: Vec<f64>` | empty | Where columns part, from the left edge, for files of one kind whose columns are not found by themselves |
+| `columns: Vec<f64>` | empty | Where columns part, for files of one kind whose columns are not found by themselves: millimetres from the left edge **of the page**, for every table on it. So never without `within`, or other tables are cut there, too |
 | `only_lined: bool` | `false` | Only tables with lines around their cells |
 | `over_pages: bool` | `true` | Joins what goes on over pages |
 | `read: ReadOptions` | | Limits, for each page |
@@ -504,10 +503,15 @@ A table is found by the lines around its cells, by lines only across, or by its 
 ### Compare two files
 
 ```rust
-use pdf::{Change, Error, Pdf, ReadOptions};
+use pdf::{Change, Comparison, Error, Pdf, ReadOptions};
 
 fn changes(old: &Pdf, new: &Pdf) -> Result<Vec<Change>, Error> {
-    old.compare(new, &ReadOptions::default())
+    let all: Comparison = old.compare(new, &ReadOptions::default())?;
+    // Pages with a scan or a large picture on them: nobody compared what is on that.
+    if !all.old_unread.is_empty() || !all.new_unread.is_empty() {
+        println!("Look yourself at pages {:?} and {:?}", all.old_unread, all.new_unread);
+    }
+    Ok(all.changes)
 }
 # let press = pdf::Press::new([])?;
 # let print = |text: &str| press.print(&pdf::Template::new(format!("#set page(width: 60mm, height: 60mm)\n{text}")), &(), &Default::default());
@@ -519,7 +523,11 @@ assert_eq!((&*all[1].old, &*all[1].new), ("30", "14"));
 # Ok::<(), Error>(())
 ```
 
-The words of all pages are compared, in the order the files have them, and only words: not looks, not pictures. A line that breaks elsewhere, or text that moved to the next page, is no change. `Change { old, new, old_places, new_places }` is ready to be marked: a `Note` takes the places. Headers and page numbers are compared by themselves: where a file has a page more, "Page 1 of 9" is a change on each page. Text that moved elsewhere is told as gone in one place and new in another. Scanned pages say nothing: that there is no change means that no *text* changed.
+The words of all pages are compared, in the order the files have them, and only words: not looks, not pictures. A line that breaks elsewhere, or text that moved to the next page, is no change. `Change { old, new, old_places, new_places }` is ready to be marked: a `Note` takes the places. Headers and page numbers are compared by themselves: where a file has a page more, "Page 1 of 9" is a change on each page. Text that moved elsewhere is told as gone in one place and new in another.
+
+Of what was only taken out, `new` is empty, and `new_places` has one narrow place, less than a millimetre or two wide: right behind the word it came after. So it can be marked in the newer file. Of what was only put in the same goes for `old_places`. Whole sentences and lines are told as such where that is as good as another cut, and a clause that was put in apart from the numbers of those behind it.
+
+**No change means that no *text* changed**: two different scans have none. `old_unread` and `new_unread` name the pages, from 0, that hold something nobody could compare, as `unread` tells it.
 
 ## Black out and clean
 
@@ -532,8 +540,7 @@ fn for_the_public(file: &Pdf) -> Result<Vec<u8>, Error> {
         areas: vec![Area { page: 0, left: 120.0, top: 40.0, width: 70.0, height: 25.0 }],
         ..BlackOut::default()
     })?;
-    // Pages with letters the file does not say the meaning of: words cannot be found there.
-    assert!(gone.unread.is_empty());
+    println!("{} places; {} notes, {:?} went", gone.places.len(), gone.notes, gone.fields);
     Ok(bytes)
 }
 # let press = pdf::Press::new([])?;
@@ -542,6 +549,21 @@ fn for_the_public(file: &Pdf) -> Result<Vec<u8>, Error> {
 let public = Pdf::open(for_the_public(&file)?, &Default::default())?;
 assert_eq!(public.text(0, &Default::default())?, "Paid to .");
 assert_eq!(public.about().title, "For");
+
+// A page that is a scan: no word can be found in it, so nothing is given out.
+# let mut page = pdf::Builder::new();
+# page.add_blank(100.0, 100.0)?;
+# let scan = Pdf::open(page.save(&Default::default())?, &Default::default())?.preview(0, &Default::default())?;
+# let scan = pdf::Picture::open(&scan)?;
+# page.stamp(0, pdf::Stamp::Picture(&scan), &pdf::Place { width: Some(100.0), ..Default::default() })?;
+# let scan = Pdf::open(page.save(&Default::default())?, &Default::default())?;
+let words = vec![Seek::Text("Jan Kowalski")];
+let asked = BlackOut { words, ..BlackOut::default() };
+assert_eq!(scan.black_out(&asked).unwrap_err(), Error::Unread(vec![0]));
+// Somebody looked at page 0, found the name, and gave the area it stands in.
+let areas = vec![Area { page: 0, left: 20.0, top: 30.0, width: 40.0, height: 6.0 }];
+let (_, gone) = scan.black_out(&BlackOut { areas, looked_at: vec![0], ..asked })?;
+assert_eq!(gone.unread, [0]); // for your records: what was on it was left to that person
 # Ok::<(), Error>(())
 ```
 
@@ -550,13 +572,20 @@ What is blacked out is **gone from the file**, not covered: letters, the parts o
 What to know before you give the file to somebody:
 
 - **Look whether `places` has what you asked for.** A word is found as this library reads it, which is not always as another does: where letters of two cells run together, say.
-- **Pictures are not read.** On a scanned page words are found only if somebody laid them over it; else give the area. Look at pages with pictures yourself, or draw them with `preview` and look at that.
+- **Pictures are not read.** If you ask for words, and a page holds something that may be letters and cannot be read (what `unread` tells), that is the error `unread` with the numbers of these pages, and no file is given out. Draw them with `preview`, have somebody look, give the areas, and name the pages in `looked_at`. If words are laid over a scan they are taken for all that is on it: what the program that read it did not see, or read wrongly, stays. Small pictures, a stamp say, are not told.
 - Attached files are searched as plain text only, and go whole if something is found. Take them out with `clean` if you do not know them.
 - How long a box is tells how long the word was. An area over the whole line does not.
 - Forms of a name that you did not ask for stay: `Kowalski` does not find `Kowalska`, nor a number with points in it.
 - A typeface in the file may still hold the shapes of the letters that went, without order: of a rare letter that can say something.
 
-`BlackOut { areas, words, color, signed, dots, read }`: black, `None` leaves the place empty. `BlackedOut { places, notes, fields, texts, attachments, unread }` says what went, without telling it.
+`BlackOut { areas, words, looked_at, color, signed, dots, read }`: black, `None` leaves the place empty. What went, without telling it:
+
+| `BlackedOut` | |
+| --- | --- |
+| `places: Vec<Area>` | The areas, and around each word that was found, page by page |
+| `notes`, `texts`, `attachments: usize` | How many notes and links went; how many texts beside the pages had something in them, the title or a line of the table of contents; how many attached files went whole |
+| `fields: Vec<String>` | The names of the fields that went |
+| `unread: Vec<usize>` | Those of the pages in `looked_at` that hold something that cannot be read |
 
 `clean` takes out what people do not see, and `unseen` only tells it:
 
@@ -566,6 +595,7 @@ use pdf::{CleanOptions, Error, Pdf, Unseen};
 fn before_sending(file: &Pdf) -> Result<Vec<u8>, Error> {
     let there: Unseen = file.unseen(&Default::default())?;
     println!("{} notes, scripts and the like: {:?}", there.notes, there.actions);
+    // What went is an `Unseen`, too.
     let (bytes, _went) = file.clean(&CleanOptions { notes: true, ..CleanOptions::default() })?;
     Ok(bytes)
 }
@@ -576,6 +606,17 @@ fn before_sending(file: &Pdf) -> Result<Vec<u8>, Error> {
 # Ok::<(), Error>(())
 ```
 
+`clean` gives back what it took out, as `unseen` tells it:
+
+| `Unseen` | |
+| --- | --- |
+| `about: Vec<(String, String)>` | What the file says of itself, by the names PDF has for it: `Title`, `Author`, `Producer`; `XMP` is the same once more. What programs wrote where it does not belong is here, too |
+| `attachments: Vec<String>` | The names of the files in it |
+| `actions: Vec<String>` | What it does: `JavaScript`, `Launch`, `SubmitForm`, `XFA` |
+| `layers: Vec<String>` | The names of layers that are not shown |
+| `hidden: Vec<usize>` | Pages, from 0, with letters nobody sees |
+| `notes: usize`, `links: Vec<String>` | How many notes; where its links to the web go |
+
 | `CleanOptions` | Without | |
 | --- | --- | --- |
 | `about` | `true` | Title, author, program and times; small pictures of pages; what programs keep in the file for themselves |
@@ -585,9 +626,11 @@ fn before_sending(file: &Pdf) -> Result<Vec<u8>, Error> {
 | `hidden` | `false` | Letters nobody sees. Those laid over a scanned page are such: it can no longer be searched then |
 | `notes` | `false` | Notes, highlights, stamps that somebody put on |
 | `links` | `false` | Links to the web |
-| `signed` | `false` | Changes a signed file, too; so it is in `BlackOut` and `ShrinkOptions` |
+| `signed` | `false` | Changes a signed file, too, and takes its signatures out; so it is in `BlackOut` and `ShrinkOptions` |
 
 Earlier versions of the file, which many programs leave in it, are gone in both, as in all that `save` writes.
+
+**`black_out`, `clean` and `shrink` give a file without a lock**, as `save` does, and do not ask what a reader may do: whether somebody who opened a locked file without the password of its owner may have it written anew is for your program to say, by `is_owner()` and `rights()`. To lock it again, `edit` what they give and `save` it with a `Password`.
 
 ## Notes, highlights, links
 
@@ -596,7 +639,7 @@ use pdf::{Builder, Error, Note, NoteKind, Pdf, ReadOptions, Seek};
 
 fn mark(file: &Pdf, word: &str) -> Result<Vec<u8>, Error> {
     let mut new = Builder::edit(file);
-    for hit in file.find(0, Seek::Word(word), &ReadOptions::default())? {
+    for hit in file.find(0..file.pages().len(), Seek::Word(word), &ReadOptions::default())? {
         new.note(Note {
             kind: NoteKind::Highlight,
             places: hit.places, // one for each line
@@ -618,7 +661,7 @@ assert_eq!(made.text_in(&notes[0].places, &ReadOptions::default())?, "days");
 # Ok::<(), Error>(())
 ```
 
-`notes()` gives those of all pages: `Note { kind, places, text, author, time, color, answers, hidden }`; `answers` is the number, in this list, of the note it is an answer to. `NoteKind` is `Comment`, `Highlight`, `Underline`, `StrikeOut`, `Frame`, `Link(Target)`, and `Other(name)` for those that are only told: a `FreeText`, an `Ink`. A link is written as `NoteKind::Link(Target::Web("https://example.com/".into()))`, or with `Target::Page(n)`; `Target::File(name)` and `Other(name)` are only told. To clear a page of notes, `clean`; to put a drawing or a stamp on it, `stamp`. Lines go across the place, so mark words that run upwards with a `Frame`.
+`notes()` gives those of all pages: `Note { kind, places, text, author, time, color, answers, hidden }`. `color: Option<[u8; 3]>` is red, green and blue, `None` the usual one of its kind; `answers: Option<usize>` the number, in this list, of the note it is an answer to; that and `hidden` are only told. The default is a `Comment`, a small sign whose text is seen when one points at it: it stands at the upper left of its place, and is always of the same size. `NoteKind` is `Comment`, `Highlight`, `Underline`, `StrikeOut`, `Frame`, `Link(Target)`, and `Other(name)` for those that are only told: a `FreeText`, an `Ink`. A link is written as `NoteKind::Link(Target::Web("https://example.com/".into()))`, or with `Target::Page(n)`; `Target::File(name)` and `Other(name)` are only told. To clear a page of notes, `clean`; to put a drawing or a stamp on it, `stamp`. Lines go across the place, so mark words that run upwards with a `Frame`.
 
 ### Words of a scanned page
 
@@ -713,7 +756,7 @@ fn lock(file: &Pdf, seed: [u8; 32]) -> Result<Vec<u8>, Error> {
 
 It is written with AES of 256 bits (PDF 2.0). Files locked in any of the ways of PDF 1.1 to 2.0 that go by a password are read.
 
-- `Rights`, all `bool`: `print`; `change` the text and pictures; `copy` them out; `annotate`, write notes; `fill` in fields; `assemble`, add, remove and turn pages. For a file nobody may change all but `print` and `copy` are `false`. Programs keep to them of their own accord; only a reader's password keeps anybody out.
+- `Rights`, all `bool`: `print`; `change` the text and pictures; `copy` them out; `annotate`, write notes; `fill` in fields; `assemble`, add, remove and turn pages. `Rights::ALL` and `Rights::NONE` are there to begin with: for a file nobody may change, `Rights { print: true, copy: true, ..Rights::NONE }`. Programs keep to them of their own accord; only a reader's password keeps anybody out.
 - `rights()` says what a reader may do, whoever opened the file; `is_owner()` whether the password was the owner's. A file that everybody can read opens with any password, a wrong one too: ask `is_owner()`.
 - A file saved without `password` is not locked any more, even if it was. Whether that may be is for the caller to say, by `is_owner()` and `rights()`. A lock cannot be kept, only made anew, with passwords you know.
 
@@ -737,10 +780,11 @@ It is written with AES of 256 bits (PDF 2.0). Files locked in any of the ways of
 | `bad_data` | | The data cannot be said in JSON | Fix the type |
 | `bad_fields` | `(Vec<FieldFault>)` | Values that do not go into their fields, or cannot be drawn; `save` too, see above | Show them to whoever filled it in; for `no_letters` give a typeface |
 | `xfa` | | The form is of a kind only Adobe's programs know | Ask for a plain one |
-| `signed` | | Somebody signed it, and writing it anew would make that invalid | `append`; or say `signed: true` |
+| `signed` | | Somebody signed it, and writing it anew would make that invalid | `append`; or say `signed: true`, which takes the signatures out |
 | `sealed` | | `append`: whoever signed it allowed nothing of this kind from then on | Leave it |
 | `needs_save` | `(&str)` | `append`: this cannot be put behind a file; what, is told | `save` |
 | `not_allowed` | | The reader may not fill it in | Open it with the password of the owner |
+| `unread` | `(Vec<usize>)` | `black_out`: words were asked for, and these pages, from 0, hold something that cannot be read: a scan, a large picture, letters without a meaning | Have somebody look at them, give `areas`, and name them in `looked_at` |
 | `still_there` | `(usize)` | `black_out`: something is still on this page, and no file is given out | A fault of this library: tell us, with a file if you may |
 | `bad_layout` | `(Vec<Fault>)` | The template has faults, or asks for what the data has not | Show them to whoever writes templates |
 
@@ -780,41 +824,75 @@ Measured on one core of a laptop (Intel Core i5-12450H). Memory is what comes on
 
 `{:?}` of what holds files, passwords or keys tells how large they are, not what is in them. An opened file keeps its bytes, and a table of where its objects are; what is on the pages is copied as it is packed. `Press`, `Template`, `Pdf` and `Picture` are `Send` and `Sync`: keep one of each, and share it between threads.
 
-## Why not other libraries
+## Index
 
-| For | Looked at | Why not |
+All functions, in short: `Result<T>` is `Result<T, pdf::Error>`, `Self` for a `Builder` is `&mut Self`, and `pages: Range<usize>` is `0..3` for the first three. Every page, stamp and place counts from 0.
+
+| `Pdf` | Gives | |
 | --- | --- | --- |
-| Laying out | typst 0.15.1 | Used. Writes each small object by itself; packed again here, files with tags are a fifth |
-| | krilla 0.8 | Draws at places it is told: lines, tables and pages would have to be broken by hand. Typst writes its files with it |
-| | A browser without a window | Another program to install, start and keep up to date on every system |
-| Joining and stamping | lopdf 0.48 | Works on single objects: pages, names, fields and tables of contents are left to the caller |
-| | hayro-write 0.7 | Drops links and notes; only reads locked files |
-| | qpdf, pdfium | C++: another compiler for every system, and a way in for hostile files |
-| Forms | pdfluent-forms 2.0 | Letters beyond those of western Europe are left for the program that opens the file to draw |
-| | pdfcraft-forms 0.3 | Always takes the form out; typefaces of one kind only; not the letters of the form itself |
-| | acroform 0.1 | Writes values and draws none |
-| | harfrust 0.8, subsetter 0.2 | Used, in versions that go with those Typst has: lay letters out, and take those out that are used. rustybuzz, which Typst has, is no longer looked after |
-| Previews and reading | hayro 0.7 | Used, in the version Typst has, so that it is there once. Knows no limits: they are checked here before. Loses its place after a letter that a named Chinese typeface has not: put right here |
-| Reading | pdf-extract 0.12, lopdf 0.48 | Text only, or not where it stands |
-| Tables, blacking out, comparing, making smaller | pdfplumber, camelot, PyMuPDF, pikepdf, Stirling-PDF | What this was measured by. All need Python, C++ or Java beside the program, and MuPDF is under the AGPL, in its Rust crate too |
-| | docling-pdf 2.114, edgeparse-core 0.3, pdfrs 0.2 | Seen on crates.io, not tried. The first finds tables with a trained model, which has to be brought along |
-| Writing JPEG | jpeg-encoder, image | Not tried: 400 lines here do it, for gray and color, as small and as good as Pillow does |
+| `open(bytes: impl Into<Vec<u8>>, &OpenOptions)` | `Result<Pdf>` | |
+| `pages()` | `&[Page]` | `Page { width, height }` as it is shown |
+| `about()` | `About` | Title, author and so on |
+| `bookmarks()` | `Result<Vec<Bookmark>>` | `{ title: String, page: Option<usize>, level: usize }` |
+| `labels()` | `Result<Vec<String>>` | What each page is called |
+| `attachments()` | `Result<Vec<Attachment>>` | |
+| `fields()`, `differing()` | `Result<Vec<Field>>`, `Result<Vec<Differing>>` | |
+| `notes()` | `Result<Vec<Note>>` | |
+| `is_signed()`, `is_repaired()`, `is_owner()` | `bool` | |
+| `rights()` | `Option<Rights>` | |
+| `preview(page: usize, &PreviewOptions)` | `Result<Vec<u8>>` | `preview`: a PNG |
+| `words(page: usize, &ReadOptions)` | `Result<Vec<Word>>` | `read`, as all below |
+| `text(page: usize, &ReadOptions)` | `Result<String>` | |
+| `text_in(&[Area], &ReadOptions)` | `Result<String>` | |
+| `find(pages, Seek, &ReadOptions)` | `Result<Vec<Hit>>` | |
+| `beside(pages, label: Seek, &ReadOptions)` | `Result<Vec<Hit>>` | |
+| `unread(&ReadOptions)` | `Result<Vec<usize>>` | |
+| `tables(pages, &TableOptions)` | `Result<Vec<Table>>` | |
+| `pictures(page: usize, &PictureOptions)` | `Result<Vec<PlacedPicture>>` | |
+| `compare(newer: &Pdf, &ReadOptions)` | `Result<Comparison>` | |
+| `black_out(&BlackOut)` | `Result<(Vec<u8>, BlackedOut)>` | |
+| `unseen(&ReadOptions)` | `Result<Unseen>` | |
+| `clean(&CleanOptions)` | `Result<(Vec<u8>, Unseen)>` | |
+| `shrink(&ShrinkOptions)` | `Result<(Vec<u8>, Shrunk)>` | |
 
-## What was tried
-
-Beside the tests, on some 300 files of offices, companies and other programs' own tests, in many languages:
-
-| | Looked at with | Came of it |
+| `Builder` | Gives | |
 | --- | --- | --- |
-| A note, a stamp and values put behind 101 files | qpdf, pypdf, MuPDF, PDFium | Opened without complaint, and they look as when saved anew |
-| Blacked out, 1218 times: words and areas by chance | MuPDF, pypdf, pikepdf, PDFium | Three words stayed. MuPDF reads each as one, where the text of a cell runs into the next or Arabic stands beside Latin; this library reads them otherwise, and did not find them. All others are gone. At the edge of areas some 40 single marks stayed that MuPDF counts as within, commas and full stops mostly |
-| Cleaned | the same | Nothing left that does something; pages the same but for notes that were asked to go |
-| Pictures, 404 | MuPDF, Pillow | The same places and dots. Those of eight dots that a pattern is made of are not told |
-| Words over scans, 4254 | MuPDF, PDFium, pypdf, Poppler | Found at their places, but for 5 to 24 with ligatures or hyphens, by program |
-| Compared with itself, and with a copy without some words, 609 | | No change; and those words, more where the order of reading became another |
-| Notes, stamps and values behind signatures, 31 forms, 201 files | pyHanko | See "Signed files": intact in all it could read, but not all of it is a change it lets pass |
+| `new()`, `edit(&Pdf)` | `Builder` | |
+| `add(&Pdf)` | `Self` | All its pages |
+| `add_page(&Pdf, page: usize)` | `Result<Self>` | |
+| `add_blank(width: f64, height: f64)` | `Result<Self>` | |
+| `add_form(&Pdf, prefix: &str)` | `Result<Self>` | Its pages, with their fields |
+| `pages()` | `Vec<Page>` | |
+| `remove(page: usize)` | `Result<Self>` | |
+| `turn(page: usize, quarters: i32)` | `Result<Self>` | |
+| `crop(&Area)` | `Result<Self>` | |
+| `stamp(page: usize, Stamp, &Place)` | `Result<Self>` | `Stamp::Picture(&Picture)`, `Stamp::Page(&Pdf, usize)` |
+| `bookmark(title: impl Into<String>, page: usize, level: usize)` | `Result<Self>` | |
+| `label(page: usize, impl Into<String>)` | `Result<Self>` | |
+| `attach(Attachment)` | `Self` | |
+| `detach(name: &str)` | `Result<Self>` | |
+| `fill(&[(&str, Value)], &FillOptions)` | `Result<Filled>` | |
+| `field(Field, &FieldStyle)` | `Result<Self>` | |
+| `typefaces(&Typefaces)` | `Self` | `typefaces` |
+| `note(Note)` | `Result<Self>` | |
+| `scanned(Vec<ScannedWord>)` | `Result<Self>` | |
+| `save(&SaveOptions)` | `Result<Vec<u8>>` | |
+| `append()` | `Result<Vec<u8>>` | |
 
-Never tried: Adobe's programs, Apple's Preview, browsers (PDFium, which Chrome draws with, was one of those above); whether a PDF/A file is one still when something was done to it, which veraPDF would tell; whether what is blacked out here is enough for a court or an authority, which somebody who knows their rules has to say.
+| Others | Gives | |
+| --- | --- | --- |
+| `Picture::open(&[u8])` | `Result<Picture>` | PNG or JPEG; `dots()` gives `(u32, u32)` |
+| `Table::texts()` | `Vec<Vec<String>>` | |
+| `Typefaces::new(files: impl IntoIterator<Item = Vec<u8>>)` | `Result<Typefaces>` | `typefaces`; `families()` gives `Vec<String>`, `starting_with(&[&str])` a `Result<Typefaces>` |
+| `Press::new(files: impl IntoIterator<Item = Vec<u8>>)` | `Result<Press>` | `layout`; `families()` gives `Vec<String>` |
+| `Press::print(&Template, data: &impl Serialize, &PrintOptions)` | `Result<Printed>` | |
+| `Press::words(&[impl AsRef<str>], &Style)` | `Result<Pdf>` | A page for each text |
+| `Template::new(impl Into<String>)` | `Template` | `with(name: &str, impl Into<Vec<u8>>)` gives a `Result<Template>` |
+| `Error::code()`, `Why::code()`, `Limit::code()` | `&'static str` | |
+
+## Never tried
+
+Adobe's programs, Apple's Preview, browsers (PDFium, which Chrome draws with, was one of those above); whether a PDF/A file is one still when something was done to it, which veraPDF would tell; whether what is blacked out here is enough for a court or an authority, which somebody who knows their rules has to say. What was tried is in [TRIED.md](TRIED.md).
 
 ## Licence
 

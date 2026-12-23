@@ -17,8 +17,58 @@ pub struct Attachment {
     pub name: String,
     /// What the file says it is, `text/xml`; empty if it does not.
     pub media_type: String,
+    /// What it is, for people; may be empty.
+    pub description: String,
+    /// What it is to the pages. Electronic invoices have to say it.
+    pub relation: Relation,
     /// Its bytes.
     pub bytes: Vec<u8>,
+}
+
+/// What a file inside a PDF is to its pages.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Relation {
+    /// Nothing is said.
+    #[default]
+    Unsaid,
+    /// The pages were made from it.
+    Source,
+    /// What the pages show, as data: of a table or a chart, say.
+    Data,
+    /// The same as the pages, in another form: the XML of an electronic invoice, mostly.
+    Alternative,
+    /// More than the pages say.
+    Supplement,
+    /// Something else, by the name PDF has for it: `Schema`, `FormData`.
+    Other(String),
+}
+
+impl Relation {
+    fn name(&self) -> &str {
+        match self {
+            Self::Unsaid => "Unspecified",
+            Self::Source => "Source",
+            Self::Data => "Data",
+            Self::Alternative => "Alternative",
+            Self::Supplement => "Supplement",
+            Self::Other(name) => name,
+        }
+    }
+
+    fn of(said: &Object<'_>) -> Self {
+        let Object::Name(name) = said else {
+            return Self::Unsaid;
+        };
+        let known = [
+            Self::Unsaid,
+            Self::Source,
+            Self::Data,
+            Self::Alternative,
+            Self::Supplement,
+        ];
+        let own = known.into_iter().find(|r| r.name().as_bytes() == &**name);
+        own.unwrap_or_else(|| Self::Other(String::from_utf8_lossy(name).into_owned()))
+    }
 }
 
 impl std::fmt::Debug for Attachment {
@@ -26,6 +76,8 @@ impl std::fmt::Debug for Attachment {
         f.debug_struct("Attachment")
             .field("name", &self.name)
             .field("media_type", &self.media_type)
+            .field("description", &self.description)
+            .field("relation", &self.relation)
             .field("bytes", &Size(self.bytes.len()))
             .finish()
     }
@@ -53,7 +105,9 @@ impl Pdf {
             let Some((name, dict, data)) = entry(&self.file, &object) else {
                 continue;
             };
+            let said = dict_of(self.file.follow(&object));
             let sort = self.file.find(&dict, "Subtype");
+            let description = self.file.find(&said, "Desc");
             let Some(bytes) = unpack(&dict, &data, &budget)? else {
                 return Err(Error::Damaged);
             };
@@ -63,6 +117,8 @@ impl Pdf {
                     Object::Name(n) => String::from_utf8_lossy(&n).into_owned(),
                     _ => String::new(),
                 },
+                description: description.text().map(words).unwrap_or_default(),
+                relation: Relation::of(&self.file.find(&said, "AFRelationship")),
                 bytes,
             });
         }
@@ -118,6 +174,8 @@ impl<'a> Copier<'_, 'a> {
         let mut all: Vec<(Vec<u8>, Object<'a>)> = Vec::new();
         let mut gone = Vec::new();
         let mut lists = Dict::default();
+        // Those that belong to the whole, once more.
+        let mut whole = Vec::new();
         if let Some(pdf) = base {
             lists = dict_of(pdf.file.find(root, "Names"));
             let is_touched = |object: &Object<'a>| {
@@ -135,10 +193,9 @@ impl<'a> Copier<'_, 'a> {
                     all.push((key, object));
                 }
             }
-            // The same files are named once more as those that belong to the whole.
             if let Object::List(mut own) = pdf.file.find(root, "AF") {
                 own.retain(|o| o.reference().is_none_or(|n| !gone.contains(&n)));
-                root.set("AF", Object::List(own));
+                whole = own;
             }
         }
         for (n, one) in new.attached.iter().enumerate() {
@@ -150,10 +207,17 @@ impl<'a> Copier<'_, 'a> {
             });
             if is_last {
                 let object = self.attachment(own);
+                if own.relation != Relation::Unsaid {
+                    whole.push(object.clone());
+                }
                 all.push((key(&all, &own.name), object));
             }
         }
         all.sort_by(|a, b| a.0.cmp(&b.0));
+        root.remove("AF");
+        if !whole.is_empty() {
+            root.set("AF", Object::List(whole));
+        }
         lists.remove("EmbeddedFiles");
         if !all.is_empty() {
             let pairs = all
@@ -183,6 +247,13 @@ impl<'a> Copier<'_, 'a> {
             |object: Object<'a>| Dict::default().with("F", object.clone()).with("UF", object);
         let mut entry = both(said(&own.name)).with("Type", Object::name("Filespec"));
         entry.set("EF", Object::Dict(both(Object::New(file))));
+        if !own.description.is_empty() {
+            entry.set("Desc", said(&own.description));
+        }
+        if own.relation != Relation::Unsaid {
+            let name = own.relation.name().as_bytes().to_vec();
+            entry.set("AFRelationship", Object::Name(name.into()));
+        }
         Object::New(self.writer.add(&Object::Dict(entry)))
     }
 }
