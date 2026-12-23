@@ -2,7 +2,7 @@
 
 use pdf::{
     Area, Builder, Choice, Error, Field, FieldKind, FieldPlace, FieldStyle, FillOptions,
-    OpenOptions, Pdf, Side, Value, Why,
+    OpenOptions, Pdf, Value, Why,
 };
 
 use crate::form::{field, fields, kinds, with};
@@ -178,7 +178,7 @@ fn what_is_in_a_new_field_is_seen_whichever_way_the_page_is_turned() {
         own.value = "Seen".into();
         let style = FieldStyle {
             size: 10.0,
-            side: Side::Right,
+            side: pdf::Side::Right,
             line: None,
             ground: Some([255, 255, 0]),
             ..FieldStyle::default()

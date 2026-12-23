@@ -24,6 +24,8 @@ mod open;
 mod pictures;
 #[cfg(feature = "preview")]
 mod preview;
+#[cfg(feature = "read")]
+mod scanned;
 mod seen;
 #[cfg(feature = "read")]
 mod table;

@@ -502,26 +502,8 @@ impl<'a> Changes<'a> {
 
     /// Writes a typeface whose letters have codes of two bytes, and which they stand for.
     fn composite(&mut self, name: Object<'a>, letters: Dict<'a>, texts: &[String]) -> Object<'a> {
-        let text = |t: &'static str| Object::Text(Cow::Borrowed(t.as_bytes()));
-        let order = Dict::default()
-            .with("Registry", text("Adobe"))
-            .with("Ordering", text("Identity"))
-            .with("Supplement", Object::Int(0));
-        let letters = letters
-            .with("Type", Object::name("Font"))
-            .with("BaseFont", name.clone())
-            .with("CIDSystemInfo", Object::Dict(order));
-        let letters = self.add(Object::Dict(letters));
-        let told = self.add(Object::Stream(Dict::default(), Cow::Owned(told(texts))));
-        self.add(Object::Dict(
-            Dict::default()
-                .with("Type", Object::name("Font"))
-                .with("Subtype", Object::name("Type0"))
-                .with("BaseFont", name)
-                .with("Encoding", Object::name("Identity-H"))
-                .with("DescendantFonts", Object::List(vec![letters]))
-                .with("ToUnicode", told),
-        ))
+        let map = Object::Stream(Dict::default(), Cow::Owned(told(texts)));
+        composite(name, letters, map, |object| self.add(object))
     }
 
     /// Writes down a fill: values, looks and typefaces.
@@ -685,8 +667,37 @@ impl<'a> Changes<'a> {
     }
 }
 
+/// Writes a typeface whose letters have codes of two bytes, with what tells which they stand for.
+pub(crate) fn composite<'a>(
+    name: Object<'a>,
+    letters: Dict<'a>,
+    map: Object<'a>,
+    mut add: impl FnMut(Object<'a>) -> Object<'a>,
+) -> Object<'a> {
+    let text = |t: &'static str| Object::Text(Cow::Borrowed(t.as_bytes()));
+    let order = Dict::default()
+        .with("Registry", text("Adobe"))
+        .with("Ordering", text("Identity"))
+        .with("Supplement", Object::Int(0));
+    let letters = letters
+        .with("Type", Object::name("Font"))
+        .with("BaseFont", name.clone())
+        .with("CIDSystemInfo", Object::Dict(order));
+    let letters = add(Object::Dict(letters));
+    let map = add(map);
+    add(Object::Dict(
+        Dict::default()
+            .with("Type", Object::name("Font"))
+            .with("Subtype", Object::name("Type0"))
+            .with("BaseFont", name)
+            .with("Encoding", Object::name("Identity-H"))
+            .with("DescendantFonts", Object::List(vec![letters]))
+            .with("ToUnicode", map),
+    ))
+}
+
 /// Which letters the codes of a typeface stand for, for those who copy or look for text.
-fn told(texts: &[String]) -> Vec<u8> {
+pub(crate) fn told(texts: &[String]) -> Vec<u8> {
     let mut out = String::from(
         "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n\
         /CIDSystemInfo <</Registry (Adobe) /Ordering (UCS) /Supplement 0>> def\n\

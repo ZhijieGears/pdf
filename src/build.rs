@@ -23,6 +23,7 @@ use crate::outline::labels;
 use crate::page::{MM, Matrix, Place, Shape, fitted, numbers, ordered, rect, upright};
 use crate::pdf::{Page, Pdf, Rights, dict_of, said, words};
 use crate::picture::Picture;
+use crate::scanned::{ScannedWord, Unseen};
 #[cfg(feature = "typefaces")]
 use crate::typeface::Typefaces;
 use crate::write::Writer;
@@ -86,6 +87,8 @@ pub(crate) struct New<'a> {
     label: Option<String>,
     /// The places of new fields on it.
     pub made: Vec<MadePlace>,
+    /// Words nobody sees.
+    pub words: Vec<ScannedWord>,
 }
 
 /// A line of the table of contents people see beside the pages.
@@ -171,6 +174,7 @@ impl<'a> Builder<'a> {
             notes: Vec::new(),
             label: None,
             made: Vec::new(),
+            words: Vec::new(),
         });
         new.save(&SaveOptions::default())
     }
@@ -236,6 +240,7 @@ impl<'a> Builder<'a> {
             notes: Vec::new(),
             label: None,
             made: Vec::new(),
+            words: Vec::new(),
         }));
     }
 
@@ -268,6 +273,7 @@ impl<'a> Builder<'a> {
             notes: Vec::new(),
             label: None,
             made: Vec::new(),
+            words: Vec::new(),
         });
         Ok(self)
     }
@@ -411,6 +417,7 @@ impl<'a> Builder<'a> {
             screens: HashMap::new(),
             faults: Vec::new(),
             made: HashMap::new(),
+            unseen: None,
         };
         if self.goes_on
             && let Some(pdf) = self.files.first()
@@ -511,6 +518,8 @@ struct Copier<'b, 'a> {
     faults: Vec<FieldFault>,
     /// The places of new fields, by the page each is on.
     made: HashMap<usize, Vec<u32>>,
+    /// The typeface of words nobody sees, and its number.
+    unseen: Option<(Unseen, Object<'a>)>,
 }
 
 impl<'a> Copier<'_, 'a> {
@@ -688,6 +697,10 @@ impl<'a> Copier<'_, 'a> {
         let mut content: Vec<Object<'a>> = Vec::new();
         let mut fields = Vec::new();
         let mut state = (0, 0);
+        if !page.words.is_empty() {
+            let number = self.unseen(page)?;
+            fields.push((Matrix::moved(0.0, 0.0), number));
+        }
         let puts: Vec<&Put<'a>> = page.puts.iter().filter(|p| p.place.opacity > 0.0).collect();
         if let Some((file, at)) = page.from {
             let pdf = self.file(file).ok_or(Error::NoPage(n))?;
@@ -817,6 +830,35 @@ impl<'a> Copier<'_, 'a> {
             _ => dict.set("Contents", Object::List(content)),
         }
         Ok(dict)
+    }
+
+    /// Writes the words of a page that nobody sees.
+    fn unseen(&mut self, page: &New<'a>) -> Result<u32, Error> {
+        let (unseen, font) = match self.unseen.take() {
+            Some(known) => known,
+            None => {
+                let new = self.new;
+                let unseen = Unseen::new(new.pages.iter().flat_map(|p| &p.words))?;
+                let font = unseen.write(|object| {
+                    let number = self.writer.number();
+                    self.write(number, object);
+                    Object::New(number)
+                });
+                (unseen, font)
+            }
+        };
+        let fonts = Dict::default().with("Unseen", font.clone());
+        let uses = Dict::default().with("Font", Object::Dict(fonts));
+        let dict = Dict::default()
+            .with("Type", Object::name("XObject"))
+            .with("Subtype", Object::name("Form"))
+            .with("BBox", rect(page.shape.seen))
+            .with("Resources", Object::Dict(uses));
+        let number = self.writer.number();
+        let content = unseen.draw(&page.words, &page.shape);
+        self.writer.stream(number, dict, &content);
+        self.unseen = Some((unseen, font));
+        Ok(number)
     }
 
     /// What a page uses, with the lists in it to which something is added.

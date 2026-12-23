@@ -52,6 +52,7 @@ mod preview;
 mod reader;
 #[cfg(feature = "read")]
 mod rewrite;
+mod scanned;
 #[cfg(feature = "read")]
 mod seek;
 #[cfg(feature = "read")]
@@ -93,6 +94,7 @@ pub use pictures::{PictureOptions, PlacedPicture};
 pub use preview::PreviewOptions;
 #[cfg(feature = "read")]
 pub use reader::ReadOptions;
+pub use scanned::ScannedWord;
 #[cfg(feature = "read")]
 pub use seek::{Hit, Seek};
 #[cfg(feature = "read")]
