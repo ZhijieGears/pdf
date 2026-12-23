@@ -7,7 +7,7 @@
 )]
 
 mod broken;
-#[cfg(feature = "text")]
+#[cfg(feature = "read")]
 mod drawn;
 mod form;
 mod join;
@@ -17,7 +17,9 @@ mod open;
 #[cfg(feature = "preview")]
 mod preview;
 mod seen;
-#[cfg(feature = "text")]
+#[cfg(feature = "read")]
+mod table;
+#[cfg(feature = "read")]
 mod text;
 
 use pdf::{Builder, Error, OpenOptions, Pdf, SaveOptions};
@@ -70,7 +72,7 @@ fn inside(bytes: &[u8]) -> String {
 }
 
 /// A page drawn by these words, with Helvetica as `F`.
-#[cfg(feature = "text")]
+#[cfg(feature = "read")]
 fn drawn(size: &str, content: &str) -> Pdf {
     let file = format!(
         "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj \
@@ -83,7 +85,7 @@ fn drawn(size: &str, content: &str) -> Pdf {
 }
 
 /// A small file whose page uses something ten times that uses something else ten times, thirty times over.
-#[cfg(any(feature = "text", feature = "preview"))]
+#[cfg(any(feature = "read", feature = "preview"))]
 fn bomb() -> String {
     let mut file = String::from(
         "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj \

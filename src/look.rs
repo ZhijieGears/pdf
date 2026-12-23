@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use crate::content::balance;
 use crate::error::Error;
+use crate::file::{File, Patience};
 use crate::filter::{Budget, unpack};
 use crate::font::Font;
 use crate::form::{Field, FieldKind, Found, Value, Widget};
@@ -12,7 +13,6 @@ use crate::object::{Dict, Lexer, Object};
 use crate::page::{Matrix, around, fitted, number, numbers, ordered, shared};
 use crate::pdf::{dict_of, words};
 use crate::pen::{Case, Ink, LEADING, Line, Room, With, Written, composed};
-use crate::read::{File, Patience};
 
 /// What a place of a field looks like.
 #[derive(Clone, Debug)]

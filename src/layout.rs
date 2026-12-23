@@ -15,8 +15,8 @@ use typst_pdf::{PdfOptions, PdfStandard, PdfStandards};
 
 use crate::build::{Builder, SaveOptions};
 use crate::error::{Error, Fault, Limit};
+use crate::file::OpenOptions;
 use crate::pdf::{Pdf, Size};
-use crate::read::OpenOptions;
 
 /// What the template reads its data from.
 const DATA: &str = "data.json";

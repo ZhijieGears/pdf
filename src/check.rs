@@ -7,10 +7,10 @@ use std::collections::hash_map::Entry;
 
 use crate::content::{Part, parts};
 use crate::error::{Error, Limit};
+use crate::file::{File, OpenOptions};
 use crate::filter::{Budget, peel, unpack};
 use crate::object::{Dict, Object, from_hex};
 use crate::picture::Picture;
-use crate::read::{File, OpenOptions};
 
 /// How deep what draws a page goes from one content into the next, and one more.
 const DEEPEST: usize = 52;

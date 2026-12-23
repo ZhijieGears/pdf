@@ -3,11 +3,11 @@
 use std::collections::HashSet;
 
 use crate::error::Error;
+use crate::file::{File, OpenOptions};
 use crate::filter::{Budget, unpack};
 use crate::form::Form;
 use crate::object::{Dict, Object};
 use crate::page::{MM, Shape};
-use crate::read::{File, OpenOptions};
 
 /// A page as people see it.
 #[derive(Clone, Copy, Debug, PartialEq)]

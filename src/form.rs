@@ -5,11 +5,11 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::error::{Error, Limit};
+use crate::file::{File, Patience};
 use crate::filter::{Budget, unpack};
 use crate::object::{Dict, Object};
 use crate::page::{MM, around, numbers, ordered, shared, upright};
 use crate::pdf::{Pdf, dict_of, words};
-use crate::read::{File, Patience};
 
 /// How deep fields may be in others.
 const DEEPEST: usize = 64;

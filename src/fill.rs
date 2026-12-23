@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use crate::build::Builder;
 use crate::error::{Error, FieldFault, Why};
+use crate::file::File;
 use crate::font::Font;
 use crate::form::{FieldKind, Form, Found, Value, Widget};
 use crate::look::{Bad, Look, Painter, Seen};
@@ -13,7 +14,6 @@ use crate::object::{Dict, Object};
 use crate::page::{numbers, rect};
 use crate::pdf::{Pdf, dict_of, said};
 use crate::pen::{Case, LOST, With, composed};
-use crate::read::File;
 #[cfg(feature = "typefaces")]
 use crate::typeface::Embedded;
 

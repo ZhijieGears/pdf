@@ -3,12 +3,12 @@
 use std::collections::HashMap;
 
 use crate::error::Error;
+use crate::file::File;
 use crate::filter::{Budget, unpack};
 use crate::glyphs::{encoding, named, standard, width};
 use crate::object::{Dict, Lexer, Object};
 use crate::page::numbers;
 use crate::pdf::dict_of;
-use crate::read::File;
 
 /// How a letter is written in a typeface.
 #[derive(Clone, Copy, Debug, PartialEq)]

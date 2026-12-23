@@ -266,3 +266,15 @@ fn the_same_in_gives_the_same_out() {
     assert_eq!(make(&SaveOptions::default()), make(&SaveOptions::default()));
     assert_eq!(make(&lock("a", "b")), make(&lock("a", "b")));
 }
+
+#[test]
+fn a_file_ends_with_the_end_of_a_line() {
+    // Without it what is added to a file later, or a line of a mail, begins in its last line.
+    for name in ["plain.pdf", "form.pdf"] {
+        let file = open(name);
+        assert!(
+            save(&Builder::edit(&file)).ends_with(b"\n%%EOF\n"),
+            "{name}"
+        );
+    }
+}

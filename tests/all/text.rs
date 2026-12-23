@@ -1,9 +1,9 @@
-use pdf::{Error, Limit, OpenOptions, Pdf, TextOptions, Word};
+use pdf::{Error, Limit, OpenOptions, Pdf, ReadOptions, Word};
 
 use crate::{drawn, open};
 
 fn words(pdf: &Pdf) -> Vec<Word> {
-    pdf.words(0, &TextOptions::default()).unwrap()
+    pdf.words(0, &ReadOptions::default()).unwrap()
 }
 
 fn texts(words: &[Word]) -> Vec<&str> {
@@ -28,7 +28,7 @@ fn words_are_read_where_they_stand() {
     assert_eq!((two.size.round(), two.turn, two.hidden), (10.0, 0.0, false));
     assert!(words[1].left > two.left + two.width);
     assert_eq!(
-        pdf.text(0, &TextOptions::default()).unwrap(),
+        pdf.text(0, &ReadOptions::default()).unwrap(),
         "Two words\nBe low"
     );
 }
@@ -72,12 +72,12 @@ fn letters_after_one_unknown_are_not_taken_for_others() {
 #[test]
 fn files_of_other_programs_are_read() {
     let plain = open("plain.pdf");
-    let text = plain.text(0, &TextOptions::default()).unwrap();
+    let text = plain.text(0, &ReadOptions::default()).unwrap();
     assert!(!text.contains('\u{FFFD}') && text.len() > 3, "{text}");
     // Turned pages are read as they are shown.
     let turned = open("turned.pdf");
     for (n, page) in turned.pages().iter().enumerate() {
-        for word in turned.words(n, &TextOptions::default()).unwrap() {
+        for word in turned.words(n, &ReadOptions::default()).unwrap() {
             assert!(
                 word.left > 0.0 && word.left + word.width < page.width,
                 "{word:?}"
@@ -89,7 +89,7 @@ fn files_of_other_programs_are_read() {
         }
     }
     assert_eq!(
-        plain.words(9, &TextOptions::default()).unwrap_err(),
+        plain.words(9, &ReadOptions::default()).unwrap_err(),
         Error::NoPage(9)
     );
 }
@@ -97,17 +97,17 @@ fn files_of_other_programs_are_read() {
 #[test]
 fn a_page_with_too_much_on_it_is_not_read() {
     let pdf = drawn("[0 0 200 200]", "BT /F 10 Tf (Twelve letter) Tj ET");
-    let options = TextOptions {
+    let options = ReadOptions {
         letters: 5,
-        ..TextOptions::default()
+        ..ReadOptions::default()
     };
     assert_eq!(
         pdf.words(0, &options).unwrap_err(),
         Error::TooLarge(Limit::Letters)
     );
-    let options = TextOptions {
+    let options = ReadOptions {
         unpacked: 10,
-        ..TextOptions::default()
+        ..ReadOptions::default()
     };
     assert_eq!(
         pdf.words(0, &options).unwrap_err(),
@@ -115,7 +115,7 @@ fn a_page_with_too_much_on_it_is_not_read() {
     );
     let bomb = Pdf::open(crate::bomb(), &OpenOptions::default()).unwrap();
     assert_eq!(
-        bomb.words(0, &TextOptions::default()).unwrap_err(),
+        bomb.words(0, &ReadOptions::default()).unwrap_err(),
         Error::TooLarge(Limit::Unpacked)
     );
 }

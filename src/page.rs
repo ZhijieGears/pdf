@@ -1,8 +1,8 @@
 //! Where things are on a page: in millimetres from its edges as people see it, whichever way the file has it turned.
 
 use crate::error::Error;
+use crate::file::{File, Leaf};
 use crate::object::{Dict, Object};
-use crate::read::{File, Leaf};
 
 pub(crate) const MM: f64 = 72.0 / 25.4;
 
@@ -151,6 +151,21 @@ impl Shape {
         };
         turned.then(Matrix::stretched(self.unit, self.unit))
     }
+}
+
+/// Part of a page. Lengths are millimetres, from the upper left of the page as it is shown.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Area {
+    /// The page, from 0.
+    pub page: usize,
+    /// From the left edge of the page.
+    pub left: f64,
+    /// From the upper edge of the page.
+    pub top: f64,
+    /// How wide it is.
+    pub width: f64,
+    /// How high it is.
+    pub height: f64,
 }
 
 /// Which corner, edge or middle of a page something is held to.

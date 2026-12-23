@@ -10,6 +10,7 @@ use sha2::{Digest, Sha256};
 use crate::content::balance;
 use crate::crypt::Locker;
 use crate::error::{Error, FieldFault, Limit};
+use crate::file::HANDED_DOWN;
 use crate::fill::{Changes, Fill, changes, has_stale_form, needs_look, redraw};
 use crate::filter::{Budget, unpack};
 use crate::form::{Form, HIDDEN};
@@ -17,7 +18,6 @@ use crate::object::{Dict, Object};
 use crate::page::{MM, Matrix, Place, Shape, fitted, numbers, ordered, rect, upright};
 use crate::pdf::{Page, Pdf, Rights, dict_of, names, said, words};
 use crate::picture::Picture;
-use crate::read::HANDED_DOWN;
 #[cfg(feature = "typefaces")]
 use crate::typeface::Typefaces;
 use crate::write::Writer;

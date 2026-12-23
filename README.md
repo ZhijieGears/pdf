@@ -397,10 +397,10 @@ fn thumbnail(file: &Pdf) -> Result<Vec<u8>, Error> {
 ## Words
 
 ```rust
-use pdf::{Error, Pdf, TextOptions, Word};
+use pdf::{Error, Pdf, ReadOptions, Word};
 
 fn total(invoice: &Pdf) -> Result<Option<String>, Error> {
-    let words: Vec<Word> = invoice.words(0, &TextOptions::default())?;
+    let words: Vec<Word> = invoice.words(0, &ReadOptions::default())?;
     let Some(label) = words.iter().find(|w| w.text == "Total") else { return Ok(None) };
     // What stands on the same line, to the right of it.
     let beside = words.iter().filter(|w| (w.top - label.top).abs() < 1.0 && w.left > label.left);
@@ -411,7 +411,7 @@ fn total(invoice: &Pdf) -> Result<Option<String>, Error> {
 # let bytes = press.print(&template, &(), &Default::default())?.bytes;
 let invoice = Pdf::open(bytes, &Default::default())?;
 assert_eq!(total(&invoice)?.as_deref(), Some("12.50"));
-assert_eq!(invoice.text(0, &TextOptions::default())?, "Total 12.50\nThank you"); // to search in, say
+assert_eq!(invoice.text(0, &ReadOptions::default())?, "Total 12.50\nThank you"); // to search in, say
 # Ok::<(), Error>(())
 ```
 
@@ -461,7 +461,7 @@ Words outside the page are left out; words drawn twice to look bolder come once.
 | `FillOptions { letters }`: letters of all fields that are drawn | 1000000 |
 | `PrintOptions { data }` | 1 MiB |
 | `PreviewOptions { dots, unpacked }`: dots of the picture drawn, and of each on the page; bytes unpacked for it | 50000000; 256 MiB |
-| `TextOptions { letters, unpacked }`: letters on the page; bytes unpacked for it | 1000000; 256 MiB |
+| `ReadOptions { letters, unpacked }`: letters on the page; bytes unpacked for it | 1000000; 256 MiB |
 
 What a page uses many times counts each time in `unpacked`, a picture with a byte for each dot: a file of a few KB can ask for a drawing within a drawing without end, and is refused. Within the limit a page made to be slow can still take minutes to draw: lower it for files of strangers, or draw them where they can be stopped.
 

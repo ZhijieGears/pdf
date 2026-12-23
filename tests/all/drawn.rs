@@ -1,6 +1,6 @@
 //! Where the text of fields stands, as it is read from the pages again.
 
-use pdf::{Builder, FillOptions, Flatten, OpenOptions, Pdf, TextOptions, Value, Word};
+use pdf::{Builder, FillOptions, Flatten, OpenOptions, Pdf, ReadOptions, Value, Word};
 
 use crate::again;
 use crate::form::{at, fields, text, with};
@@ -13,7 +13,7 @@ fn words(pdf: &Pdf, values: &[(&str, Value)], options: FillOptions) -> Vec<Word>
         ..options
     };
     builder.fill(values, &options).unwrap();
-    again(&builder).words(0, &TextOptions::default()).unwrap()
+    again(&builder).words(0, &ReadOptions::default()).unwrap()
 }
 
 fn one(says: &str, value: &str) -> Vec<Word> {
@@ -148,7 +148,7 @@ fn the_typeface_of_the_form_is_used_for_what_it_has() {
 fn a_value_nobody_can_draw_is_still_read() {
     // There is no typeface for it here, and what cannot be drawn must not go unsaid.
     let file = fields(&["/FT/Tx/T(a)/V<FEFF5F204E09>"]);
-    let words = file.words(0, &TextOptions::default()).unwrap();
+    let words = file.words(0, &ReadOptions::default()).unwrap();
     let said: Vec<_> = words.iter().map(|w| (w.text.as_str(), w.hidden)).collect();
     assert_eq!(said, [("张三", true)]);
 }
@@ -177,7 +177,7 @@ mod typefaces {
             ..FillOptions::default()
         };
         builder.fill(values, &options).unwrap();
-        again(&builder).words(0, &TextOptions::default()).unwrap()
+        again(&builder).words(0, &ReadOptions::default()).unwrap()
     }
 
     #[test]
@@ -290,7 +290,7 @@ mod typefaces {
             .stamp(0, Stamp::Page(&file, 0), &Place::default())
             .unwrap();
         for builder in [joined, put] {
-            let words = again(&builder).words(0, &TextOptions::default()).unwrap();
+            let words = again(&builder).words(0, &ReadOptions::default()).unwrap();
             assert!(words.iter().any(|w| w.text == "张三" && !w.hidden));
         }
     }

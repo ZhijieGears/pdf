@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::error::Error;
+use crate::file::{File, Patience};
 use crate::fill::{is_stale, lacks_look};
 use crate::filter::{Budget, unpack};
 use crate::font::{Font, is_joined};
@@ -11,7 +12,6 @@ use crate::form::{Field, FieldKind, Form, Value, Widget};
 use crate::object::{Dict, Lexer, Object};
 use crate::pdf::{Pdf, dict_of};
 use crate::pen::{composed, is_silent};
-use crate::read::{File, Patience};
 
 /// A field that people see something else in than its value.
 #[derive(Clone, Debug, PartialEq, Eq)]

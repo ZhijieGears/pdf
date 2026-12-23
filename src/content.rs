@@ -4,7 +4,7 @@ use crate::object::is_space;
 
 /// One thing in a page.
 #[cfg_attr(
-    not(any(feature = "preview", feature = "text")),
+    not(any(feature = "preview", feature = "read")),
     expect(
         dead_code,
         reason = "names and texts are looked at only where pages are drawn or read"

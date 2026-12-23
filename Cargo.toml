@@ -1,6 +1,6 @@
 [package]
 name = "pdf"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.100"
 license = "Apache-2.0"
@@ -47,8 +47,8 @@ default = []
 layout = ["dep:serde", "dep:serde_json", "dep:typst", "dep:typst-assets", "dep:typst-layout", "dep:typst-pdf"]
 # Draws pages as pictures.
 preview = ["dep:hayro", "dep:hayro-interpret"]
-# Takes the words out of pages.
-text = ["dep:hayro-interpret", "dep:kurbo"]
+# Reads what is drawn on pages: words, tables, pictures; and what goes by that: comparing, blacking out.
+read = ["dep:hayro-interpret", "dep:kurbo"]
 # Fills in forms with letters they have no typeface for, Chinese above all, from typefaces the caller gives.
 typefaces = ["dep:harfrust", "dep:skrifa", "dep:subsetter", "dep:unicode-bidi", "dep:unicode-script"]
 
