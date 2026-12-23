@@ -416,16 +416,16 @@ fn a_page_with_a_scan_is_refused_until_somebody_looked_at_it() {
         areas: vec![part(0, [0.0, 0.0, 400.0, 400.0])],
         ..name.clone()
     };
-    assert_eq!(without(&whole, &covered).1.unread, []);
+    assert_eq!(without(&whole, &covered).1.unread, [0_usize; 0]);
     // An area alone asks for no words: nothing was looked for.
     assert_eq!(
         without(&whole, &area([10.0, 10.0, 50.0, 50.0])).1.unread,
-        []
+        [0_usize; 0]
     );
     // A logo is no scan, and neither is a picture that somebody read.
     let told = "BT 3 Tr /F 10 Tf 50 200 Td (Invoice of Example Ltd) Tj ET";
     for pdf in [scan("20 300 57 57"), with_scan("0 0 400 370", told)] {
-        assert_eq!(pdf.unread(&ReadOptions::default()).unwrap(), []);
+        assert_eq!(pdf.unread(&ReadOptions::default()).unwrap(), [0_usize; 0]);
         assert_eq!(without(&pdf, &name).1.places.len(), 1);
     }
 }
@@ -448,5 +448,8 @@ fn letters_drawn_as_shapes_are_told() {
         drawn("[0 0 400 400]", &(0..90).map(one).collect::<String>())
     };
     assert_eq!(shapes(25).unread(&ReadOptions::default()).unwrap(), [0]);
-    assert_eq!(shapes(1).unread(&ReadOptions::default()).unwrap(), []);
+    assert_eq!(
+        shapes(1).unread(&ReadOptions::default()).unwrap(),
+        [0_usize; 0]
+    );
 }
