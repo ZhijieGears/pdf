@@ -33,12 +33,16 @@ mod form;
 mod forms;
 mod glyphs;
 #[cfg(feature = "read")]
+mod grid;
+#[cfg(feature = "read")]
 mod jpeg;
 #[cfg(feature = "layout")]
 mod layout;
 mod leads;
 #[cfg(any(feature = "preview", feature = "read"))]
 mod letters;
+#[cfg(feature = "read")]
+mod lines;
 mod look;
 mod notes;
 mod object;
