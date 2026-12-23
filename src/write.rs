@@ -1,9 +1,12 @@
 //! Writes a file: streams one behind the other, everything small packed together.
 
+use std::collections::BTreeMap;
+
 use flate2::{Compress, Compression, FlushCompress, Status};
 use sha2::{Digest, Sha256};
 
 use crate::crypt::Locker;
+use crate::file::End;
 use crate::object::{Dict, Object};
 
 #[derive(Clone, Copy)]
@@ -21,6 +24,10 @@ pub(crate) struct Writer {
     bodies: Vec<u8>,
     locker: Option<Locker>,
     zip: Compress,
+    /// The end of the file it goes on behind.
+    end: Option<End>,
+    /// Objects of that file that are written anew: where.
+    again: BTreeMap<u32, usize>,
 }
 
 /// So many objects are packed together: more pack better, but all of them are unpacked to look at one.
@@ -57,22 +64,73 @@ impl Writer {
             bodies: Vec::new(),
             locker,
             zip: Compress::new(Compression::new(6), true),
+            end: None,
+            again: BTreeMap::new(),
         }
+    }
+
+    /// Goes on behind a file. Nothing is packed together: what others have to look through stands open.
+    pub fn behind(bytes: &[u8], end: End) -> Self {
+        let mut out = bytes.to_vec();
+        if out.last().is_none_or(|b| *b != b'\n') {
+            out.push(b'\n');
+        }
+        Self {
+            out,
+            places: Vec::new(),
+            end: Some(end),
+            ..Self::new(b"", None)
+        }
+    }
+
+    /// The number of its first object.
+    fn first(&self) -> u32 {
+        self.end.as_ref().map_or(0, |end| end.next)
     }
 
     /// A number for an object that is written later.
     pub fn number(&mut self) -> u32 {
         self.places.push(Place::Nowhere);
-        self.places.len() as u32 - 1
+        self.first() + self.places.len() as u32 - 1
     }
 
     fn put(&mut self, number: u32, place: Place) {
-        if let Some(to) = self.places.get_mut(number as usize) {
-            *to = place;
+        match (number.checked_sub(self.first()), place) {
+            (Some(n), _) => {
+                if let Some(to) = self.places.get_mut(n as usize) {
+                    *to = place;
+                }
+            }
+            (None, Place::At(at)) => {
+                self.again.insert(number, at);
+            }
+            (None, _) => {}
+        }
+    }
+
+    /// Begins an object here.
+    fn begin(&mut self, number: u32) {
+        self.put(number, Place::At(self.out.len()));
+        let late = self.end.as_ref().and_then(|end| end.late.get(&number));
+        let late = late.copied().unwrap_or(0);
+        self.out
+            .extend_from_slice(format!("{number} {late} obj\n").as_bytes());
+    }
+
+    fn write(&mut self, object: &Object<'_>) {
+        match &self.end {
+            Some(end) => object.write_with(&end.late, &mut self.out),
+            None => object.write(&mut self.out),
         }
     }
 
     pub fn object(&mut self, number: u32, object: &Object<'_>) {
+        if self.end.is_some() {
+            self.begin(number);
+            self.write(object);
+            self.out.extend_from_slice(b"\nendobj\n");
+            return;
+        }
         // What is in a packed list is locked with it.
         self.heads.push((number, self.bodies.len()));
         object.write(&mut self.bodies);
@@ -127,7 +185,7 @@ impl Writer {
     }
 
     pub fn raw(&mut self, number: u32, mut dict: Dict<'_>, data: &[u8]) {
-        self.put(number, Place::At(self.out.len()));
+        self.begin(number);
         let locked = match &mut self.locker {
             Some(locker) if !dict.is("Type", "XRef") => {
                 dict.0
@@ -139,12 +197,89 @@ impl Writer {
         };
         let data = locked.as_deref().unwrap_or(data);
         dict.set("Length", Object::Int(data.len() as i64));
-        self.out
-            .extend_from_slice(format!("{number} 0 obj\n").as_bytes());
-        Object::Dict(dict).write(&mut self.out);
+        self.write(&Object::Dict(dict));
         self.out.extend_from_slice(b"\nstream\n");
         self.out.extend_from_slice(data);
         self.out.extend_from_slice(b"\nendstream\nendobj\n");
+    }
+
+    /// Whether nothing was written behind a file yet.
+    pub fn is_empty(&self) -> bool {
+        self.places.is_empty() && self.again.is_empty()
+    }
+
+    /// The same content has the same name.
+    fn id(&self) -> Object<'static> {
+        let id: [u8; 32] = Sha256::digest(&self.out).into();
+        let id = id.first_chunk::<16>().copied().unwrap_or_default();
+        Object::Text(id.to_vec().into())
+    }
+
+    /// Writes the table of what was put behind a file, and the end; `dict` says the rest of what the file has at its end.
+    pub fn finish_behind(mut self, dict: Dict<'_>, first_id: &[u8]) -> Vec<u8> {
+        let end = self.end.clone().unwrap_or_default();
+        let table = (!end.is_old).then(|| self.number());
+        let at = self.out.len();
+        if let Some(table) = table {
+            self.put(table, Place::At(at));
+        }
+        let new = (end.next..).zip(&self.places).filter_map(|(n, place)| {
+            let Place::At(at) = place else { return None };
+            Some((n, *at))
+        });
+        // All numbers in order; those that follow one another are told together.
+        let all: Vec<(u32, usize)> = self
+            .again
+            .iter()
+            .map(|(n, at)| (*n, *at))
+            .chain(new)
+            .collect();
+        let parts = all.chunk_by(|a, b| a.0 + 1 == b.0);
+        let id = self.id();
+        let first_id = match first_id {
+            b"" => id.clone(),
+            first => Object::Text(first.to_vec().into()),
+        };
+        let size = i64::from(end.next) + self.places.len() as i64;
+        let dict = dict
+            .with("Size", Object::Int(size))
+            .with("Prev", Object::Int(end.table as i64))
+            .with("ID", Object::List(vec![first_id, id]));
+        let late = |n: &u32| end.late.get(n).copied().unwrap_or(0);
+        if let Some(table) = table {
+            let mut index = Vec::new();
+            let mut rows = Vec::with_capacity(all.len() * 11);
+            for part in parts {
+                let first = part.first().map_or(0, |(n, _)| i64::from(*n));
+                index.extend([Object::Int(first), Object::Int(part.len() as i64)]);
+                for (n, at) in part {
+                    rows.push(1);
+                    rows.extend((*at as u64).to_be_bytes());
+                    rows.extend(late(n).to_be_bytes());
+                }
+            }
+            let dict = dict
+                .with("Type", Object::name("XRef"))
+                .with("Index", Object::List(index))
+                .with("W", Object::List([1, 8, 2].map(Object::Int).to_vec()));
+            self.stream(table, dict, &rows);
+        } else {
+            let mut rows = b"xref\n".to_vec();
+            for part in parts {
+                let first = part.first().map_or(0, |(n, _)| *n);
+                rows.extend_from_slice(format!("{first} {}\n", part.len()).as_bytes());
+                for (n, at) in part {
+                    rows.extend_from_slice(format!("{at:010} {:05} n \n", late(n)).as_bytes());
+                }
+            }
+            rows.extend_from_slice(b"trailer\n");
+            self.out.append(&mut rows);
+            self.write(&Object::Dict(dict));
+            self.out.push(b'\n');
+        }
+        self.out
+            .extend_from_slice(format!("startxref\n{at}\n%%EOF\n").as_bytes());
+        self.out
     }
 
     /// Writes the table and the end.
@@ -152,10 +287,8 @@ impl Writer {
         self.flush();
         let lock = lock.map(|dict| {
             let number = self.number();
-            self.put(number, Place::At(self.out.len()));
-            self.out
-                .extend_from_slice(format!("{number} 0 obj\n").as_bytes());
-            Object::Dict(dict).write(&mut self.out);
+            self.begin(number);
+            self.write(&Object::Dict(dict));
             self.out.extend_from_slice(b"\nendobj\n");
             number
         });
@@ -175,15 +308,7 @@ impl Writer {
             rows.extend(a.to_be_bytes().iter().skip(8 - one.min(8)));
             rows.extend(b.to_be_bytes());
         }
-        // The same content has the same name.
-        let id: [u8; 32] = Sha256::digest(&self.out).into();
-        let id = Object::Text(
-            id.first_chunk::<16>()
-                .copied()
-                .unwrap_or_default()
-                .to_vec()
-                .into(),
-        );
+        let id = self.id();
         let mut dict = Dict::default()
             .with("Type", Object::name("XRef"))
             .with("Size", Object::Int(self.places.len() as i64))

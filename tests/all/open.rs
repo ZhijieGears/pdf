@@ -162,3 +162,21 @@ fn limits_hold() {
         assert_eq!(error.to_string(), format!("too_large: {}", limit.code()));
     }
 }
+
+#[test]
+fn a_number_that_was_never_used_is_no_damage() {
+    // As older programs write it: in use, at the very beginning.
+    let file = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 3 0 R>>endobj\n\
+        3 0 obj<</Type/Pages/Kids[4 0 R]/Count 1>>endobj\n\
+        4 0 obj<</Type/Page/Parent 3 0 R/MediaBox[0 0 100 100]>>endobj\n";
+    let at = |n: usize| file.find(&format!("\n{n} 0 obj")).map_or(0, |at| at + 1);
+    let rows: String = (1..5)
+        .map(|n| format!("{:010} {:05} n \n", at(n), if n == 2 { 65536 } else { 0 }))
+        .collect();
+    let whole = format!(
+        "{file}xref\n0 5\n0000000000 65535 f \n{rows}trailer<</Size 5/Root 1 0 R>>\nstartxref\n{}\n%%EOF",
+        file.len()
+    );
+    let pdf = Pdf::open(whole, &OpenOptions::default()).unwrap();
+    assert!(!pdf.is_repaired() && pdf.pages().len() == 1);
+}

@@ -564,14 +564,15 @@ fn what_is_signed_stays_as_it_is() {
     assert_eq!(value(&signed, "s"), true.into());
     let values = [("a", "one".into())];
     let mut builder = Builder::edit(&signed);
-    let error = builder.fill(&values, &FillOptions::default());
+    builder.fill(&values, &FillOptions::default()).unwrap();
+    let error = builder.save(&SaveOptions::default());
     assert_eq!(error, Err(Error::Signed));
-    let options = FillOptions {
+    let options = SaveOptions {
         signed: true,
-        ..FillOptions::default()
+        ..SaveOptions::default()
     };
-    builder.fill(&values, &options).unwrap();
-    assert_eq!(value(&again(&builder), "a"), "one".into());
+    let anew = Pdf::open(builder.save(&options).unwrap(), &OpenOptions::default()).unwrap();
+    assert_eq!(value(&anew, "a"), "one".into());
     // A place to sign is no signature, and is still there when the rest is filled in.
     let empty = fields(&["/FT/Tx/T(a)", "/FT/Sig/T(s)"]);
     let filled = fill(&empty, &values);
@@ -841,7 +842,6 @@ fn spoilt_forms_are_filled_in_or_refused() {
                 .collect();
             let mut builder = Builder::edit(&pdf);
             let options = FillOptions {
-                signed: true,
                 flatten: if n % 4 == 0 {
                     Flatten::All
                 } else {
@@ -853,7 +853,11 @@ fn spoilt_forms_are_filled_in_or_refused() {
             if builder.fill(&values, &options).is_err() {
                 continue;
             }
-            let Ok(made) = builder.save(&SaveOptions::default()) else {
+            let anew = SaveOptions {
+                signed: true,
+                ..SaveOptions::default()
+            };
+            let Ok(made) = builder.save(&anew) else {
                 continue;
             };
             let made = Pdf::open(made, &OpenOptions::default()).unwrap();

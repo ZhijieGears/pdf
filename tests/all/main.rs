@@ -6,6 +6,8 @@
     reason = "tests"
 )]
 
+mod append;
+mod attached;
 #[cfg(feature = "read")]
 mod blackout;
 mod broken;
@@ -93,7 +95,6 @@ fn made(objects: &[&str]) -> String {
 }
 
 /// An object that is a stream.
-#[cfg(feature = "read")]
 fn stream(said: &str, content: &str) -> String {
     let long = content.len();
     format!("<<{said}/Length {long}>>stream\n{content}\nendstream ")

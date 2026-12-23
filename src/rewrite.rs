@@ -5,9 +5,9 @@ use std::collections::{HashMap, HashSet};
 use kurbo::{BezPath, Point, Rect, Shape as _};
 
 use crate::blank::blank;
-use crate::build::around_content;
 use crate::check::check;
 use crate::content::balance;
+use crate::copy::around_content;
 use crate::cut::{cut_line, cut_shape, is_box, meets};
 use crate::error::Error;
 use crate::filter::{Budget, unpack};

@@ -1,6 +1,7 @@
 //! What a PDF file is made of: numbers, names, texts, lists of them, and references from one object to another.
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 
 /// How deep one thing may be in another: nothing real comes near.
 const DEEPEST: usize = 100;
@@ -209,6 +210,11 @@ impl<'a> Object<'a> {
 
     /// As it stands in a file. Of a stream only its dictionary: the bytes are written by who has them.
     pub fn write(&self, out: &mut Vec<u8>) {
+        self.write_with(&BTreeMap::new(), out);
+    }
+
+    /// Writes it for a file in which some numbers were used again: how often is said with each.
+    pub fn write_with(&self, late: &BTreeMap<u32, u16>, out: &mut Vec<u8>) {
         match self {
             Self::Null => out.extend_from_slice(b"null"),
             Self::Bool(yes) => out.extend_from_slice(if *yes { b"true" } else { b"false" }),
@@ -217,14 +223,17 @@ impl<'a> Object<'a> {
             Self::Num(n) => out.extend_from_slice(crate::page::number(*n).as_bytes()),
             Self::Text(text) => write_text(text, out),
             Self::Name(name) => write_name(name, out),
-            Self::Ref(n) | Self::New(n) => out.extend_from_slice(format!("{n} 0 R").as_bytes()),
+            Self::Ref(n) | Self::New(n) => {
+                let late = late.get(n).copied().unwrap_or(0);
+                out.extend_from_slice(format!("{n} {late} R").as_bytes());
+            }
             Self::List(list) => {
                 out.push(b'[');
                 for (n, o) in list.iter().enumerate() {
                     if n > 0 {
                         out.push(b' ');
                     }
-                    o.write(out);
+                    o.write_with(late, out);
                 }
                 out.push(b']');
             }
@@ -238,7 +247,7 @@ impl<'a> Object<'a> {
                     ) {
                         out.push(b' ');
                     }
-                    o.write(out);
+                    o.write_with(late, out);
                 }
                 out.extend_from_slice(b">>");
             }

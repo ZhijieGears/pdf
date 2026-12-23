@@ -5,6 +5,8 @@
 )]
 
 mod about;
+mod append;
+mod attached;
 #[cfg(feature = "read")]
 mod blackout;
 #[cfg(feature = "read")]
@@ -17,6 +19,7 @@ mod clean;
 #[cfg(feature = "read")]
 mod compare;
 mod content;
+mod copy;
 mod crypt;
 #[cfg(feature = "read")]
 mod cut;
@@ -72,6 +75,7 @@ mod typeface;
 mod write;
 
 pub use about::About;
+pub use attached::Attachment;
 #[cfg(feature = "read")]
 pub use blackout::{BlackOut, BlackedOut};
 pub use build::{Builder, Password, SaveOptions, Stamp};
@@ -90,7 +94,7 @@ pub use layout::{Press, PrintOptions, Printed, Standard, Style, Template};
 pub use notes::{Note, NoteKind, Target};
 pub use outline::Bookmark;
 pub use page::{Anchor, Area, Place};
-pub use pdf::{Attachment, Page, Pdf, Rights};
+pub use pdf::{Page, Pdf, Rights};
 pub use picture::Picture;
 #[cfg(feature = "read")]
 pub use pictures::{PictureOptions, PlacedPicture};

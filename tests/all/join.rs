@@ -285,3 +285,108 @@ fn a_file_ends_with_the_end_of_a_line() {
         );
     }
 }
+
+#[cfg(feature = "read")]
+#[test]
+fn a_page_is_cropped_as_people_see_it() {
+    use pdf::{Area, ReadOptions, ScannedWord};
+    let mut turned = Builder::new();
+    let four = open("turned.pdf");
+    turned.add(&four);
+    for page in 0..4 {
+        let area = Area {
+            page,
+            left: 20.0,
+            top: 30.0,
+            width: 25.0,
+            height: 6.0,
+        };
+        let word = ScannedWord {
+            text: "here".into(),
+            area,
+            turn: 0.0,
+        };
+        turned.scanned(vec![word]).unwrap();
+    }
+    let turned = again(&turned);
+    let options = ReadOptions::default();
+    for page in 0..4 {
+        let before = turned.words(page, &options).unwrap();
+        let word = &before[0];
+        let mut builder = Builder::edit(&turned);
+        let area = Area {
+            page,
+            left: word.left - 2.0,
+            top: word.top - 3.0,
+            width: word.width + 10.0,
+            height: word.height + 6.0,
+        };
+        builder.crop(&area).unwrap();
+        let cropped = again(&builder);
+        let size = cropped.pages()[page];
+        assert!(
+            (size.width - area.width).abs() < 0.001 && (size.height - area.height).abs() < 0.001
+        );
+        let after = cropped.words(page, &options).unwrap();
+        assert_eq!(after[0].text, word.text);
+        assert!(
+            (after[0].left - 2.0).abs() < 0.001 && (after[0].top - 3.0).abs() < 0.001,
+            "{after:?}"
+        );
+        // Back to what it was, and a margin of 10 mm around.
+        let whole = turned.pages()[page];
+        let mut wider = Builder::edit(&cropped);
+        let (left, top) = (-area.left - 10.0, -area.top - 10.0);
+        let area = Area {
+            page,
+            left,
+            top,
+            width: whole.width + 20.0,
+            height: whole.height + 20.0,
+        };
+        wider.crop(&area).unwrap();
+        let wider = again(&wider);
+        let after = wider.words(page, &options).unwrap();
+        assert_eq!(after.len(), before.len());
+        assert!(
+            (after[0].left - word.left - 10.0).abs() < 0.001
+                && (after[0].top - word.top - 10.0).abs() < 0.001
+        );
+    }
+}
+
+#[test]
+fn a_page_is_not_cropped_to_nothing() {
+    use pdf::Area;
+    let mut builder = Builder::new();
+    builder.add_blank(100.0, 50.0).unwrap();
+    let area = |left: f64, top: f64, width: f64, height: f64| Area {
+        page: 0,
+        left,
+        top,
+        width,
+        height,
+    };
+    for bad in [
+        area(0.0, 0.0, 0.0, 10.0),
+        area(0.0, 0.0, 10.0, -1.0),
+        area(f64::NAN, 0.0, 10.0, 10.0),
+        area(0.0, 0.0, 6000.0, 10.0),
+        area(100.0, 0.0, 10.0, 10.0),
+        area(0.0, -10.0, 10.0, 10.0),
+    ] {
+        assert_eq!(builder.crop(&bad).unwrap_err(), Error::BadSize, "{bad:?}");
+    }
+    assert_eq!(
+        builder
+            .crop(&Area {
+                page: 1,
+                ..area(0.0, 0.0, 1.0, 1.0)
+            })
+            .unwrap_err(),
+        Error::NoPage(1)
+    );
+    builder.crop(&area(90.0, 40.0, 20.0, 30.0)).unwrap();
+    let size = again(&builder).pages()[0];
+    assert!((size.width - 20.0).abs() < 1e-4 && (size.height - 30.0).abs() < 1e-4);
+}

@@ -36,8 +36,6 @@ pub struct FillOptions {
     pub flatten: Flatten,
     /// Text that does not fit into its field is made smaller, but not smaller than this, in points.
     pub smallest: f64,
-    /// Fills in a signed file, too. Its signatures are invalid then.
-    pub signed: bool,
     /// Letters at most, of all fields together.
     pub letters: usize,
 }
@@ -47,7 +45,6 @@ impl Default for FillOptions {
         Self {
             flatten: Flatten::No,
             smallest: 4.0,
-            signed: false,
             letters: 1_000_000,
         }
     }
@@ -212,9 +209,6 @@ impl<'a> Builder<'a> {
         }
         if !pdf.is_owner() && !pdf.rights().is_none_or(|r| r.fill) {
             return Err(Error::NotAllowed);
-        }
-        if form.is_signed() && !options.signed {
-            return Err(Error::Signed);
         }
         let mut names: HashMap<&str, Vec<usize>> = HashMap::new();
         for (n, found) in form.fields.iter().enumerate() {

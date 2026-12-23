@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 use std::cell::Cell;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::OnceLock;
 
 use memchr::memmem;
@@ -88,6 +88,30 @@ enum Entry {
     In(u32, u32),
 }
 
+impl Entry {
+    /// An object at this place. None is where the file begins: some programs say so of numbers they never used.
+    fn of(at: u64) -> Self {
+        if at == 0 {
+            Self::Free
+        } else {
+            Self::At(at as usize)
+        }
+    }
+}
+
+/// How a file ends.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct End {
+    /// Where its newest table begins.
+    pub table: u64,
+    /// That table is one of lines, as all were once.
+    pub is_old: bool,
+    /// The first number no object has.
+    pub next: u32,
+    /// Numbers that were used again after their first object was gone, and how often.
+    pub late: BTreeMap<u32, u16>,
+}
+
 /// Objects packed together.
 #[derive(Debug)]
 struct Packed {
@@ -114,6 +138,8 @@ pub(crate) struct File {
     packed: HashMap<u32, OnceLock<Option<Packed>>>,
     lock: Option<Lock>,
     lock_at: Option<u32>,
+    /// What it was called when it was first made.
+    pub id: Vec<u8>,
     pub budget: Budget,
     pub root: u32,
     pub info: Option<u32>,
@@ -181,7 +207,6 @@ impl File {
         self.bytes.len()
     }
 
-    #[cfg(feature = "read")]
     pub fn bytes(&self) -> &[u8] {
         &self.bytes
     }
@@ -198,6 +223,7 @@ impl File {
             packed: HashMap::new(),
             lock: None,
             lock_at: None,
+            id: Vec::new(),
             budget: Budget::new(options.unpacked),
             root: 0,
             info: None,
@@ -233,6 +259,7 @@ impl File {
         let root = trailer.root.filter(is_root);
         self.root = root.ok_or(Error::Damaged)?;
         self.info = trailer.info;
+        self.id.clone_from(&trailer.id);
         self.leaves(options.pages)?;
         self.budget.check()
     }
@@ -260,6 +287,30 @@ impl File {
     #[cfg(any(feature = "preview", feature = "read"))]
     pub fn numbers(&self) -> impl Iterator<Item = u32> {
         self.entries.keys().copied()
+    }
+
+    /// Whether there is, or was, an object of this number.
+    pub fn has(&self, number: u32) -> bool {
+        self.entries.contains_key(&number)
+    }
+
+    /// What one has to know to write something behind it; none if its table is no good.
+    pub fn end(&self) -> Option<End> {
+        let at = memmem::rfind(&self.bytes, b"startxref").filter(|_| !self.repaired)?;
+        let table = Lexer::new(&self.bytes, at + 9).count()?;
+        let is_old = Lexer::new(&self.bytes, usize::try_from(table).ok()?).word("xref");
+        let next = self.entries.keys().max()?.checked_add(1)?;
+        let late = self.entries.iter().filter_map(|(number, entry)| {
+            let Entry::At(at) = entry else { return None };
+            let (_, late) = Lexer::new(&self.bytes, *at).head()?;
+            (late > 0).then_some((*number, late))
+        });
+        Some(End {
+            table,
+            is_old,
+            next,
+            late: late.collect(),
+        })
     }
 
     pub fn lock(&self) -> Option<&Lock> {
@@ -357,7 +408,7 @@ impl File {
                 let b = read(row.get(kind + one..));
                 let Ok(n) = u32::try_from(n) else { break };
                 entries.entry(n).or_insert(match sort {
-                    1 => Entry::At(a as usize),
+                    1 => Entry::of(a),
                     2 => Entry::In(a as u32, b as u32),
                     _ => Entry::Free,
                 });
@@ -721,7 +772,7 @@ fn old_table<'a>(
                 return Ok(None);
             };
             let entry = if lexer.word("n") {
-                Entry::At(at as usize)
+                Entry::of(at)
             } else if lexer.word("f") {
                 Entry::Free
             } else {

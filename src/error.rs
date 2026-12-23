@@ -62,6 +62,8 @@ pub enum Why {
     OneLine,
     /// It is asked for by the field in a way that must not be written into a file: a password.
     Password,
+    /// Somebody signed the file, and with it that this field stays as it is.
+    Sealed,
     /// There is a field of this name already, or a group of fields.
     Taken,
     /// These letters are in no typeface of the form, and in none that was given.
@@ -78,6 +80,7 @@ impl Why {
             Self::TooLong(_) => "too_long",
             Self::OneLine => "one_line",
             Self::Password => "password",
+            Self::Sealed => "sealed",
             Self::Taken => "taken",
             Self::NoLetters(_) => "no_letters",
         }
@@ -112,6 +115,8 @@ pub enum Error {
     BadPicture,
     /// A size or place that is none: nought, less, or without end.
     BadSize,
+    /// No file of this name is in it.
+    NoAttachment(String),
     /// A note of a kind that is only read, without a place, or with more places than it can have.
     BadNote,
     /// This is no time: `2026-12-23T09:30:00+01:00` is one, `2026-12-23` a day.
@@ -126,8 +131,12 @@ pub enum Error {
     BadFields(Vec<FieldFault>),
     /// Its form is of another kind, XFA, that only programs of Adobe know.
     Xfa,
-    /// Somebody signed it: filling it in would make that invalid.
+    /// Somebody signed it, and writing it anew would make that invalid: [`Builder::append`](crate::Builder::append) does not, or say that it may be.
     Signed,
+    /// Whoever signed it did not allow this from then on.
+    Sealed,
+    /// This cannot be put behind a file, only written with [`Builder::save`](crate::Builder::save): `pages` were added, moved, turned or taken out, or new `words`, `labels`, `attachments`, `bookmarks` or `fields` made; fields are to `flatten`; a stamp is `behind` the page; the file has a form of Adobe (`xfa`) or is signed by it (`rights`), is `locked`, or its table is `damaged`.
+    NeedsSave(&'static str),
     /// Its author does not allow filling it in, and it was not opened with the password of the owner.
     NotAllowed,
     /// Something of what was to be blacked out is still on this page, from 0: the file made is not given out. A fault of this library.
@@ -145,6 +154,7 @@ impl Error {
             Self::NoPage(_) => "no_page",
             Self::BadPicture => "bad_picture",
             Self::BadSize => "bad_size",
+            Self::NoAttachment(_) => "no_attachment",
             Self::BadNote => "bad_note",
             Self::BadTime(_) => "bad_time",
             Self::BadFont(_) => "bad_font",
@@ -153,6 +163,8 @@ impl Error {
             Self::BadFields(_) => "bad_fields",
             Self::Xfa => "xfa",
             Self::Signed => "signed",
+            Self::Sealed => "sealed",
+            Self::NeedsSave(_) => "needs_save",
             Self::NotAllowed => "not_allowed",
             Self::StillThere(_) => "still_there",
         }
@@ -165,7 +177,8 @@ impl fmt::Display for Error {
         match self {
             Self::TooLarge(limit) => write!(f, ": {}", limit.code()),
             Self::NoPage(n) | Self::BadFont(n) | Self::StillThere(n) => write!(f, ": {n}"),
-            Self::BadTime(text) => write!(f, ": {text}"),
+            Self::NeedsSave(what) => write!(f, ": {what}"),
+            Self::BadTime(text) | Self::NoAttachment(text) => write!(f, ": {text}"),
             Self::BadLayout(faults) => faults.iter().try_for_each(|fault| {
                 let Fault {
                     file,
@@ -189,6 +202,7 @@ impl fmt::Display for Error {
                     | Why::NoChoice
                     | Why::OneLine
                     | Why::Password
+                    | Why::Sealed
                     | Why::Taken => Ok(()),
                 }
             }),
@@ -201,6 +215,7 @@ impl fmt::Display for Error {
             | Self::BadData
             | Self::Xfa
             | Self::Signed
+            | Self::Sealed
             | Self::NotAllowed => Ok(()),
         }
     }

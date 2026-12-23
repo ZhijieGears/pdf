@@ -8,8 +8,9 @@ use std::rc::Rc;
 use hayro_interpret::hayro_cmap::{CMap, CMapName};
 use kurbo::{Affine, Rect};
 
-use crate::build::{Builder, contents, joined};
+use crate::build::Builder;
 use crate::check::check;
+use crate::copy::{contents, joined};
 use crate::error::{Error, Limit};
 use crate::filter::{Budget, unpack};
 use crate::letters::encoding;

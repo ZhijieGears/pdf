@@ -126,7 +126,10 @@ impl Pdf {
         }
         let mut new = Builder::edit(&pdf);
         new.changed = changed;
-        let out = new.save(&SaveOptions::default())?;
+        let out = new.save(&SaveOptions {
+            signed: true,
+            ..SaveOptions::default()
+        })?;
         if out.len() >= before && self.file.lock().is_none() {
             let same = Shrunk {
                 before,
@@ -152,7 +155,13 @@ impl Pdf {
             unpacked: self.file.unpacked,
             fields: self.file.fields,
         };
-        Self::open(Builder::edit(self).save(&SaveOptions::default())?, &whole)
+        Self::open(
+            Builder::edit(self).save(&SaveOptions {
+                signed: true,
+                ..SaveOptions::default()
+            })?,
+            &whole,
+        )
     }
 }
 

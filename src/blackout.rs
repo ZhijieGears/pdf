@@ -123,7 +123,10 @@ impl Pdf {
             taker.beside()?;
             let mut new = Builder::edit(&pdf);
             new.changed = std::mem::take(&mut taker.own.changed);
-            let out = new.save(&SaveOptions::default())?;
+            let out = new.save(&SaveOptions {
+                signed: true,
+                ..SaveOptions::default()
+            })?;
             report = taker.report;
             let whole = OpenOptions {
                 objects: usize::MAX,

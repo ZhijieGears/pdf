@@ -112,7 +112,13 @@ impl Pdf {
         cleaner.sweep()?;
         let mut new = Builder::edit(&pdf);
         new.changed = std::mem::take(&mut cleaner.own.changed);
-        Ok((new.save(&SaveOptions::default())?, cleaner.unseen))
+        Ok((
+            new.save(&SaveOptions {
+                signed: true,
+                ..SaveOptions::default()
+            })?,
+            cleaner.unseen,
+        ))
     }
 }
 

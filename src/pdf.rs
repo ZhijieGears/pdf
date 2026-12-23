@@ -4,7 +4,6 @@ use std::collections::HashSet;
 
 use crate::error::Error;
 use crate::file::{File, OpenOptions};
-use crate::filter::{Budget, unpack};
 use crate::form::Form;
 use crate::object::{Dict, Object};
 use crate::page::{MM, Shape};
@@ -74,27 +73,6 @@ impl Rights {
             }
         }
         bits & !0b11
-    }
-}
-
-/// A file inside a PDF: the XML of an electronic invoice, say.
-#[derive(Clone, PartialEq, Eq)]
-pub struct Attachment {
-    /// Its name.
-    pub name: String,
-    /// What the file says it is, `text/xml`; empty if it does not.
-    pub media_type: String,
-    /// Its bytes.
-    pub bytes: Vec<u8>,
-}
-
-impl std::fmt::Debug for Attachment {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Attachment")
-            .field("name", &self.name)
-            .field("media_type", &self.media_type)
-            .field("bytes", &Size(self.bytes.len()))
-            .finish()
     }
 }
 
@@ -176,41 +154,6 @@ impl Pdf {
     pub fn is_signed(&self) -> bool {
         // A form too large to look through may be signed.
         Form::read(self).map_or(true, |form| form.is_signed())
-    }
-
-    /// The files in it.
-    pub fn attachments(&self) -> Result<Vec<Attachment>, Error> {
-        let mut all = Vec::new();
-        let budget = Budget::new(self.file.unpacked);
-        for (_, object) in names(&self.file, "EmbeddedFiles") {
-            let said = self.file.follow(&object);
-            let Some(said) = said.dict() else { continue };
-            let inside = self.file.find(said, "EF");
-            let Some(inside) = inside.dict() else {
-                continue;
-            };
-            let file = ["UF", "F"].iter().map(|n| self.file.find(inside, n));
-            let Some(Object::Stream(dict, data)) = file.into_iter().find(|o| *o != Object::Null)
-            else {
-                continue;
-            };
-            let name = ["UF", "F"].iter().map(|n| self.file.find(said, n));
-            let name = name.into_iter().find_map(|o| o.text().map(words));
-            let sort = self.file.find(&dict, "Subtype");
-            let Some(bytes) = unpack(&dict, &data, &budget)? else {
-                return Err(Error::Damaged);
-            };
-            all.push(Attachment {
-                name: name.unwrap_or_default(),
-                media_type: match sort {
-                    Object::Name(n) => String::from_utf8_lossy(&n).into_owned(),
-                    _ => String::new(),
-                },
-                bytes,
-            });
-        }
-        self.file.budget.check()?;
-        Ok(all)
     }
 }
 
