@@ -10,7 +10,7 @@ use kurbo::{Affine, BezPath, Rect, Vec2};
 use png::{BitDepth, ColorType};
 
 use crate::build::{Builder, SaveOptions};
-use crate::check::check;
+use crate::check::{Most, check};
 use crate::error::{Error, Limit};
 use crate::page::{Area, MM};
 use crate::pdf::{Pdf, Size};
@@ -78,7 +78,12 @@ impl Pdf {
         one.for_screen = true;
         one.add_page(self, page)?;
         let bytes = one.save(&SaveOptions::default())?;
-        check(&bytes, Some(options.dots), options.unpacked)?;
+        let most = Most {
+            dots: Some(options.dots),
+            unpacked: options.unpacked,
+            letters: usize::MAX,
+        };
+        check(&bytes, most)?;
         let size = self.pages().get(page).ok_or(Error::NoPage(page))?;
         let around = Rect::new(0.0, 0.0, size.width * MM, size.height * MM);
         let mut taker = Taker {

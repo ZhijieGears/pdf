@@ -527,8 +527,7 @@ impl<'p, 'o> Cleaner<'p, 'o> {
     /// Goes through all objects, and takes out what goes.
     fn sweep(&mut self) -> Result<(), Error> {
         let pdf = self.own.pdf;
-        let numbers: Vec<u32> = pdf.file.numbers().collect();
-        for number in numbers {
+        for number in self.own.there() {
             let mut object = match self.own.changed.remove(&number) {
                 Some(object) => object,
                 None => pdf.file.get(number),
@@ -564,6 +563,8 @@ impl<'p, 'o> Cleaner<'p, 'o> {
             ] {
                 dict.remove(name);
             }
+            // TeX writes down where on somebody's computer a drawing was, and who made it when.
+            dict.0.retain(|(name, _)| !name.starts_with(b"PTEX."));
         }
         if options.attachments {
             for name in ["EmbeddedFiles", "AF", "Collection"] {

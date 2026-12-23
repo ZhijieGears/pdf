@@ -8,7 +8,7 @@ use hayro_interpret::InterpreterSettings;
 use hayro_interpret::font::FontQuery;
 
 use crate::build::{Builder, SaveOptions};
-use crate::check::check;
+use crate::check::{Most, check};
 use crate::error::{Error, Limit};
 use crate::letters::encoding;
 use crate::pdf::{Pdf, Size};
@@ -64,7 +64,12 @@ impl Pdf {
         one.add_page(self, page)?;
         // A file with this page alone, no longer locked: what draws it finds nothing else.
         let bytes = one.save(&SaveOptions::default())?;
-        check(&bytes, Some(options.dots), options.unpacked)?;
+        let most = Most {
+            dots: Some(options.dots),
+            unpacked: options.unpacked,
+            letters: usize::MAX,
+        };
+        check(&bytes, most)?;
         let size = self.pages().get(page).ok_or(Error::NoPage(page))?;
         let scale = options.dpi as f32 / 72.0;
         let dots = |mm: f64| mm / 25.4 * f64::from(options.dpi);

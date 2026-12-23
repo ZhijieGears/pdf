@@ -145,3 +145,69 @@ fn spoilt_pages_are_drawn_or_refused() {
     }
     assert!(drawn > 1000, "only {drawn} drawn");
 }
+
+/// Whatever a spoilt file comes to, what is made of it opens again.
+#[cfg(feature = "read")]
+#[test]
+fn spoilt_files_are_read_and_changed_or_refused() {
+    use pdf::{
+        Area, BlackOut, CleanOptions, Note, PictureOptions, ReadOptions, Seek, ShrinkOptions,
+        TableOptions,
+    };
+    let good = crate::blackout::everywhere();
+    let mate = Pdf::open(good.as_str(), &OpenOptions::default()).unwrap();
+    let area = Area {
+        page: 0,
+        left: 20.0,
+        top: 10.0,
+        width: 40.0,
+        height: 30.0,
+    };
+    let read = ReadOptions::default();
+    let mut chance = Chance(0xCAFE_1234_5678_9ABC);
+    let mut made = [0; 5];
+    // The one has all there can be, the other a table that lets something be put behind it.
+    let form = bytes("form.pdf");
+    for n in 0..600 {
+        let bytes = spoil([good.as_bytes(), &form][n % 2], &mut chance);
+        let Ok(pdf) = Pdf::open(bytes.as_slice(), &OpenOptions::default()) else {
+            continue;
+        };
+        let _ = (pdf.notes(), pdf.bookmarks(), pdf.labels(), pdf.fields());
+        let _ = pdf.tables(0..1, &TableOptions::default());
+        let _ = pdf.pictures(0, &PictureOptions::default());
+        let _ = (pdf.compare(&mate, &read), mate.compare(&pdf, &read));
+        let black = BlackOut {
+            areas: vec![area],
+            words: vec![Seek::Text("kowalski")],
+            ..BlackOut::default()
+        };
+        let clean = CleanOptions {
+            hidden: true,
+            notes: true,
+            links: true,
+            ..CleanOptions::default()
+        };
+        let mut note = Builder::edit(&pdf);
+        let _ = note.note(Note {
+            places: vec![area],
+            ..Note::default()
+        });
+        let mut form = Builder::new();
+        let _ = form.add_form(&pdf, "a");
+        let all = [
+            pdf.black_out(&black).map(|m| m.0),
+            pdf.clean(&clean).map(|m| m.0),
+            pdf.shrink(&ShrinkOptions::default()).map(|m| m.0),
+            note.append(),
+            form.save(&SaveOptions::default()),
+        ];
+        for (n, one) in all.into_iter().enumerate() {
+            if let Ok(bytes) = one {
+                Pdf::open(bytes, &OpenOptions::default()).unwrap();
+                made[n] += 1;
+            }
+        }
+    }
+    assert!(made.iter().all(|n| *n > 40), "{made:?}");
+}

@@ -547,7 +547,7 @@ impl<'p, 'o> Taker<'p, 'o> {
                 }
             }
         }
-        for number in numbers {
+        for number in self.own.there() {
             let mut object = match self.own.changed.remove(&number) {
                 Some(object) => object,
                 None => pdf.file.get(number),
@@ -572,7 +572,9 @@ impl<'p, 'o> Taker<'p, 'o> {
                 *data = Cow::Borrowed(b" ");
                 self.report.texts += 1;
             }
-            self.sweep(&mut object);
+            let texts = self.sweep(&mut object);
+            // One that was made here has the texts of the one it was made from.
+            self.report.texts += if pdf.file.has(number) { texts } else { 0 };
             self.own.changed.insert(number, object);
         }
         Ok(())
@@ -710,8 +712,8 @@ impl<'p, 'o> Taker<'p, 'o> {
         }
     }
 
-    /// Goes through an object: words go out of its texts, and what went out of its lists.
-    fn sweep(&mut self, object: &mut Object<'p>) {
+    /// Goes through an object: words go out of its texts, and what went out of its lists. How many texts had some.
+    fn sweep(&self, object: &mut Object<'p>) -> usize {
         let (words_, signed) = (&self.options.words, self.options.signed);
         let anything = !self.removed.is_empty() || !words_.is_empty();
         let mut texts = 0;
@@ -746,7 +748,7 @@ impl<'p, 'o> Taker<'p, 'o> {
                 }
             }
         });
-        self.report.texts += texts;
+        texts
     }
 
     /// The first page that still has something of what was to go.

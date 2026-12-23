@@ -531,7 +531,7 @@ impl<'p> Engine<'p> {
         let shape = Shape::blank(1000.0, 1000.0);
         let changed = HashMap::from([(self.free(), Object::Stream(Dict::default(), out.into()))]);
         let bytes = self.alone(page, shape, changed)?;
-        check(&bytes, None, self.read.unpacked)?;
+        check(&bytes, self.read.most())?;
         let mut reader = Reader::new(usize::MAX, With::Spots);
         interpret(bytes, Rect::new(0.0, 0.0, 1000.0, 1000.0), &mut reader)?;
         for pair in reader.spots.windows(2) {

@@ -58,7 +58,7 @@ fn begins(pdf: &Pdf, word: &str) -> f64 {
 }
 
 /// A file that has one name wherever a file can have it.
-fn everywhere() -> String {
+pub fn everywhere() -> String {
     let page = |content: u8, more: &str| {
         format!(
             "<</Type/Page/Parent 3 0 R/MediaBox[0 0 300 300]/Contents {content} 0 R/Resources 12 0 R{more}>>"
@@ -84,7 +84,7 @@ fn everywhere() -> String {
         stream("", first),
         stream("", "BT /F 12 Tf 20 250 Td (Second page) Tj ET /Letterhead Do"),
         stream("/Width 1/Height 1/BitsPerComponent 8/ColorSpace/DeviceGray", "K"),
-        stream("/Subtype/Form/BBox[0 0 300 300]", "BT /F 12 Tf 20 280 Td (Kowalski & Sons Ltd) Tj ET"),
+        stream("/Subtype/Form/BBox[0 0 300 300]/PTEX.FileName(/home/kowalski/head.pdf)", "BT /F 12 Tf 20 280 Td (Kowalski & Sons Ltd) Tj ET"),
         "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>".to_owned(),
         // Nobody draws it.
         stream("/Subtype/Form/BBox[0 0 300 300]/Resources 12 0 R", "BT /F 12 Tf 20 280 Td (draft: Kowalski) Tj ET"),

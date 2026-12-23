@@ -118,6 +118,16 @@ fn a_page_with_too_much_on_it_is_not_read() {
         bomb.words(0, &ReadOptions::default()).unwrap_err(),
         Error::TooLarge(Limit::Unpacked)
     );
+    // Twenty million letters are not read to see that they are too many; and a state of drawing takes more room than its letter.
+    let letters = format!("BT /F 1 Tf ({}) Tj ET", "a ".repeat(10_000_000));
+    let states = "q ".repeat(1_000_000);
+    for (content, limit) in [(letters, Limit::Letters), (states, Limit::Unpacked)] {
+        let pdf = crate::drawn("[0 0 200 200]", &content);
+        assert_eq!(
+            pdf.words(0, &ReadOptions::default()).unwrap_err(),
+            Error::TooLarge(limit)
+        );
+    }
 }
 
 #[test]

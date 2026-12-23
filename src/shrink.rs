@@ -12,7 +12,7 @@ use kurbo::{Affine, BezPath, Rect};
 use memchr::memmem;
 
 use crate::build::{Builder, SaveOptions};
-use crate::check::check;
+use crate::check::{Most, check};
 use crate::error::Error;
 use crate::file::OpenOptions;
 use crate::filter::{Budget, inflate, peel};
@@ -510,7 +510,12 @@ fn smaller_pictures<'p>(
     size: &PictureSize,
     options: &ShrinkOptions,
 ) -> Result<HashMap<u32, Object<'p>>, Error> {
-    check(pdf.file.bytes(), Some(options.dots), options.unpacked)?;
+    let most = Most {
+        dots: Some(options.dots),
+        unpacked: options.unpacked,
+        letters: usize::MAX,
+    };
+    check(pdf.file.bytes(), most)?;
     let read = hayro_interpret::hayro_syntax::Pdf::new(pdf.file.bytes().to_vec())
         .map_err(|_| Error::Damaged)?;
     let mut sizes = Sizes::default();

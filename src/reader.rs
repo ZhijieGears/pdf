@@ -11,7 +11,7 @@ use hayro_interpret::{
 use kurbo::{Affine, BezPath, PathEl, Point, Rect, Shape, Vec2};
 
 use crate::build::{Builder, SaveOptions};
-use crate::check::check;
+use crate::check::{Most, check};
 use crate::error::{Error, Limit};
 use crate::letters::encoding;
 use crate::page::MM;
@@ -32,6 +32,17 @@ impl Default for ReadOptions {
         Self {
             letters: 1_000_000,
             unpacked: 256 << 20,
+        }
+    }
+}
+
+impl ReadOptions {
+    /// The same for what looks at a page before.
+    pub(crate) fn most(&self) -> Most {
+        Most {
+            dots: None,
+            unpacked: self.unpacked,
+            letters: self.letters,
         }
     }
 }
@@ -95,7 +106,7 @@ impl Pdf {
         one.add_page(self, page)?;
         // A file with this page alone, no longer locked: what reads it finds nothing else.
         let bytes = one.save(&SaveOptions::default())?;
-        check(&bytes, None, options.unpacked)?;
+        check(&bytes, options.most())?;
         let size = self.pages().get(page).ok_or(Error::NoPage(page))?;
         let mut reader = Reader::new(options.letters, with);
         let around = Rect::new(0.0, 0.0, size.width * MM, size.height * MM);

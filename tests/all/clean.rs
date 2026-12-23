@@ -11,7 +11,7 @@ fn full() -> Pdf {
         /OC /Off BDC 0 0 m 50 60 l S 0 0 7 7 re W f BT /F 12 Tf 20 100 Td (draft) Tj ET /X Do EMC \
         /OC /On BDC BT /F 12 Tf 20 80 Td (shown) Tj ET EMC /OC /Both BDC BT /F 12 Tf 20 60 Td (both) Tj ET EMC \
         /OC /Rule BDC BT /F 12 Tf 20 40 Td (rule) Tj ET EMC /Layered Do";
-    let form = "/Subtype/Form/BBox[0 0 300 300]/Resources<</Font<</F 6 0 R>>>>";
+    let form = "/Subtype/Form/BBox[0 0 300 300]/Resources<</Font<</F 6 0 R>>>>/PTEX.FileName(/home/maker/form.pdf)";
     let objects = [
         "<</Type/Catalog/Pages 3 0 R/Metadata 9 0 R/OpenAction<</S/JavaScript/JS(app.beep\\(\\))>>/Names<</EmbeddedFiles<</Names[(a)10 0 R]>>\
         /JavaScript<</Names[(j)<</S/JavaScript/JS(run)>>]>>>>/AcroForm<</Fields[16 0 R]/XFA 9 0 R>>/OCProperties<</OCGs[12 0 R 13 0 R]\
@@ -78,6 +78,7 @@ fn what_people_do_not_see_goes() {
         "Offer",
         "Ann)",
         "Maker",
+        "PTEX",
         "Metadata",
         "Thumb",
         "attached",

@@ -319,6 +319,15 @@ impl<'p> Engine<'p> {
         Ok(first)
     }
 
+    /// The numbers of all objects there are now: those of the file, and those that were made since.
+    pub fn there(&self) -> Vec<u32> {
+        let old = self.pdf.file.numbers();
+        let mut all: Vec<u32> = old.chain(self.changed.keys().copied()).collect();
+        all.sort_unstable();
+        all.dedup();
+        all
+    }
+
     /// One that is free now, and may be given to something else later.
     pub fn free(&self) -> u32 {
         self.next
@@ -765,7 +774,7 @@ impl<'p> Engine<'p> {
             return Ok((Vec::new(), Vec::new()));
         }
         let bytes = self.copy(paper)?;
-        check(&bytes, None, self.read.unpacked)?;
+        check(&bytes, self.read.most())?;
         let mut reader = Reader::new(self.read.letters, With::Ink);
         interpret(bytes, paper.around, &mut reader)?;
         if reader.letters > reader.most {

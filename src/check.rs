@@ -15,6 +15,23 @@ use crate::picture::Picture;
 /// How deep what draws a page goes from one content into the next, and one more.
 const DEEPEST: usize = 52;
 
+/// Bytes that a state of drawing takes for as long as it is open.
+const STATE: u64 = 700;
+
+/// States that are open within one another in anything anybody made to be looked at.
+const USUAL: u64 = 100;
+
+/// How much there may be on the pages of a file.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Most {
+    /// Dots of a picture. Without it pictures are not looked at.
+    pub dots: Option<u64>,
+    /// Bytes to go through, and dots.
+    pub unpacked: u64,
+    /// Letters.
+    pub letters: usize,
+}
+
 /// What a name leads to.
 #[derive(Clone, Debug)]
 struct Target {
@@ -27,8 +44,8 @@ struct Target {
 /// A content, and what it uses.
 #[derive(Debug, Default)]
 struct Node {
-    /// Bytes to go through, or dots to draw, each time.
-    own: u64,
+    /// Bytes to go through, or dots to draw, and bytes of texts, each time.
+    own: [u64; 2],
     /// How often one of these is used.
     uses: Vec<(u64, Vec<u32>)>,
 }
@@ -36,8 +53,7 @@ struct Node {
 struct Check<'a> {
     file: &'a File,
     budget: Budget,
-    /// Dots of a picture at most. Without it pictures are not looked at.
-    dots: Option<u64>,
+    most: Most,
     /// Where a name leads in any list of names: for contents that go by the names of whoever uses them.
     names: Names,
     /// Where it leads on a page, by the contents of that page.
@@ -47,12 +63,12 @@ struct Check<'a> {
 type Names = HashMap<Vec<u8>, Vec<Target>>;
 
 /// Whether what is on the pages of a file stays within limits.
-pub(crate) fn check(bytes: &[u8], dots: Option<u64>, unpacked: u64) -> Result<(), Error> {
+pub(crate) fn check(bytes: &[u8], most: Most) -> Result<(), Error> {
     let file = File::open(bytes.to_vec(), &OpenOptions::default())?;
     let mut check = Check {
         file: &file,
-        budget: Budget::new(unpacked),
-        dots,
+        budget: Budget::new(most.unpacked),
+        most,
         names: Names::new(),
         pages: HashMap::new(),
     };
@@ -73,12 +89,14 @@ pub(crate) fn check(bytes: &[u8], dots: Option<u64>, unpacked: u64) -> Result<()
         }
     }
     // Deeper with each round, as far as anything is followed.
-    let mut whole: HashMap<u32, u64> = HashMap::new();
+    let mut whole: HashMap<u32, [u64; 2]> = HashMap::new();
+    let add = |[a, b]: [u64; 2], [c, d]: [u64; 2]| [a.saturating_add(c), b.saturating_add(d)];
     for _ in 0..DEEPEST {
         let sum = |node: &Node| {
             node.uses.iter().fold(node.own, |sum, (times, streams)| {
-                let most = streams.iter().filter_map(|n| whole.get(n)).max();
-                sum.saturating_add(times.saturating_mul(most.copied().unwrap_or(0)))
+                let these = streams.iter().filter_map(|n| whole.get(n));
+                let largest = these.fold([0; 2], |[a, b], [c, d]| [a.max(*c), b.max(*d)]);
+                add(sum, largest.map(|n| n.saturating_mul(*times)))
             })
         };
         let next = nodes.iter().map(|(n, node)| (*n, sum(node))).collect();
@@ -88,8 +106,13 @@ pub(crate) fn check(bytes: &[u8], dots: Option<u64>, unpacked: u64) -> Result<()
         whole = next;
     }
     let all = roots.iter().filter_map(|n| whole.get(n));
-    if all.fold(0_u64, |sum, n| sum.saturating_add(*n)) > unpacked {
+    let [bytes, texts] = all.fold([0; 2], |sum, n| add(sum, *n));
+    if bytes > most.unpacked {
         return Err(Error::TooLarge(Limit::Unpacked));
+    }
+    // No letter takes more than four bytes; one that is written as `\101` has four for each.
+    if texts / 8 > most.letters as u64 {
+        return Err(Error::TooLarge(Limit::Letters));
     }
     Ok(())
 }
@@ -169,18 +192,26 @@ impl<'a> Check<'a> {
             let mask = dict.get("SMask").or_else(|| dict.get("Mask"));
             let mask = mask
                 .and_then(Object::reference)
-                .filter(|_| self.dots.is_some());
+                .filter(|_| self.most.dots.is_some());
             let uses = mask.map(|n| (1, vec![n])).into_iter().collect();
-            return Ok(Node { own, uses });
+            return Ok(Node {
+                own: [own, 0],
+                uses,
+            });
         }
         let Some(content) = unpack(&plain, &data, &self.budget)? else {
             return Ok(Node::default());
         };
         let mut often: HashMap<Vec<u8>, u64> = HashMap::new();
-        let mut letters = 0;
+        let (mut letters, mut open, mut deepest) = (0, 0_u64, 0);
         parts(&content, |part| match part {
             Part::Name(name) => *often.entry(unescape(name)).or_default() += 1,
             Part::Text(length) => letters += length as u64,
+            Part::Word(b"q") => {
+                open += 1;
+                deepest = open.max(deepest);
+            }
+            Part::Word(b"Q") => open = open.saturating_sub(1),
             Part::Word(_) => {}
         });
         let own = match self.pages.get(&number) {
@@ -199,13 +230,15 @@ impl<'a> Check<'a> {
                 }
             }
         }
-        let own = content.len() as u64;
+        // The contents of a page go on in one another: what one leaves open is open in the next.
+        let states = open + deepest.saturating_sub(USUAL);
+        let own = [content.len() as u64 + states * STATE, letters];
         Ok(Node { own, uses })
     }
 
     /// The dots of a picture, as it says itself and as what is packed in it says.
     fn picture(&self, dict: &Dict<'_>, data: &[u8]) -> Result<u64, Error> {
-        let Some(most) = self.dots else {
+        let Some(most) = self.most.dots else {
             return Ok(0);
         };
         let side = |name: &str| {

@@ -8,7 +8,7 @@ use hayro_interpret::{
 };
 use kurbo::{Affine, BezPath, Point, Rect};
 
-use crate::check::check;
+use crate::check::{Most, check};
 use crate::error::Error;
 use crate::jpeg;
 use crate::object::{Dict, Object};
@@ -58,7 +58,12 @@ pub(crate) fn blank<'p>(
         .with("Resources", Object::Dict(uses))
         .with("Contents", Object::Ref(free));
     let bytes = crate::build::Builder::alone(pdf, page, shape, changed)?;
-    check(&bytes, Some(dots), u64::MAX)?;
+    let most = Most {
+        dots: Some(dots),
+        unpacked: u64::MAX,
+        letters: usize::MAX,
+    };
+    check(&bytes, most)?;
     let last = match pdf.file.find(&dict, "Filter") {
         Object::List(all) => all.last().map(|o| pdf.file.follow(o)).unwrap_or_default(),
         one => one,
