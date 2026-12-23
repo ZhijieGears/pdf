@@ -84,6 +84,8 @@ pub(crate) struct Fill<'a> {
     pub flat: HashSet<u32>,
     /// Nothing is left of the form but what is still to be signed.
     pub all: bool,
+    /// Somebody signed the file.
+    pub signed: bool,
     /// Letters no typeface has, by the codes they are written with.
     pub lost: Vec<char>,
     /// The typefaces the looks use, by their numbers there.
@@ -215,7 +217,10 @@ impl<'a> Builder<'a> {
             names.entry(&found.field.name).or_default().push(n);
         }
         let mut told = Told::default();
-        let mut fill = Fill::default();
+        let mut fill = Fill {
+            signed: form.is_signed(),
+            ..Fill::default()
+        };
         for (name, value) in values {
             // Fields of different kinds may have one name: each takes what is for its kind.
             let mut fault = Some(Why::Unknown);

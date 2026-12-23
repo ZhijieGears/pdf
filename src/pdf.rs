@@ -150,7 +150,7 @@ impl Pdf {
         self.file.repaired
     }
 
-    /// Whether somebody signed it: any change, even a stamp, makes the signature invalid.
+    /// Whether somebody signed it: writing it anew makes the signature invalid, [`Builder::append`](crate::Builder::append) does not.
     pub fn is_signed(&self) -> bool {
         // A form too large to look through may be signed.
         Form::read(self).map_or(true, |form| form.is_signed())

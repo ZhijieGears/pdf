@@ -386,7 +386,9 @@ impl<'a> Builder<'a> {
     /// Writes the file.
     pub fn save(&self, options: &SaveOptions) -> Result<Vec<u8>, Error> {
         let base = self.files.first().filter(|_| self.goes_on);
-        if !options.signed && base.is_some_and(|pdf| pdf.is_signed()) {
+        // Whoever filled something in has looked already.
+        let known = self.fills.first().map(|f| f.signed);
+        if !options.signed && base.is_some_and(|pdf| known.unwrap_or_else(|| pdf.is_signed())) {
             return Err(Error::Signed);
         }
         if self.made.is_empty() {

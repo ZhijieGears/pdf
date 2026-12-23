@@ -4,7 +4,7 @@ version = "0.4.0"
 edition = "2024"
 rust-version = "1.100"
 license = "Apache-2.0"
-description = "PDF files laid out from data, joined, split, numbered, stamped, filled in, locked and read"
+description = "PDF files joined, split, stamped, filled in, laid out from data, drawn, read, blacked out, compared and locked"
 repository = "https://github.com/ZhijieGears/pdf"
 publish = false
 

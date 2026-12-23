@@ -176,7 +176,7 @@ impl Table {
         self.head = if self.places.len() == 1 {
             again
         } else {
-            self.head.min(again).max(again.min(self.head))
+            self.head.min(again)
         };
         let rows = self.rows;
         self.cells.extend(
