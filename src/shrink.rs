@@ -236,7 +236,12 @@ fn repack<'a>(
 }
 
 /// Packs rows of dots by what differs from their neighbours, as a PNG does.
-fn rows(dots: &[u8], width: usize, height: usize, gray: bool) -> Option<(Vec<u8>, Dict<'static>)> {
+pub(crate) fn rows(
+    dots: &[u8],
+    width: usize,
+    height: usize,
+    gray: bool,
+) -> Option<(Vec<u8>, Dict<'static>)> {
     let mut file = Vec::new();
     let (w, h) = (u32::try_from(width).ok()?, u32::try_from(height).ok()?);
     let mut writer = png::Encoder::new(&mut file, w, h);

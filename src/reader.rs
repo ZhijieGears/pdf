@@ -40,8 +40,35 @@ impl Default for ReadOptions {
 #[derive(Debug, Default)]
 pub(crate) struct Found {
     pub runs: Vec<Run>,
+    /// Every letter that was drawn, if asked for.
+    pub spots: Vec<Spot>,
     /// Lines that go straight across or down, and the edges of colored boxes.
     pub rules: Vec<Rule>,
+}
+
+/// What to look for besides letters.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum With {
+    #[default]
+    Nothing,
+    /// The place of each letter.
+    Spots,
+    /// The same, with what of it is drawn.
+    Ink,
+    /// Straight lines.
+    Rules,
+}
+
+/// Where one letter stands: from where to where on its line, and which way up, as long as it is large.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Spot {
+    pub from: Point,
+    pub to: Point,
+    pub up: Vec2,
+    /// The box around what of it is drawn.
+    pub ink: Option<Rect>,
+    /// The number of the marked part of the page it is in, and which of all letters of that part it is.
+    pub by: (i32, usize),
 }
 
 /// A straight line on a page.
@@ -56,12 +83,12 @@ pub(crate) struct Rule {
 }
 
 impl Pdf {
-    /// Reads what is drawn on a page; the lines only if asked for.
+    /// Reads what is drawn on a page.
     pub(crate) fn read(
         &self,
         page: usize,
         options: &ReadOptions,
-        with_rules: bool,
+        with: With,
     ) -> Result<Found, Error> {
         let mut one = Builder::new();
         one.for_screen = true;
@@ -70,34 +97,37 @@ impl Pdf {
         let bytes = one.save(&SaveOptions::default())?;
         check(&bytes, None, options.unpacked)?;
         let size = self.pages().get(page).ok_or(Error::NoPage(page))?;
-        let mut reader = Reader {
-            most: options.letters,
-            with_rules,
-            ..Reader::default()
-        };
+        let mut reader = Reader::new(options.letters, with);
         let around = Rect::new(0.0, 0.0, size.width * MM, size.height * MM);
         interpret(bytes, around, &mut reader)?;
         if reader.letters > reader.most {
             return Err(Error::TooLarge(Limit::Letters));
         }
-        let mut runs: Vec<Run> = Vec::with_capacity(reader.runs.len());
-        for run in reader.runs {
-            // What lies outside the page nobody sees.
-            if !around.contains(run.from.midpoint(run.to) + run.up * run.size * 0.3) {
-                continue;
-            }
-            // Words too are drawn once more to look bolder, or to throw a shadow.
-            let mut before = runs.iter().rev().take(8);
-            let near = |other: &Run| (other.from - run.from).hypot() < 0.15 * run.size;
-            if !before.any(|other| other.text == run.text && near(other)) {
-                runs.push(run);
-            }
-        }
+        let runs = seen(reader.runs, around);
         Ok(Found {
             runs,
+            spots: reader.spots,
             rules: reader.rules,
         })
     }
+}
+
+/// Of what is written that which stands on the page, each word once.
+pub(crate) fn seen(all: Vec<Run>, around: Rect) -> Vec<Run> {
+    let mut runs: Vec<Run> = Vec::with_capacity(all.len());
+    for run in all {
+        // What lies outside the page nobody sees.
+        if !around.contains(run.from.midpoint(run.to) + run.up * run.size * 0.3) {
+            continue;
+        }
+        // Words too are drawn once more to look bolder, or to throw a shadow.
+        let mut before = runs.iter().rev().take(8);
+        let near = |other: &Run| (other.from - run.from).hypot() < 0.15 * run.size;
+        if !before.any(|other| other.text == run.text && near(other)) {
+            runs.push(run);
+        }
+    }
+    runs
 }
 
 /// Goes through the first page of a file, which is shown so large.
@@ -150,6 +180,8 @@ pub(crate) struct Run {
     pub last: (Point, usize),
     /// Its end is not known, only guessed.
     pub guessed: bool,
+    /// Where each of its letters ends in its text, and which of all that were drawn it is.
+    pub letters: Vec<(usize, usize)>,
 }
 
 /// One letter as it is drawn.
@@ -206,13 +238,16 @@ impl Run {
 }
 
 #[derive(Default)]
-struct Reader {
-    runs: Vec<Run>,
+pub(crate) struct Reader {
+    pub runs: Vec<Run>,
     /// Whether the last one may go on.
     open: bool,
-    letters: usize,
-    most: usize,
-    with_rules: bool,
+    pub letters: usize,
+    pub most: usize,
+    pub with: With,
+    pub spots: Vec<Spot>,
+    by: (i32, usize),
+    ink: Option<Rect>,
     rules: Vec<Rule>,
     /// What of the page is drawn on now, and before that was made smaller.
     clips: Vec<Rect>,
@@ -224,6 +259,14 @@ const MOST_RULES: usize = 200_000;
 const THIN: f64 = 3.0;
 
 impl Reader {
+    pub fn new(most: usize, with: With) -> Self {
+        Self {
+            most,
+            with,
+            ..Self::default()
+        }
+    }
+
     fn letter(&mut self, letter: &Letter<'_>) {
         let Letter { text, from, to, .. } = *letter;
         let size = letter.up.hypot();
@@ -231,6 +274,22 @@ impl Reader {
         if !(size > 0.0 && size.is_finite() && along.is_finite() && (from - to).is_finite()) {
             return;
         }
+        let number = self.spots.len();
+        let with_spots = matches!(self.with, With::Spots | With::Ink);
+        if with_spots {
+            self.spots.push(Spot {
+                from,
+                to,
+                up: letter.up,
+                ink: self.ink,
+                by: self.by,
+            });
+        }
+        let own = |text: &String, letters: &mut Vec<(usize, usize)>| {
+            if with_spots {
+                letters.push((text.len(), number));
+            }
+        };
         let blank = text.chars().all(|c| c.is_whitespace() || c.is_control());
         if let Some(last) = self.runs.last_mut() {
             let (gap, across) = last.to(from);
@@ -252,6 +311,7 @@ impl Reader {
             if self.open && same && across.abs() < 0.3 * size && gap.abs() < near * size {
                 last.last = (from, last.text.len());
                 last.text.push_str(text);
+                own(&last.text, &mut last.letters);
                 last.to = to;
                 return;
             }
@@ -260,8 +320,12 @@ impl Reader {
             return;
         }
         self.open = true;
+        let text = text.to_owned();
+        let mut letters = Vec::new();
+        own(&text, &mut letters);
         self.runs.push(Run {
-            text: text.to_owned(),
+            text,
+            letters,
             from,
             to,
             along,
@@ -399,6 +463,7 @@ impl<'a> Device<'a> for Reader {
         mode: &GlyphDrawMode,
     ) {
         self.letters += 1;
+        self.by.1 += 1;
         if self.letters > self.most {
             return;
         }
@@ -423,6 +488,13 @@ impl<'a> Device<'a> for Reader {
         } else {
             origin
         };
+        self.ink = match glyph {
+            Glyph::Outline(glyph) if self.with == With::Ink => {
+                let ink = (whole * glyph.outline()).bounding_box();
+                (ink.is_finite() && !ink.is_zero_area()).then_some(ink)
+            }
+            _ => None,
+        };
         self.letter(&Letter {
             text: &text,
             from,
@@ -438,10 +510,13 @@ impl<'a> Device<'a> for Reader {
         });
     }
 
+    fn begin_marked_content(&mut self, _: &[u8], number: Option<i32>) {
+        self.by = (number.unwrap_or(-1), 0);
+    }
     fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
     fn set_blend_mode(&mut self, _: BlendMode) {}
     fn draw_path(&mut self, path: &BezPath, to: Affine, paint: &Paint<'a>, mode: &PathDrawMode) {
-        if !self.with_rules || self.rules.len() > MOST_RULES {
+        if self.with != With::Rules || self.rules.len() > MOST_RULES {
             return;
         }
         if matches!(paint, Paint::Color(color) if color.to_rgba().components()[3] < 0.01) {
@@ -450,7 +525,7 @@ impl<'a> Device<'a> for Reader {
         self.lines(&(to * path), matches!(mode, PathDrawMode::Stroke(_)));
     }
     fn push_clip_path(&mut self, clip: &ClipPath) {
-        if self.with_rules {
+        if self.with == With::Rules {
             let own = clip.path.bounding_box();
             let all = self
                 .clips

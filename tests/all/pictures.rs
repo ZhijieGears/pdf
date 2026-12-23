@@ -23,7 +23,7 @@ fn page(picture: &str, content: &str) -> Pdf {
 }
 
 /// Width, height, how many numbers each dot has, and those.
-fn dots(png: &[u8]) -> (u32, u32, usize, Vec<u8>) {
+pub fn dots(png: &[u8]) -> (u32, u32, usize, Vec<u8>) {
     let mut decoder = png::Decoder::new(std::io::Cursor::new(png));
     decoder.set_transformations(png::Transformations::EXPAND);
     let mut reader = decoder.read_info().unwrap();

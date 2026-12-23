@@ -128,6 +128,32 @@ impl<'a> Object<'a> {
         }
     }
 
+    /// The same, with nothing of it in what it was read from.
+    #[cfg(feature = "read")]
+    pub fn owned(self) -> Object<'static> {
+        let dict = |d: Dict<'a>| {
+            let each = d.0.into_iter();
+            Dict(
+                each.map(|(n, o)| (Cow::Owned(n.into_owned()), o.owned()))
+                    .collect(),
+            )
+        };
+        match self {
+            Self::Null => Object::Null,
+            Self::Bool(b) => Object::Bool(b),
+            Self::Int(n) => Object::Int(n),
+            Self::Real(_) => Object::Num(self.number().unwrap_or(0.0)),
+            Self::Num(n) => Object::Num(n),
+            Self::Text(text) => Object::Text(Cow::Owned(text.into_owned())),
+            Self::Name(name) => Object::Name(Cow::Owned(name.into_owned())),
+            Self::List(all) => Object::List(all.into_iter().map(Self::owned).collect()),
+            Self::Dict(own) => Object::Dict(dict(own)),
+            Self::Ref(n) => Object::Ref(n),
+            Self::New(n) => Object::New(n),
+            Self::Stream(own, data) => Object::Stream(dict(own), Cow::Owned(data.into_owned())),
+        }
+    }
+
     /// Whether it names another object.
     pub fn refers(&self) -> bool {
         match self {
@@ -142,6 +168,24 @@ impl<'a> Object<'a> {
             | Self::Text(_)
             | Self::Name(_) => false,
         }
+    }
+
+    /// Every dictionary in it, itself first.
+    #[cfg(feature = "read")]
+    pub fn dicts(&self) -> Vec<&Dict<'a>> {
+        let mut all = Vec::new();
+        let mut waiting = vec![self];
+        while let Some(object) = waiting.pop() {
+            match object {
+                Self::Dict(dict) | Self::Stream(dict, _) => {
+                    all.push(dict);
+                    waiting.extend(dict.0.iter().map(|(_, o)| o));
+                }
+                Self::List(list) => waiting.extend(list),
+                _ => {}
+            }
+        }
+        all
     }
 
     /// Changes every text in it.

@@ -6,6 +6,8 @@
     reason = "tests"
 )]
 
+#[cfg(feature = "read")]
+mod blackout;
 mod broken;
 #[cfg(feature = "read")]
 mod drawn;
@@ -71,6 +73,23 @@ fn inside(bytes: &[u8]) -> String {
         }
     }
     all
+}
+
+/// A file of these objects, numbered from 1; the first is the catalog.
+#[cfg(feature = "read")]
+fn made(objects: &[&str]) -> String {
+    let objects = objects.iter().enumerate();
+    let all: String = objects
+        .map(|(n, o)| format!("{} 0 obj{o}endobj\n", n + 1))
+        .collect();
+    format!("%PDF-1.7\n{all}trailer<</Root 1 0 R/Info 2 0 R>>")
+}
+
+/// An object that is a stream.
+#[cfg(feature = "read")]
+fn stream(said: &str, content: &str) -> String {
+    let long = content.len();
+    format!("<<{said}/Length {long}>>stream\n{content}\nendstream ")
 }
 
 /// A page drawn by these words, with Helvetica as `F`.

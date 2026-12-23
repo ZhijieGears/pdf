@@ -133,6 +133,27 @@ impl<'a> Builder<'a> {
         new
     }
 
+    /// A file with one page only: this one, in place of the first of a file, with objects that are others now or that the file does not have.
+    #[cfg(feature = "read")]
+    pub(crate) fn alone(
+        pdf: &'a Pdf,
+        page: Dict<'a>,
+        shape: Shape,
+        mut changed: HashMap<u32, Object<'a>>,
+    ) -> Result<Vec<u8>, Error> {
+        let mut new = Self::default();
+        let first = pdf.file.leaves.first().ok_or(Error::NoPage(0))?;
+        changed.insert(first.number, Object::Dict(page));
+        new.changed = changed;
+        new.files.push(pdf);
+        new.pages.push(New {
+            from: Some((0, 0)),
+            shape,
+            puts: Vec::new(),
+        });
+        new.save(&SaveOptions::default())
+    }
+
     /// Gives it typefaces for letters that a form has none for: for the values of [`Builder::fill`], and for those that are in a form already and that nobody has drawn yet.
     #[cfg(feature = "typefaces")]
     pub fn typefaces(&mut self, typefaces: &Typefaces) -> &mut Self {
@@ -325,6 +346,10 @@ impl<'a> Builder<'a> {
                 copy.faults = redraw(self, pdf, pages, true, &mut changed)?;
             }
             changed.objects.extend(self.changed.clone());
+            copy.changes.insert(0, changed);
+        } else if !self.changed.is_empty() {
+            let mut changed = Changes::default();
+            changed.objects.clone_from(&self.changed);
             copy.changes.insert(0, changed);
         }
         copy.all()?;
@@ -597,7 +622,15 @@ impl<'a> Copier<'_, 'a> {
                 dict.set("Annots", Object::List(notes));
             }
             if let Some(object) = dict.remove("Contents") {
-                content = contents(pdf, object);
+                let is_new = |n| {
+                    let changed = self.changes.get(&file);
+                    changed.is_some_and(|c| c.objects.contains_key(&n))
+                };
+                content = if object.reference().is_some_and(is_new) {
+                    vec![object]
+                } else {
+                    contents(pdf, object)
+                };
             }
             if !puts.is_empty() || !fields.is_empty() {
                 state = joined(pdf, &content).map_or((0, 0), |c| balance(&c));
@@ -1251,7 +1284,7 @@ impl<'a> Copier<'_, 'a> {
 }
 
 /// What has to stand before and after a content so that nothing it leaves open or closes changes what is drawn next.
-fn around_content((open, lacking): (usize, usize)) -> (String, String) {
+pub(crate) fn around_content((open, lacking): (usize, usize)) -> (String, String) {
     (
         "q ".repeat(lacking + 1),
         format!("\n{}", "Q ".repeat(open + 1)),
@@ -1282,7 +1315,7 @@ fn leads_to<'a>(pdf: &'a Pdf, line: &Dict<'a>) -> Object<'a> {
 }
 
 /// The streams of what is on a page.
-fn contents<'a>(pdf: &'a Pdf, object: Object<'a>) -> Vec<Object<'a>> {
+pub(crate) fn contents<'a>(pdf: &'a Pdf, object: Object<'a>) -> Vec<Object<'a>> {
     let mut all = match pdf.file.follow(&object) {
         Object::List(all) => all,
         Object::Stream(..) => vec![object],
@@ -1293,7 +1326,7 @@ fn contents<'a>(pdf: &'a Pdf, object: Object<'a>) -> Vec<Object<'a>> {
 }
 
 /// What is on a page, unpacked and in one; none if there is too much of it, or it is packed in some old way.
-fn joined(pdf: &Pdf, content: &[Object<'_>]) -> Option<Vec<u8>> {
+pub(crate) fn joined(pdf: &Pdf, content: &[Object<'_>]) -> Option<Vec<u8>> {
     let budget = Budget::new(256 << 20);
     let mut all = Vec::new();
     for object in content {

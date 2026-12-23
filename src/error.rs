@@ -123,6 +123,8 @@ pub enum Error {
     Signed,
     /// Its author does not allow filling it in, and it was not opened with the password of the owner.
     NotAllowed,
+    /// Something of what was to be blacked out is still on this page, from 0: the file made is not given out. A fault of this library.
+    StillThere(usize),
 }
 
 impl Error {
@@ -143,6 +145,7 @@ impl Error {
             Self::Xfa => "xfa",
             Self::Signed => "signed",
             Self::NotAllowed => "not_allowed",
+            Self::StillThere(_) => "still_there",
         }
     }
 }
@@ -152,7 +155,7 @@ impl fmt::Display for Error {
         f.write_str(self.code())?;
         match self {
             Self::TooLarge(limit) => write!(f, ": {}", limit.code()),
-            Self::NoPage(n) | Self::BadFont(n) => write!(f, ": {n}"),
+            Self::NoPage(n) | Self::BadFont(n) | Self::StillThere(n) => write!(f, ": {n}"),
             Self::BadLayout(faults) => faults.iter().try_for_each(|fault| {
                 let Fault {
                     file,

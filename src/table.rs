@@ -6,7 +6,7 @@ use std::ops::Range;
 use crate::error::Error;
 use crate::page::{Area, MM};
 use crate::pdf::Pdf;
-use crate::reader::{Found, ReadOptions, Rule, Run};
+use crate::reader::{Found, ReadOptions, Rule, Run, With};
 
 /// How to look for tables.
 #[derive(Clone, Debug, PartialEq)]
@@ -88,7 +88,7 @@ impl Pdf {
         let mut goes_on = false;
         for page in pages {
             let size = self.pages().get(page).ok_or(Error::NoPage(page))?;
-            let found = self.read(page, &options.read, true)?;
+            let found = self.read(page, &options.read, With::Rules)?;
             let sheet = Sheet::new(found, (size.width * MM, size.height * MM), options);
             let (tables, first, last) = sheet.tables(page, options);
             for (n, table) in tables.into_iter().enumerate() {

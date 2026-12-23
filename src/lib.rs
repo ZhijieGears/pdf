@@ -4,11 +4,17 @@
     doc = include_str!("../README.md")
 )]
 
+#[cfg(feature = "read")]
+mod blackout;
+#[cfg(feature = "read")]
+mod blank;
 mod build;
 #[cfg(any(feature = "preview", feature = "read"))]
 mod check;
 mod content;
 mod crypt;
+#[cfg(feature = "read")]
+mod cut;
 mod drawn;
 mod error;
 mod file;
@@ -25,6 +31,8 @@ mod layout;
 mod letters;
 mod look;
 mod object;
+#[cfg(feature = "read")]
+mod ops;
 mod page;
 mod pdf;
 mod pen;
@@ -36,6 +44,12 @@ mod preview;
 #[cfg(feature = "read")]
 mod reader;
 #[cfg(feature = "read")]
+mod rewrite;
+#[cfg(feature = "read")]
+mod seek;
+#[cfg(feature = "read")]
+mod sheets;
+#[cfg(feature = "read")]
 mod shrink;
 #[cfg(feature = "read")]
 mod table;
@@ -45,6 +59,8 @@ mod text;
 mod typeface;
 mod write;
 
+#[cfg(feature = "read")]
+pub use blackout::{BlackOut, BlackedOut};
 pub use build::{Builder, Password, SaveOptions, Stamp};
 pub use drawn::Differing;
 pub use error::{Error, Fault, FieldFault, Limit, Why};
@@ -62,6 +78,8 @@ pub use pictures::{PictureOptions, PlacedPicture};
 pub use preview::PreviewOptions;
 #[cfg(feature = "read")]
 pub use reader::ReadOptions;
+#[cfg(feature = "read")]
+pub use seek::{Hit, Seek};
 #[cfg(feature = "read")]
 pub use shrink::{PictureSize, ShrinkOptions, Shrunk};
 #[cfg(feature = "read")]
