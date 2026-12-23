@@ -18,15 +18,26 @@ pub struct Change {
     pub old: String,
     /// What the newer file has there.
     pub new: String,
-    /// Where it is in the older file, once for each line.
+    /// Where it is in the older file, once for each line. Of what was added: the narrow gap behind the word it was put in after.
     pub old_places: Vec<Area>,
-    /// Where it is in the newer file, once for each line.
+    /// Where it is in the newer file, once for each line. Of what was taken out: the narrow gap behind the word it came after.
     pub new_places: Vec<Area>,
+}
+
+/// In what two files differ, and where nobody can say.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Comparison {
+    /// The words that are others, in the order of the newer file.
+    pub changes: Vec<Change>,
+    /// Pages of the older file, from 0, with something on them that may be letters and was not compared, as it cannot be read: a scan, a large picture. [`Pdf::unread`] tells the same.
+    pub old_unread: Vec<usize>,
+    /// The same of the newer file.
+    pub new_unread: Vec<usize>,
 }
 
 impl Pdf {
     /// What is written differently in a newer file: word by word through all pages, in the order the newer one has them. Text that only moved to another line or page is no change. Lines that stand at the same place of many pages, headers and page numbers, are compared by themselves.
-    pub fn compare(&self, newer: &Self, options: &ReadOptions) -> Result<Vec<Change>, Error> {
+    pub fn compare(&self, newer: &Self, options: &ReadOptions) -> Result<Comparison, Error> {
         let mut known = HashMap::new();
         let old = Text::read(self, options, &mut known)?;
         let new = Text::read(newer, options, &mut known)?;
@@ -40,9 +51,13 @@ impl Pdf {
                 own.map(|w| w.key).collect::<Vec<u32>>()
             };
             let mut parts = diff(&of(&old, a), &of(&new, b));
-            close(&mut parts);
+            tidy(
+                &mut parts,
+                &Row { text: &old, all: a },
+                &Row { text: &new, all: b },
+            );
             for (x, y) in parts {
-                let from = a.get(x).unwrap_or_default();
+                let from = a.get(x.clone()).unwrap_or_default();
                 let to = b.get(y.clone()).unwrap_or_default();
                 let (was, is) = (old.written(from), new.written(to));
                 if !is_same(&was, &is) {
@@ -53,15 +68,19 @@ impl Pdf {
                         Change {
                             old: old.said(from),
                             new: new.said(to),
-                            old_places: old.places(from),
-                            new_places: new.places(to),
+                            old_places: old.places(a, x),
+                            new_places: new.places(b, y),
                         },
                     ));
                 }
             }
         }
         all.sort_by_key(|(at, _)| *at);
-        Ok(all.into_iter().map(|(_, change)| change).collect())
+        Ok(Comparison {
+            changes: all.into_iter().map(|(_, change)| change).collect(),
+            old_unread: old.unread,
+            new_unread: new.unread,
+        })
     }
 }
 
@@ -83,6 +102,7 @@ struct Text {
     lines: Vec<(Range<usize>, Sign)>,
     /// How many pages it has.
     pages: usize,
+    unread: Vec<usize>,
 }
 
 /// Stands for a hyphen at the end of a line, which may belong to the word or not.
@@ -95,8 +115,13 @@ impl Text {
         known: &mut HashMap<String, u32>,
     ) -> Result<Self, Error> {
         let mut words: Vec<Own> = Vec::new();
+        let mut unread = Vec::new();
         for page in 0..pdf.pages().len() {
-            for run in pdf.read(page, options, With::Nothing)?.runs {
+            let found = pdf.read(page, options, With::Pictures)?;
+            if found.unread(&[]) {
+                unread.push(page);
+            }
+            for run in found.runs {
                 let word = run.word();
                 let count = known.len() as u32;
                 let key = *known.entry(word.text.nfkc().collect()).or_insert(count);
@@ -122,6 +147,7 @@ impl Text {
             words,
             lines,
             pages: pdf.pages().len(),
+            unread,
         })
     }
 
@@ -176,7 +202,30 @@ impl Text {
         out
     }
 
-    fn places(&self, all: &[usize]) -> Vec<Area> {
+    /// Where these of the words are; if there are none, where they would be.
+    fn places(&self, all: &[usize], which: Range<usize>) -> Vec<Area> {
+        let word = |n: usize| self.words.get(*all.get(n)?);
+        if which.is_empty() {
+            let before = which.start.checked_sub(1).and_then(word);
+            let gap = before.or_else(|| word(0)).map(|own| {
+                let w = &own.word;
+                let width = w.height / 4.0;
+                let left = if before.is_some() {
+                    w.left + w.width
+                } else {
+                    (w.left - width).max(0.0)
+                };
+                Area {
+                    page: own.page,
+                    left,
+                    top: w.top,
+                    width,
+                    height: w.height,
+                }
+            });
+            return gap.into_iter().collect();
+        }
+        let all = all.get(which).unwrap_or_default();
         let mut out: Vec<Area> = Vec::new();
         let mut last: Option<&Own> = None;
         for own in self.own(all) {
@@ -422,13 +471,143 @@ fn shortest(a: &[u32], b: &[u32]) -> Vec<Part> {
     out
 }
 
-/// Makes one of changes with only a word or two between them that happen to be the same.
-fn close(parts: &mut Vec<Part>) {
+/// Some words of a text, in the order they are compared in.
+struct Row<'t> {
+    text: &'t Text,
+    all: &'t [usize],
+}
+
+impl Row<'_> {
+    fn own(&self, n: usize) -> Option<&Own> {
+        self.text.words.get(*self.all.get(n)?)
+    }
+
+    /// How well a text begins with a word: 1 for the first of a line, 2 for the first of a sentence, 3 for both.
+    fn begins(&self, n: usize) -> u8 {
+        let Some(before) = n.checked_sub(1).and_then(|n| self.own(n)) else {
+            return 3;
+        };
+        let word = before
+            .word
+            .text
+            .trim_end_matches([')', ']', '"', '\'', '”', '’', '»', '」']);
+        let is_end = word.ends_with(['.', '!', '?', ':', ';', '。', '！', '？', '：', '；']);
+        u8::from(before.ends) + 2 * u8::from(is_end && number(word).is_none())
+    }
+
+    /// Whether two of its words are the same.
+    fn is_same(&self, a: usize, b: usize) -> bool {
+        self.own(a)
+            .is_some_and(|a| self.own(b).is_some_and(|b| a.key == b.key))
+    }
+}
+
+/// What a number before a clause looks like, `4.` or `(4)`, with a 0 for each; none if it is no such.
+fn number(word: &str) -> Option<String> {
+    let is_short = word.chars().count() <= 8 && word.contains(|c: char| c.is_ascii_digit());
+    let is_number = is_short && !word.contains(char::is_alphabetic);
+    is_number.then(|| {
+        let digits = word
+            .chars()
+            .map(|c| if c.is_ascii_digit() { '0' } else { c });
+        let mut out: Vec<char> = digits.collect();
+        out.dedup();
+        out.into_iter().collect()
+    })
+}
+
+/// So far a change is moved at most, in words.
+const FAR: usize = 200;
+
+/// Has changes begin and end where people would say they do.
+fn tidy(parts: &mut Vec<Part>, old: &Row<'_>, new: &Row<'_>) {
+    let mut out: Vec<Part> = Vec::with_capacity(parts.len());
+    let ends = (old.all.len(), new.all.len());
+    for (n, part) in parts.iter().enumerate() {
+        let before = out.last().map_or((0, 0), |(x, y)| (x.end, y.end));
+        let after = parts.get(n + 1).map_or(ends, |(x, y)| (x.start, y.start));
+        let (x, y) = moved(part, before, after, old, new);
+        // A clause was put in, or taken out, and the number of the next is another now: these are two changes.
+        let (row, of) = if x.is_empty() { (new, &y) } else { (old, &x) };
+        let is_one = x.is_empty() != y.is_empty() && x.start > before.0 && y.start > before.1;
+        let says = |n: usize| {
+            let is_first = n
+                .checked_sub(1)
+                .is_none_or(|n| row.own(n).is_none_or(|o| o.ends));
+            row.own(n)
+                .filter(|_| is_first)
+                .and_then(|o| number(&o.word.text))
+        };
+        let is_renumbered = is_one && of.len() > 1 && {
+            let (first, last) = (says(of.start - 1), says(of.end - 1));
+            first.is_some() && first == last
+        };
+        if is_renumbered {
+            let (a, b) = (x.start - 1, y.start - 1);
+            out.push((a..a + x.len(), b..b + y.len()));
+            out.push((x.end - 1..x.end, y.end - 1..y.end));
+        } else {
+            out.push((x, y));
+        }
+    }
+    close(&mut out, |(x, y)| {
+        old.begins(x.start) == 3 && new.begins(y.start) == 3
+    });
+    *parts = out;
+}
+
+/// The same words may be taken out here or a little further on: "the red the" of "the red the blue". So that whole sentences and lines go where that is as good.
+fn moved(
+    part: &Part,
+    before: (usize, usize),
+    after: (usize, usize),
+    old: &Row<'_>,
+    new: &Row<'_>,
+) -> Part {
+    let (x, y) = part;
+    let (row, own) = match (x.is_empty(), y.is_empty()) {
+        (false, true) => (old, x),
+        (true, false) => (new, y),
+        _ => return part.clone(),
+    };
+    let good = |from: usize, to: usize| row.begins(from) + row.begins(to);
+    let mut best = (good(own.start, own.end), 0_isize);
+    let room = (x.start - before.0).min(y.start - before.1).min(FAR);
+    for n in 1..=room {
+        let (from, to) = (own.start - n, own.end - n);
+        if !row.is_same(from, to) {
+            break;
+        }
+        if good(from, to) > best.0 {
+            best = (good(from, to), -(n as isize));
+        }
+    }
+    let room = (after.0 - x.end).min(after.1 - y.end).min(FAR);
+    for n in 1..=room {
+        let (from, to) = (own.start + n, own.end + n);
+        if !row.is_same(from - 1, to - 1) {
+            break;
+        }
+        if good(from, to) > best.0 {
+            best = (good(from, to), n as isize);
+        }
+    }
+    let by = |r: &Range<usize>| {
+        r.start.saturating_add_signed(best.1)..r.end.saturating_add_signed(best.1)
+    };
+    (by(x), by(y))
+}
+
+/// Makes one of changes with only a word or two between them that happen to be the same; not of one that begins as it should.
+fn close(parts: &mut Vec<Part>, begins: impl Fn(&Part) -> bool) {
     let long = |(x, y): &Part| x.len().max(y.len());
     let mut out: Vec<Part> = Vec::with_capacity(parts.len());
     for part in parts.drain(..) {
         match out.last_mut() {
-            Some(last) if part.0.start - last.0.end <= 2.min(long(last).min(long(&part)) - 1) => {
+            Some(last)
+                if part.0.start - last.0.end <= 2.min(long(last).min(long(&part)) - 1)
+                    && !begins(&part) =>
+            {
                 (last.0.end, last.1.end) = (part.0.end, part.1.end);
             }
             _ => out.push(part),

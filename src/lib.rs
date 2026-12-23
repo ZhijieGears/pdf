@@ -88,7 +88,7 @@ pub use build::{Builder, Password, SaveOptions, Stamp};
 #[cfg(feature = "read")]
 pub use clean::{CleanOptions, Unseen};
 #[cfg(feature = "read")]
-pub use compare::Change;
+pub use compare::{Change, Comparison};
 pub use drawn::Differing;
 pub use error::{Error, Fault, FieldFault, Limit, Why};
 pub use file::OpenOptions;

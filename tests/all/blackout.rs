@@ -367,3 +367,86 @@ fn what_cannot_be_done_is_said() {
     let error = open(bomb()).black_out(&words(&["x"])).unwrap_err();
     assert_eq!(error.code(), "too_large");
 }
+
+/// A page of 400 by 400 points with a picture of 300 by 300 dots in a box, and some words.
+pub fn scan(at: &str) -> Pdf {
+    with_scan(at, "")
+}
+
+fn with_scan(at: &str, more: &str) -> Pdf {
+    let [left, low, wide, high] = at.split(' ').collect::<Vec<_>>()[..] else {
+        panic!("{at}")
+    };
+    let page = format!(
+        "q {wide} 0 0 {high} {left} {low} cm /I Do Q BT /F 10 Tf 20 380 Td (Kowalski) Tj ET {more}"
+    );
+    let objects = [
+        "<</Type/Catalog/Pages 3 0 R>>",
+        "<<>>",
+        "<</Type/Pages/Kids[4 0 R]/Count 1>>",
+        "<</Type/Page/Parent 3 0 R/MediaBox[0 0 400 400]/Contents 5 0 R/Resources<</Font<</F 7 0 R>>/XObject<</I 6 0 R>>>>>>",
+        &stream("", &page),
+        &stream(
+            "/Subtype/Image/Width 300/Height 300/BitsPerComponent 1/ColorSpace/DeviceGray",
+            &"U".repeat(38 * 300),
+        ),
+        "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>",
+    ];
+    open(made(&objects))
+}
+
+#[test]
+fn a_page_with_a_scan_is_refused_until_somebody_looked_at_it() {
+    let name = words(&["kowalski"]);
+    let whole = scan("0 0 400 400");
+    let error = whole.black_out(&name).unwrap_err();
+    assert_eq!(
+        (error.code(), error.to_string()),
+        ("unread", "unread: 0".to_owned())
+    );
+    assert_eq!(whole.unread(&ReadOptions::default()).unwrap(), [0]);
+    // Somebody looked: there was nothing, or he gave an area for it.
+    let looked = BlackOut {
+        looked_at: vec![0],
+        ..name.clone()
+    };
+    let (made, report) = without(&whole, &looked);
+    assert_eq!((text(&made, 0).as_str(), report.unread), ("", vec![0]));
+    let covered = BlackOut {
+        areas: vec![part(0, [0.0, 0.0, 400.0, 400.0])],
+        ..name.clone()
+    };
+    assert_eq!(without(&whole, &covered).1.unread, []);
+    // An area alone asks for no words: nothing was looked for.
+    assert_eq!(
+        without(&whole, &area([10.0, 10.0, 50.0, 50.0])).1.unread,
+        []
+    );
+    // A logo is no scan, and neither is a picture that somebody read.
+    let told = "BT 3 Tr /F 10 Tf 50 200 Td (Invoice of Example Ltd) Tj ET";
+    for pdf in [scan("20 300 57 57"), with_scan("0 0 400 370", told)] {
+        assert_eq!(pdf.unread(&ReadOptions::default()).unwrap(), []);
+        assert_eq!(without(&pdf, &name).1.places.len(), 1);
+    }
+}
+
+#[test]
+fn letters_drawn_as_shapes_are_told() {
+    // Bent shapes: of all sizes, as letters are, or of one, as the dots of a chart.
+    let shapes = |sizes: usize| {
+        let one = |n: usize| {
+            let (x, y) = (20 + n % 30 * 12, 300 - n / 30 * 14);
+            let (wide, high) = (3 + n % sizes % 5, 4 + n % sizes / 5);
+            format!(
+                "{x} {y} m {x} {} {} {} {} {y} c f\n",
+                y + high,
+                x + wide,
+                y + high,
+                x + wide
+            )
+        };
+        drawn("[0 0 400 400]", &(0..90).map(one).collect::<String>())
+    };
+    assert_eq!(shapes(25).unread(&ReadOptions::default()).unwrap(), [0]);
+    assert_eq!(shapes(1).unread(&ReadOptions::default()).unwrap(), []);
+}

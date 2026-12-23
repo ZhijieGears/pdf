@@ -58,8 +58,8 @@ pub(crate) struct Found {
     pub rules: Vec<Rule>,
     /// Boxes that are filled.
     pub boxes: Vec<Rect>,
-    /// Something is there that may be letters and cannot be read, if asked for.
-    pub unread: bool,
+    /// Pictures and the like, if asked for.
+    pub others: Others,
 }
 
 /// What to look for besides letters.
@@ -126,11 +126,11 @@ impl Pdf {
         }
         let runs = seen(reader.runs, around);
         Ok(Found {
-            unread: with == With::Pictures && reader.others.unread(&runs),
             runs,
             spots: reader.spots,
             rules: reader.rules,
             boxes: reader.boxes,
+            others: reader.others,
         })
     }
 }

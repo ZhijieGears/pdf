@@ -1,6 +1,6 @@
 //! Which words of two files differ.
 
-use pdf::{Change, OpenOptions, Pdf, ReadOptions};
+use pdf::{Comparison, OpenOptions, Pdf, ReadOptions};
 
 use crate::{made, stream};
 
@@ -72,7 +72,7 @@ fn text(count: usize) -> Vec<String> {
 }
 
 fn told(old: &Pdf, new: &Pdf) -> Vec<(String, String)> {
-    let all = old.compare(new, &ReadOptions::default()).unwrap();
+    let all = old.compare(new, &ReadOptions::default()).unwrap().changes;
     all.into_iter().map(|c| (c.old, c.new)).collect()
 }
 
@@ -135,19 +135,15 @@ fn places_are_told_in_both() {
             line(186.0, "with tax."),
         ],
     ]);
-    let all = old.compare(&new, &ReadOptions::default()).unwrap();
+    let all = old.compare(&new, &ReadOptions::default()).unwrap().changes;
     let [first, second] = &all[..] else {
         panic!("{all:?}")
     };
-    let none = Change::default();
     assert_eq!(
         (second.old.as_str(), second.new.as_str()),
         ("100 EUR without", "1200 USD with")
     );
-    assert_eq!(
-        (first.new.as_str(), &first.old, &first.old_places),
-        ("Terms", &none.old, &none.old_places)
-    );
+    assert_eq!((first.new.as_str(), first.old.as_str()), ("Terms", ""));
     let (was, is) = (&second.old_places, &second.new_places);
     assert_eq!((was.len(), is.len(), was[0].page, is[0].page), (2, 2, 0, 1));
     // By the widths of Helvetica 100 begins 54.46 points after the line does, and is 40.57 long with EUR.
@@ -158,6 +154,107 @@ fn places_are_told_in_both() {
         "{was:?}"
     );
     assert!(near(was[0].top, 400.0 - 308.0) && near(was[1].left, 50.0));
+    // What was put in before all else would stand before the first word of the older file.
+    let [gap] = first.old_places[..] else {
+        panic!("{first:?}")
+    };
+    assert!(near(gap.left + gap.width, 50.0) && near(gap.top, 92.0) && gap.width < 1.0);
+}
+
+/// Lines below each other.
+fn lines(all: &[&str]) -> Pdf {
+    let line = |(n, t): (usize, &&str)| (50.0, 350.0 - 14.0 * n as f64, (*t).to_owned());
+    pages(&[all.iter().enumerate().map(line).collect()])
+}
+
+#[test]
+fn what_was_taken_out_has_a_place_in_the_newer_file() {
+    let old = lines(&[
+        "The seller delivers.",
+        "He repairs faults.",
+        "The buyer pays.",
+    ]);
+    let new = lines(&["The seller delivers.", "The buyer pays."]);
+    let all = old.compare(&new, &ReadOptions::default()).unwrap().changes;
+    let [change] = &all[..] else {
+        panic!("{all:?}")
+    };
+    assert_eq!((&*change.old, &*change.new), ("He repairs faults.", ""));
+    // Right behind `delivers.`, as high as that.
+    let words = new.words(0, &ReadOptions::default()).unwrap();
+    let before = words.iter().find(|w| w.text == "delivers.").unwrap();
+    let [gap] = change.new_places[..] else {
+        panic!("{change:?}")
+    };
+    assert!((gap.left - before.left - before.width).abs() < 0.01 && gap.width > 0.0);
+    assert_eq!((gap.top, gap.height), (before.top, before.height));
+}
+
+#[test]
+fn changes_are_cut_where_sentences_begin() {
+    let old = lines(&[
+        "The seller delivers in two weeks.",
+        "The seller repairs faults.",
+        "The buyer pays.",
+    ]);
+    let new = lines(&["The seller delivers in two weeks.", "The buyer pays."]);
+    let whole = pair("The seller repairs faults.", "");
+    assert_eq!(told(&old, &new), std::slice::from_ref(&whole));
+    assert_eq!(told(&new, &old), [(whole.1, whole.0)]);
+}
+
+#[test]
+fn a_clause_and_the_numbers_after_it_are_changes_of_their_own() {
+    let old = lines(&[
+        "3. Warranty",
+        "The seller answers for two years, and repairs faults.",
+        "4. Court",
+        "All is settled in Lisbon.",
+    ]);
+    let new = lines(&[
+        "3. Warranty",
+        "The seller answers for two years.",
+        "4. Secrecy",
+        "Nobody tells the price.",
+        "5. Court",
+        "All is settled in Lisbon.",
+    ]);
+    assert_eq!(
+        told(&old, &new),
+        [
+            pair("years, and repairs faults.", "years."),
+            pair("", "4. Secrecy Nobody tells the price."),
+            pair("4.", "5."),
+        ]
+    );
+    assert_eq!(
+        told(&new, &old),
+        [
+            pair("years.", "years, and repairs faults."),
+            pair("4. Secrecy Nobody tells the price.", ""),
+            pair("5.", "4."),
+        ]
+    );
+}
+
+#[test]
+fn pages_nobody_can_compare_are_told() {
+    let (text, scan) = (
+        lines(&["The price is 100 EUR"]),
+        crate::blackout::scan("0 0 400 400"),
+    );
+    let compare = |a: &Pdf, b: &Pdf| a.compare(b, &ReadOptions::default()).unwrap();
+    assert_eq!(compare(&text, &text), Comparison::default());
+    let both = compare(&scan, &scan);
+    assert_eq!(
+        (both.changes.len(), both.old_unread, both.new_unread),
+        (0, vec![0], vec![0])
+    );
+    let one = compare(&text, &scan);
+    assert_eq!(
+        (one.changes.len(), one.old_unread, one.new_unread),
+        (1, vec![], vec![0])
+    );
 }
 
 #[test]

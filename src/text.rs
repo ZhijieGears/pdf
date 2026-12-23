@@ -1,11 +1,10 @@
 //! The words of a page.
 
-use kurbo::Rect;
-
 use crate::error::Error;
-use crate::page::{Area, MM};
+use crate::page::Area;
 use crate::pdf::Pdf;
 use crate::reader::{Found, GAP, ReadOptions, Run, With};
+use crate::seek::rect;
 
 /// Letters that stand together on a page, with no space in them. Lengths are millimetres, from the upper left of the page as it is shown.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -49,8 +48,7 @@ impl Pdf {
                 Some((page, found)) if page == area.page => found,
                 _ => self.read(area.page, options, With::Spots)?,
             };
-            let (left, top) = (area.left * MM, area.top * MM);
-            let own = Rect::new(left, top, left + area.width * MM, top + area.height * MM);
+            let own = rect(area);
             let is_in = |n: &usize| {
                 let spot = found.spots.get(*n);
                 spot.is_some_and(|s| own.contains(s.from.midpoint(s.to) + s.up * 0.3))

@@ -139,6 +139,8 @@ pub enum Error {
     NeedsSave(&'static str),
     /// Its author does not allow filling it in, and it was not opened with the password of the owner.
     NotAllowed,
+    /// Words were to be blacked out, and these pages, from 0, hold something that may be letters and cannot be read: a scan, a large picture, letters drawn as lines or without a meaning. Somebody has to look at them: [`BlackOut::looked_at`](crate::BlackOut).
+    Unread(Vec<usize>),
     /// Something of what was to be blacked out is still on this page, from 0: the file made is not given out. A fault of this library.
     StillThere(usize),
 }
@@ -166,6 +168,7 @@ impl Error {
             Self::Sealed => "sealed",
             Self::NeedsSave(_) => "needs_save",
             Self::NotAllowed => "not_allowed",
+            Self::Unread(_) => "unread",
             Self::StillThere(_) => "still_there",
         }
     }
@@ -177,6 +180,10 @@ impl fmt::Display for Error {
         match self {
             Self::TooLarge(limit) => write!(f, ": {}", limit.code()),
             Self::NoPage(n) | Self::BadFont(n) | Self::StillThere(n) => write!(f, ": {n}"),
+            Self::Unread(pages) => {
+                let all: Vec<String> = pages.iter().map(usize::to_string).collect();
+                write!(f, ": {}", all.join(", "))
+            }
             Self::NeedsSave(what) => write!(f, ": {what}"),
             Self::BadTime(text) | Self::NoAttachment(text) => write!(f, ": {text}"),
             Self::BadLayout(faults) => faults.iter().try_for_each(|fault| {

@@ -12,13 +12,14 @@ use crate::file::OpenOptions;
 use crate::filter::{Budget, unpack};
 use crate::form::Form;
 use crate::object::{Dict, Object};
-use crate::page::{Area, MM};
+use crate::page::Area;
 use crate::pdf::{Pdf, dict_of, said, words};
 use crate::reader::{ReadOptions, Spot, seen};
 use crate::rewrite::{SAID, Zone, boxed};
-use crate::seek::{Seek, area, lines};
+use crate::seek::{Seek, area, lines, rect};
 use crate::sheets::{Engine, Paper};
 use crate::sweep::{DUMB, Swept, sweep};
+use crate::unread::lost;
 
 /// What to take out of a file.
 #[derive(Clone, Debug)]
@@ -27,6 +28,8 @@ pub struct BlackOut<'a> {
     pub areas: Vec<Area>,
     /// Words, wherever they are in the file.
     pub words: Vec<Seek<'a>>,
+    /// Pages, from 0, that somebody looked at, and gave areas for what is to go: with words in `words` the others may hold nothing that cannot be read ([`Pdf::unread`]).
+    pub looked_at: Vec<usize>,
     /// The color of the boxes in their place: red, green and blue. None: the place is left empty.
     pub color: Option<[u8; 3]>,
     /// Changes a file that is signed, too: its signatures are taken out, as they are no longer good.
@@ -42,6 +45,7 @@ impl Default for BlackOut<'_> {
         Self {
             areas: Vec::new(),
             words: Vec::new(),
+            looked_at: Vec::new(),
             color: Some([0, 0, 0]),
             signed: false,
             dots: 100_000_000,
@@ -63,7 +67,7 @@ pub struct BlackedOut {
     pub texts: usize,
     /// How many attached files went, as their names or what is in them had something.
     pub attachments: usize,
-    /// Pages, from 0, with letters the file does not say the meaning of: words cannot be found among them.
+    /// Those of the pages somebody looked at, from 0, on which there is something that cannot be read: a scan, a large picture, letters without a meaning. No word was found in it.
     pub unread: Vec<usize>,
 }
 
@@ -91,7 +95,7 @@ struct Taker<'p, 'o> {
 impl Pdf {
     /// Takes areas and words out of the file, for good: the new one, without a password, has nothing of them left, neither on its pages nor behind them. Letters, pictures and drawings are taken out where they are drawn; with them go the notes, links and fields that stand there or tell the same words, and the words in the title, the table of contents, descriptions and all other texts of the file. Earlier versions of the file, small pictures of its pages, and what programs keep in it for themselves are not in the new one either.
     ///
-    /// Words are found if the file says which letters it shows. Pictures are not read: words in a scanned page go if somebody laid them over it as text, and else by an area. Nothing looks into attached files but for plain text. How long a box is tells how long the word was.
+    /// Words are found if the file says which letters it shows. Pictures are not read: words in a scanned page go if somebody laid them over it as text, and else by an area. So pages with something on them that may be letters and cannot be read are an error, [`Error::Unread`], until somebody looked at them. Nothing looks into attached files but for plain text. How long a box is tells how long the word was.
     ///
     /// One that is signed is an error unless that is allowed.
     pub fn black_out(&self, options: &BlackOut<'_>) -> Result<(Vec<u8>, BlackedOut), Error> {
@@ -111,8 +115,12 @@ impl Pdf {
             }
         }
         let mut pdf = self.plain()?;
-        let mut options = options.clone();
         let mut report = BlackedOut::default();
+        if !options.words.is_empty() {
+            report.unread = pdf.unread_but(&options.areas, &options.read)?;
+        }
+        not_seen(&report.unread, options)?;
+        let mut options = options.clone();
         // Letters on both sides of a word that went may make it once more.
         for _ in 0..MOST_ROUNDS {
             let mut taker = Taker::new(&pdf, &options);
@@ -143,6 +151,7 @@ impl Pdf {
                 report.unread.sort_unstable();
                 report.unread.dedup();
                 report.places.sort_by_key(|p| p.page);
+                not_seen(&report.unread, &options)?;
                 return Ok((made.file.into_bytes(), report));
             }
             if !options.areas.is_empty() && options.words.is_empty() {
@@ -152,6 +161,17 @@ impl Pdf {
             pdf = made;
         }
         Err(Error::StillThere(0))
+    }
+}
+
+/// Refuses if nobody looked at one of these pages.
+fn not_seen(unread: &[usize], options: &BlackOut<'_>) -> Result<(), Error> {
+    let all = unread.iter().filter(|p| !options.looked_at.contains(p));
+    let all: Vec<usize> = all.copied().collect();
+    if all.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::Unread(all))
     }
 }
 
@@ -172,8 +192,7 @@ impl<'p, 'o> Taker<'p, 'o> {
     fn zones(&self, page: usize) -> Vec<Zone> {
         let own = self.options.areas.iter().filter(|a| a.page == page);
         let zone = |own: &Area| {
-            let [x, y] = [own.left * MM, own.top * MM];
-            let rect = Rect::new(x, y, x + own.width * MM, y + own.height * MM);
+            let rect = rect(own);
             Zone {
                 rect,
                 wide: rect,
@@ -248,7 +267,7 @@ impl<'p, 'o> Taker<'p, 'o> {
     /// Finds out where each letter stands, and which are part of the words that go: those are marked, with the places they stand in.
     fn search(&mut self, paper: &mut Paper<'p>) -> Result<(Vec<Spot>, Vec<Zone>), Error> {
         let (runs, spots) = self.own.letters(paper)?;
-        paper.unread = runs.iter().any(|r| r.text.contains('\u{FFFD}'));
+        paper.unread = lost(&runs);
         let mut zones = Vec::new();
         let tidy = seen(runs.clone(), paper.around);
         for what in &self.options.words {

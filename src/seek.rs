@@ -133,6 +133,12 @@ pub(crate) fn area(page: usize, own: Rect) -> Area {
     }
 }
 
+/// A part of a page, in points.
+pub(crate) fn rect(own: &Area) -> Rect {
+    let (left, top) = (own.left * MM, own.top * MM);
+    Rect::new(left, top, left + own.width * MM, top + own.height * MM)
+}
+
 /// A text without what does not count in it, and for each of its bytes the place it came from.
 struct Plain {
     text: String,
