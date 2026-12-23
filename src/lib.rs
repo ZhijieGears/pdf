@@ -11,6 +11,8 @@ mod blank;
 mod build;
 #[cfg(any(feature = "preview", feature = "read"))]
 mod check;
+#[cfg(feature = "read")]
+mod clean;
 mod content;
 mod crypt;
 #[cfg(feature = "read")]
@@ -52,6 +54,8 @@ mod sheets;
 #[cfg(feature = "read")]
 mod shrink;
 #[cfg(feature = "read")]
+mod sweep;
+#[cfg(feature = "read")]
 mod table;
 #[cfg(feature = "read")]
 mod text;
@@ -62,6 +66,8 @@ mod write;
 #[cfg(feature = "read")]
 pub use blackout::{BlackOut, BlackedOut};
 pub use build::{Builder, Password, SaveOptions, Stamp};
+#[cfg(feature = "read")]
+pub use clean::{CleanOptions, Unseen};
 pub use drawn::Differing;
 pub use error::{Error, Fault, FieldFault, Limit, Why};
 pub use file::OpenOptions;

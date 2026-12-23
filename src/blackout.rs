@@ -12,13 +12,13 @@ use crate::file::OpenOptions;
 use crate::filter::{Budget, unpack};
 use crate::form::Form;
 use crate::object::{Dict, Object};
-use crate::ops::Ops;
 use crate::page::{Area, MM};
 use crate::pdf::{Pdf, dict_of, said, words};
 use crate::reader::{ReadOptions, Spot, seen};
 use crate::rewrite::{SAID, Zone, boxed};
 use crate::seek::{Seek, area, lines};
-use crate::sheets::{Engine, Paper, named};
+use crate::sheets::{Engine, Paper};
+use crate::sweep::{DUMB, Swept, sweep};
 
 /// What to take out of a file.
 #[derive(Clone, Debug)]
@@ -553,7 +553,7 @@ impl<'p, 'o> Taker<'p, 'o> {
                 self.own.changed.insert(number, Object::Null);
                 continue;
             }
-            self.prune(number, &mut object)?;
+            self.own.prune(number, &mut object)?;
             if let Object::Dict(dict) = &mut object
                 && parts.contains(&number)
             {
@@ -707,134 +707,43 @@ impl<'p, 'o> Taker<'p, 'o> {
         }
     }
 
-    /// Takes out of the lists of what something uses that of which a part went elsewhere, if it does not use it.
-    fn prune(&mut self, number: u32, object: &mut Object<'p>) -> Result<(), Error> {
-        let pdf = self.own.pdf;
-        let Some(dict) = object.dict() else {
-            return Ok(());
-        };
-        let mut uses = dict_of(pdf.file.find(dict, "Resources"));
-        let mut own = dict_of(pdf.file.find(&uses, "XObject"));
-        let is_old = |o: &Object<'p>| o.reference().is_some_and(|n| self.own.old.contains(&n));
-        if !own.0.iter().any(|(_, o)| is_old(o)) {
-            return Ok(());
-        }
-        let budget = Budget::new(self.own.read.unpacked);
-        let mut used: HashSet<Vec<u8>> = HashSet::new();
-        let mut see = |content: &[u8]| {
-            for op in Ops::new(content).filter(|op| op.verb == b"Do") {
-                used.extend(named(&op).into_iter().map(|(_, n)| n.to_vec()));
-            }
-        };
-        match object {
-            Object::Stream(dict, data) if dict.get("Type").is_none_or(|t| !t.is_name("Page")) => {
-                see(&unpack(dict, data, &budget)?.unwrap_or_default());
-            }
-            _ => {
-                let page = pdf.file.leaves.iter().position(|l| l.number == number);
-                match page {
-                    // What was written anew has only what it uses.
-                    Some(page) if *object == pdf.file.get(number) => {
-                        see(&self.own.source(page)?.content)
-                    }
-                    _ => return Ok(()),
-                }
-            }
-        }
-        for (_, o) in &own.0 {
-            if let Object::Stream(dict, data) = pdf.file.follow(o)
-                && dict.get("Resources").is_none()
-                && dict.is("Subtype", "Form")
-            {
-                see(&unpack(&dict, &data, &budget)?.unwrap_or_default());
-            }
-        }
-        own.0
-            .retain(|(name, o)| !is_old(o) || used.contains(&**name));
-        uses.set("XObject", Object::Dict(own));
-        if let Object::Dict(dict) | Object::Stream(dict, _) = object {
-            dict.set("Resources", Object::Dict(uses));
-        }
-        Ok(())
-    }
-
-    /// Goes through an object: words go out of its texts, and what went out of its lists. Whether anything of it stays.
-    fn sweep(&mut self, object: &mut Object<'p>) -> bool {
-        match object {
-            Object::Ref(n) => !self.removed.contains(n),
-            Object::Text(text) => {
-                let mut own = words(text);
+    /// Goes through an object: words go out of its texts, and what went out of its lists.
+    fn sweep(&mut self, object: &mut Object<'p>) {
+        let (words_, signed) = (&self.options.words, self.options.signed);
+        let anything = !self.removed.is_empty() || !words_.is_empty();
+        let mut texts = 0;
+        sweep(object, &self.removed, &mut |swept| match swept {
+            Swept::Text(text) => {
+                let mut own = words(text.text().unwrap_or_default());
                 let mut found = false;
-                for word in &self.options.words {
+                for word in words_ {
                     for range in word.find(&own).into_iter().rev() {
                         own.replace_range(range, "");
                         found = true;
                     }
                 }
                 if found {
-                    self.report.texts += 1;
-                    *object = said(own.trim());
+                    texts += 1;
+                    *text = said(own.trim());
                 }
-                true
             }
-            Object::List(all) => {
-                all.retain_mut(|o| self.sweep(o));
-                true
-            }
-            Object::Dict(dict) | Object::Stream(dict, _) => {
-                if dict.is("Type", "OBJR")
-                    && dict
-                        .get("Obj")
-                        .is_some_and(|o| o.reference().is_some_and(|n| self.removed.contains(&n)))
-                {
-                    return false;
-                }
-                let anything = !self.removed.is_empty() || !self.options.words.is_empty();
+            Swept::Dict(dict) => {
                 for name in ["PieceInfo", "Thumb"] {
                     dict.remove(name);
                 }
                 if anything && dict.get("Fields").is_some() {
                     dict.remove("XFA");
                 }
-                if self.options.signed {
-                    // No signature is good any more, and each tells who signed.
-                    if dict.is("FT", "Sig") {
-                        dict.remove("V");
-                    }
-                    if dict.is("Type", "Catalog") {
-                        dict.remove("Perms");
-                        dict.remove("DSS");
-                    }
+                // No signature is good any more, and each tells who signed.
+                if signed && dict.is("FT", "Sig") {
+                    dict.remove("V");
                 }
-                let is_signature = dict.get("ByteRange").is_some();
-                dict.0.retain_mut(|(name, o)| {
-                    if DUMB.iter().any(|n| n.as_bytes() == &**name)
-                        && matches!(o, Object::Text(_) | Object::List(_))
-                    {
-                        return true;
-                    }
-                    if is_signature && **name == *b"Contents" {
-                        return true;
-                    }
-                    // Pairs of a name and what it leads to.
-                    if matches!(&**name, b"Names" | b"Nums")
-                        && let Object::List(all) = o
-                    {
-                        let mut pairs = std::mem::take(all).into_iter();
-                        while let (Some(mut key), Some(mut value)) = (pairs.next(), pairs.next()) {
-                            if self.sweep(&mut value) {
-                                self.sweep(&mut key);
-                                all.extend([key, value]);
-                            }
-                        }
-                        return true;
-                    }
-                    self.sweep(o)
-                });
-                true
+                if signed && dict.is("Type", "Catalog") {
+                    dict.remove("DSS");
+                }
             }
-            _ => true,
-        }
+        });
+        self.report.texts += texts;
     }
 
     /// The first page that still has something of what was to go.
@@ -881,6 +790,3 @@ fn untagged(xml: &str) -> String {
     }
     out
 }
-
-/// Keys of what no word is to be looked for in: numbers for programs.
-const DUMB: [&str; 8] = ["ID", "O", "U", "OE", "UE", "CheckSum", "DA", "ByteRange"];

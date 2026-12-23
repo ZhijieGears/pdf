@@ -10,6 +10,7 @@ use crate::check::check;
 use crate::content::balance;
 use crate::cut::{cut_line, cut_shape, is_box, meets};
 use crate::error::Error;
+use crate::filter::{Budget, unpack};
 use crate::object::{Dict, Object};
 use crate::ops::{Op, Ops};
 use crate::page::{Shape, number};
@@ -765,6 +766,59 @@ impl<'p> Engine<'p> {
             }
         }
         Ok((pen.out, uses))
+    }
+}
+
+impl<'p> Engine<'p> {
+    /// Takes out of the lists of what something uses that of which a part went elsewhere, if it does not use it.
+    pub fn prune(&mut self, number: u32, object: &mut Object<'p>) -> Result<(), Error> {
+        let pdf = self.pdf;
+        let Some(dict) = object.dict() else {
+            return Ok(());
+        };
+        let mut uses = dict_of(pdf.file.find(dict, "Resources"));
+        let mut own = dict_of(pdf.file.find(&uses, "XObject"));
+        let is_old = |o: &Object<'p>| o.reference().is_some_and(|n| self.old.contains(&n));
+        if !own.0.iter().any(|(_, o)| is_old(o)) {
+            return Ok(());
+        }
+        let budget = Budget::new(self.read.unpacked);
+        let mut used: HashSet<Vec<u8>> = HashSet::new();
+        let mut see = |content: &[u8]| {
+            for op in Ops::new(content).filter(|op| op.verb == b"Do") {
+                used.extend(named(&op).into_iter().map(|(_, n)| n.to_vec()));
+            }
+        };
+        match object {
+            Object::Stream(dict, data) if dict.get("Type").is_none_or(|t| !t.is_name("Page")) => {
+                see(&unpack(dict, data, &budget)?.unwrap_or_default());
+            }
+            _ => {
+                let page = pdf.file.leaves.iter().position(|l| l.number == number);
+                match page {
+                    // What was written anew has only what it uses.
+                    Some(page) if *object == pdf.file.get(number) => {
+                        see(&self.source(page)?.content)
+                    }
+                    _ => return Ok(()),
+                }
+            }
+        }
+        for (_, o) in &own.0 {
+            if let Object::Stream(dict, data) = pdf.file.follow(o)
+                && dict.get("Resources").is_none()
+                && dict.is("Subtype", "Form")
+            {
+                see(&unpack(&dict, &data, &budget)?.unwrap_or_default());
+            }
+        }
+        own.0
+            .retain(|(name, o)| !is_old(o) || used.contains(&**name));
+        uses.set("XObject", Object::Dict(own));
+        if let Object::Dict(dict) | Object::Stream(dict, _) = object {
+            dict.set("Resources", Object::Dict(uses));
+        }
+        Ok(())
     }
 }
 

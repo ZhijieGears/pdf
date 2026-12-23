@@ -93,6 +93,8 @@ pub(crate) struct State<'p> {
     pub word: f64,
     pub wide: f64,
     pub lead: f64,
+    /// How letters are drawn: 3 not at all, 7 only as the bounds of what comes after.
+    pub mode: i64,
     /// Whether what shapes, and what lines are painted with is more than a color.
     pub tells: [bool; 2],
 }
@@ -125,6 +127,8 @@ pub(crate) struct Mark<'p> {
     pub from: usize,
     pub to: usize,
     pub said: Dict<'p>,
+    /// The layer it is in, if it is there for that.
+    pub layer: Option<Object<'p>>,
     /// The letters within it.
     pub shown: (usize, usize),
 }
@@ -135,6 +139,8 @@ pub(crate) struct Shown {
     pub step: usize,
     /// Letters it shows.
     pub count: usize,
+    /// How they are drawn.
+    pub mode: i64,
     /// Which of them go.
     pub gone: Vec<bool>,
 }
@@ -191,6 +197,7 @@ impl<'p> State<'p> {
             word: 0.0,
             wide: 1.0,
             lead: 0.0,
+            mode: 0,
             tells: [false; 2],
         }
     }
@@ -256,6 +263,7 @@ impl<'p> Walk<'p> {
             b"Tc" => now.letter = one.unwrap_or(now.letter),
             b"Tw" => now.word = one.unwrap_or(now.word),
             b"Tz" => now.wide = one.map_or(now.wide, |n| n / 100.0),
+            b"Tr" => now.mode = one.map_or(now.mode, |n| n as i64),
             b"TL" => now.lead = one.unwrap_or(now.lead),
             b"TD" => now.lead = one.map_or(now.lead, |n| -n),
             b"\"" => {
@@ -516,12 +524,19 @@ impl<'p> Engine<'p> {
                         }
                         _ => Object::Null,
                     };
+                    let layer = match (&op.told[..], op.name()) {
+                        ([Object::Name(tag), _], Some(name)) if **tag == *b"OC" => {
+                            uses.find("Properties", name).cloned()
+                        }
+                        _ => None,
+                    };
                     open.push(Some(paper.marks.len()));
                     paper.marks.push(Mark {
                         sheet: at,
                         from: op.number,
                         to: usize::MAX,
                         said: dict_of(said),
+                        layer,
                         shown: (paper.shown.len(), usize::MAX),
                     });
                 }
@@ -543,6 +558,7 @@ impl<'p> Engine<'p> {
                         sheet: at,
                         step: op.number,
                         count,
+                        mode: walk.now.mode,
                         gone: vec![false; count],
                     });
                     if let Some(sheet) = paper.sheets.get_mut(at) {
