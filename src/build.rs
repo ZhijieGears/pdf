@@ -7,6 +7,7 @@ use std::ops::Range;
 
 use sha2::{Digest, Sha256};
 
+use crate::about::About;
 use crate::content::balance;
 use crate::crypt::Locker;
 use crate::error::{Error, FieldFault, Limit};
@@ -14,9 +15,12 @@ use crate::file::HANDED_DOWN;
 use crate::fill::{Changes, Fill, changes, has_stale_form, needs_look, redraw};
 use crate::filter::{Budget, unpack};
 use crate::form::{Form, HIDDEN};
+use crate::leads::{Leads, leads_to};
+use crate::notes::{Note, NoteKind, Target, written};
 use crate::object::{Dict, Object};
+use crate::outline::labels;
 use crate::page::{MM, Matrix, Place, Shape, fitted, numbers, ordered, rect, upright};
-use crate::pdf::{Page, Pdf, Rights, dict_of, names, said, words};
+use crate::pdf::{Page, Pdf, Rights, dict_of, said, words};
 use crate::picture::Picture;
 #[cfg(feature = "typefaces")]
 use crate::typeface::Typefaces;
@@ -55,8 +59,8 @@ impl std::fmt::Debug for Password {
 /// How to write a file.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SaveOptions {
-    /// Its title. Empty: the one it has.
-    pub title: String,
+    /// What it says of itself. What is empty here stays as it is.
+    pub about: About,
     /// Puts it under a password.
     pub password: Option<Password>,
     /// Leaves the lines of the files out of the table of contents: only those of [`Builder::bookmark`] are in it.
@@ -71,11 +75,14 @@ struct Put<'a> {
 
 /// A page of the new file.
 #[derive(Clone, Debug)]
-struct New<'a> {
+pub(crate) struct New<'a> {
     /// Which file, and which page of it; none for an empty one.
     from: Option<(usize, usize)>,
     shape: Shape,
     puts: Vec<Put<'a>>,
+    pub notes: Vec<Note>,
+    /// What it is called where people see it.
+    label: Option<String>,
 }
 
 /// A line of the table of contents people see beside the pages.
@@ -114,6 +121,8 @@ impl std::fmt::Debug for Builder<'_> {
     }
 }
 
+/// How deep lines of a table of contents may be under others.
+const DEEPEST: usize = 31;
 /// Pages at most in a new file.
 const MOST_PAGES: usize = 1_000_000;
 
@@ -150,6 +159,8 @@ impl<'a> Builder<'a> {
             from: Some((0, 0)),
             shape,
             puts: Vec::new(),
+            notes: Vec::new(),
+            label: None,
         });
         new.save(&SaveOptions::default())
     }
@@ -198,6 +209,8 @@ impl<'a> Builder<'a> {
             from: Some((file, n)),
             shape: *shape,
             puts: Vec::new(),
+            notes: Vec::new(),
+            label: None,
         }));
     }
 
@@ -227,6 +240,8 @@ impl<'a> Builder<'a> {
             from: None,
             shape: Shape::blank(width * MM, height * MM),
             puts: Vec::new(),
+            notes: Vec::new(),
+            label: None,
         });
         Ok(self)
     }
@@ -243,16 +258,25 @@ impl<'a> Builder<'a> {
         self.pages.iter().map(size).collect()
     }
 
-    fn page(&mut self, page: usize) -> Result<&mut New<'a>, Error> {
+    pub(crate) fn page(&mut self, page: usize) -> Result<&mut New<'a>, Error> {
         self.pages.get_mut(page).ok_or(Error::NoPage(page))
     }
 
-    /// Takes a page out again.
+    /// Takes a page out again, with the links and bookmarks that led to it.
     pub fn remove(&mut self, page: usize) -> Result<&mut Self, Error> {
         self.page(page)?;
         self.pages.remove(page);
-        self.marks.iter_mut().for_each(|m| m.removed(page));
-        self.marks.retain(|m| m.page != usize::MAX);
+        self.marks = without(std::mem::take(&mut self.marks), page);
+        for own in &mut self.pages {
+            own.notes.retain_mut(|note| match &mut note.kind {
+                NoteKind::Link(Target::Page(to)) if *to == page => false,
+                NoteKind::Link(Target::Page(to)) => {
+                    *to -= usize::from(*to > page);
+                    true
+                }
+                _ => true,
+            });
+        }
         Ok(self)
     }
 
@@ -286,14 +310,26 @@ impl<'a> Builder<'a> {
         Ok(self)
     }
 
-    /// Adds a line to the table of contents, for a page. The lines go by their pages; before those of the files if they are for the same one.
-    pub fn bookmark(&mut self, title: impl Into<String>, page: usize) -> Result<&mut Self, Error> {
+    /// Adds a line to the table of contents, for a page: `level` 0 stands by itself, 1 under the last one of 0 that was added, and so on. The lines go by their pages, those under a line with it; before those of the files if they are for the same page.
+    pub fn bookmark(
+        &mut self,
+        title: impl Into<String>,
+        page: usize,
+        level: usize,
+    ) -> Result<&mut Self, Error> {
         self.page(page)?;
-        self.marks.push(Mark {
+        let mark = Mark {
             title: title.into(),
             page,
             kids: Vec::new(),
-        });
+        };
+        under(&mut self.marks, level.min(DEEPEST), mark);
+        Ok(self)
+    }
+
+    /// What a page is called where people see it, `iv` or `A-3`. Those of the file of [`Builder::edit`] keep what they are called; without any all are called by their numbers from 1.
+    pub fn label(&mut self, page: usize, label: impl Into<String>) -> Result<&mut Self, Error> {
+        self.page(page)?.label = Some(label.into());
         Ok(self)
     }
 
@@ -305,6 +341,7 @@ impl<'a> Builder<'a> {
         if self.pages.len() > MOST_PAGES {
             return Err(Error::TooLarge(Limit::Pages));
         }
+        let about = options.about.written()?;
         let (locker, lock) = match &options.password {
             Some(p) => {
                 let owner = if p.owner.is_empty() {
@@ -356,7 +393,7 @@ impl<'a> Builder<'a> {
         if !copy.faults.is_empty() {
             return Err(Error::BadFields(copy.faults));
         }
-        let (root, info) = copy.root(options);
+        let (root, info) = copy.root(options, about)?;
         copy.rest();
         for pdf in &self.files {
             pdf.file.budget.check()?;
@@ -365,14 +402,27 @@ impl<'a> Builder<'a> {
     }
 }
 
-impl Mark {
-    fn removed(&mut self, page: usize) {
-        if self.page == page {
-            self.page = usize::MAX;
-        } else if self.page > page && self.page != usize::MAX {
-            self.page -= 1;
+/// Puts a line under the last ones, as deep as asked for or as there are any.
+fn under(all: &mut Vec<Mark>, level: usize, mark: Mark) {
+    match all.last_mut() {
+        Some(last) if level > 0 => under(&mut last.kids, level - 1, mark),
+        _ => all.push(mark),
+    }
+}
+
+/// Lines without those for a page that is no more; those under such a one go up.
+fn without(marks: Vec<Mark>, page: usize) -> Vec<Mark> {
+    let mut out = Vec::with_capacity(marks.len());
+    for mut mark in marks {
+        mark.kids = without(mark.kids, page);
+        if mark.page == page {
+            out.append(&mut mark.kids);
+        } else {
+            mark.page -= usize::from(mark.page > page);
+            out.push(mark);
         }
     }
+    out
 }
 
 /// Carries objects over from one file to the other, each once.
@@ -395,7 +445,7 @@ struct Copier<'b, 'a> {
     /// How little is seen of something, by its thousandths.
     seen: HashMap<u32, u32>,
     /// Where the names in a file lead.
-    dests: HashMap<usize, HashMap<Vec<u8>, Object<'a>>>,
+    dests: HashMap<usize, Leads<'a>>,
     /// What is no longer as it was in a file.
     changes: HashMap<usize, Changes<'a>>,
     /// Which files have a form, and whether it asks for its fields to be drawn anew.
@@ -608,7 +658,8 @@ impl<'a> Copier<'_, 'a> {
                 if !kept.is_empty() {
                     dict.set("Annots", Object::List(kept));
                 }
-            } else if self.changes.get(&file).is_some_and(|c| !c.gone.is_empty())
+            } else if (!page.notes.is_empty()
+                || self.changes.get(&file).is_some_and(|c| !c.gone.is_empty()))
                 && let Object::List(mut notes) = pdf.file.find(&dict, "Annots")
             {
                 let flat: Vec<Object<'a>> =
@@ -641,6 +692,23 @@ impl<'a> Copier<'_, 'a> {
             content.iter_mut().for_each(|o| self.carry(file, o));
         } else {
             dict.set("MediaBox", rect(page.shape.seen));
+        }
+        if !page.notes.is_empty() {
+            let mut all = match dict.remove("Annots") {
+                Some(Object::List(all)) => all,
+                _ => Vec::new(),
+            };
+            for note in &page.notes {
+                let (mut own, look) = written(note, &page.shape, &self.pages)?;
+                if let Some(look) = look {
+                    let number = self.writer.number();
+                    self.write(number, look);
+                    let look = Dict::default().with("N", Object::New(number));
+                    own.set("AP", Object::Dict(look));
+                }
+                all.push(Object::New(self.writer.add(&Object::Dict(own))));
+            }
+            dict.set("Annots", Object::List(all));
         }
         dict.set("Type", Object::name("Page"));
         dict.set("Parent", Object::New(self.tree));
@@ -773,14 +841,7 @@ impl<'a> Copier<'_, 'a> {
             note.set("A", Object::Dict(plain));
             return true;
         }
-        let dest = if action.is("S", "GoTo") {
-            pdf.file.find(&action, "D")
-        } else if action.0.is_empty() {
-            pdf.file.find(note, "Dest")
-        } else {
-            return false;
-        };
-        let Some((_, dest)) = self.dest(file, pdf, dest) else {
+        let Some((_, dest)) = self.dest(file, pdf, leads_to(&pdf.file, note)) else {
             return false;
         };
         note.remove("Dest");
@@ -798,27 +859,8 @@ impl<'a> Copier<'_, 'a> {
         pdf: &'a Pdf,
         dest: Object<'a>,
     ) -> Option<(usize, Vec<Object<'a>>)> {
-        let mut dest = dest;
-        if let Object::Text(_) | Object::Name(_) = &dest {
-            let all = self.dests.entry(file).or_insert_with(|| {
-                let mut all: HashMap<_, _> = names(&pdf.file, "Dests").into_iter().collect();
-                let root = dict_of(pdf.file.get(pdf.file.root));
-                let old = dict_of(pdf.file.find(&root, "Dests"));
-                all.extend(old.0.into_iter().map(|(n, o)| (n.into_owned(), o)));
-                all
-            });
-            let (Object::Text(name) | Object::Name(name)) = &dest else {
-                return None;
-            };
-            dest = pdf.file.follow(all.get(&**name)?);
-        }
-        if let Object::Dict(dict) = &dest {
-            dest = pdf.file.find(dict, "D");
-        }
-        let Object::List(list) = dest else {
-            return None;
-        };
-        let mut list = list;
+        let leads = self.dests.entry(file).or_insert_with(|| Leads::new(pdf));
+        let mut list = leads.place(dest)?;
         let to = list.first_mut()?;
         let page = *self.first.get(&(file, to.reference()?))?;
         *to = Object::New(self.pages.get(page).copied()?);
@@ -1059,7 +1101,11 @@ impl<'a> Copier<'_, 'a> {
     }
 
     /// Writes the tree of pages and what the whole file is.
-    fn root(&mut self, options: &SaveOptions) -> (u32, Option<u32>) {
+    fn root(
+        &mut self,
+        options: &SaveOptions,
+        about: Vec<(&'static str, Object<'static>)>,
+    ) -> Result<(u32, Option<u32>), Error> {
         let kids = self.pages.iter().map(|n| Object::New(*n)).collect();
         let tree = Dict::default()
             .with("Type", Object::name("Pages"))
@@ -1080,6 +1126,13 @@ impl<'a> Copier<'_, 'a> {
                 .unwrap_or_default();
         }
         root.remove("Pages");
+        if !about.is_empty() {
+            // It says the same once more, and would now say something else.
+            root.remove("Metadata");
+        }
+        if let Some(called) = self.called(base)? {
+            root.set("PageLabels", called);
+        }
         // What Adobe signed so that its reader fills it in, or somebody so that nobody changes it: both are not so any more.
         root.remove("Perms");
         if let Some(form) = self.changes.get(&0).and_then(|c| c.form.clone()) {
@@ -1104,11 +1157,36 @@ impl<'a> Copier<'_, 'a> {
         root.set("Type", Object::name("Catalog"));
         root.set("Pages", Object::New(self.tree));
         self.writer.object(number, &Object::Dict(root));
-        if !options.title.is_empty() {
-            info.set("Title", said(&options.title));
+        for (name, own) in about {
+            info.set(name, own);
         }
         let info = (!info.0.is_empty()).then(|| self.writer.add(&Object::Dict(info)));
-        (number, info)
+        Ok((number, info))
+    }
+
+    /// What the pages are called, if that is no longer as the first file has it, or if somebody said so.
+    fn called(&self, base: Option<&Pdf>) -> Result<Option<Object<'a>>, Error> {
+        let all = &self.new.pages;
+        let root = base.map(|pdf| dict_of(pdf.file.get(pdf.file.root)));
+        let base = base.filter(|_| root.is_some_and(|r| r.get("PageLabels").is_some()));
+        let is_new = all.iter().any(|p| p.label.is_some());
+        let is_same = || {
+            let is_there = |pdf: &Pdf| all.len() == pdf.shapes.len();
+            base.is_some_and(is_there)
+                && all.iter().enumerate().all(|(n, p)| p.from == Some((0, n)))
+        };
+        if !is_new && (base.is_none() || is_same()) {
+            return Ok(None);
+        }
+        let own = base.map(Pdf::labels).transpose()?.unwrap_or_default();
+        let label = |(n, page): (usize, &New<'_>)| {
+            let from = page.from.filter(|(file, _)| *file == 0);
+            let own = from.and_then(|(_, page)| own.get(page));
+            let label = page.label.as_ref().or(own).cloned();
+            label.unwrap_or_else(|| (n + 1).to_string())
+        };
+        let own: Vec<String> = all.iter().enumerate().map(label).collect();
+        Ok(Some(labels(&own)))
     }
 
     /// The table of contents, put together of those of all files; nothing if that of the first file stays as it is.
@@ -1152,7 +1230,7 @@ impl<'a> Copier<'_, 'a> {
             let line = dict_of(pdf.file.get(number));
             next = line.get("Next").and_then(Object::reference);
             let kids = self.lines(file, pdf, &line, seen, deep + 1);
-            match self.dest(file, pdf, leads_to(pdf, &line)) {
+            match self.dest(file, pdf, leads_to(&pdf.file, &line)) {
                 Some((page, _)) => {
                     let title = pdf.file.find(&line, "Title");
                     all.push(Mark {
@@ -1200,7 +1278,7 @@ impl<'a> Copier<'_, 'a> {
             let dict = dict_of(pdf.file.get(number));
             next = dict.get("Next").and_then(Object::reference);
             let under = self.living(pdf, &dict, seen, deep + 1);
-            let dest = leads_to(pdf, &dict);
+            let dest = leads_to(&pdf.file, &dict);
             if dest == Object::Null || self.dest(0, pdf, dest).is_some() {
                 all.push(Line {
                     number,
@@ -1302,16 +1380,6 @@ struct Line<'a> {
     number: u32,
     dict: Dict<'a>,
     under: Vec<Line<'a>>,
-}
-
-/// Where a line of a table of contents leads to in its file; nothing if it is only a heading, or does something else.
-fn leads_to<'a>(pdf: &'a Pdf, line: &Dict<'a>) -> Object<'a> {
-    let action = dict_of(pdf.file.find(line, "A"));
-    if action.is("S", "GoTo") {
-        pdf.file.find(&action, "D")
-    } else {
-        pdf.file.find(line, "Dest")
-    }
 }
 
 /// The streams of what is on a page.

@@ -37,7 +37,7 @@ fn data_becomes_pages() {
     let pdf = Pdf::open(printed.bytes.clone(), &OpenOptions::default()).unwrap();
     assert!(printed.pages > 1);
     assert_eq!(sizes(&pdf), vec![(100, 150); printed.pages]);
-    assert_eq!(pdf.title(), "Packing list");
+    assert_eq!(pdf.about().title, "Packing list");
     let same = PRESS
         .print(&list(), &data(60), &PrintOptions::default())
         .unwrap();

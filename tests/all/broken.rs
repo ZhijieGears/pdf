@@ -79,7 +79,7 @@ fn spoilt_files_never_do_harm() {
             };
             opened += 1;
             let _ = (
-                pdf.title(),
+                pdf.about().title,
                 pdf.is_signed(),
                 pdf.rights(),
                 pdf.attachments(),
@@ -118,7 +118,7 @@ fn what_goes_round_in_circles_ends() {
     ] {
         let pdf = Pdf::open(text, &OpenOptions::default()).unwrap();
         let mut builder = Builder::new();
-        builder.add(&pdf).bookmark("a", 0).unwrap();
+        builder.add(&pdf).bookmark("a", 0, 0).unwrap();
         builder.save(&SaveOptions::default()).unwrap();
     }
     let deep = format!("%PDF-1.4\n1 0 obj{}endobj", "[".repeat(1 << 20));

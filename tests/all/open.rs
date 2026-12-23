@@ -17,7 +17,7 @@ fn every_way_of_writing_a_file_is_read() {
         assert_eq!(sizes(&pdf), [(210, 297); 5], "{name}");
         assert_eq!(pdf.rights(), None);
     }
-    assert_eq!(open("plain.pdf").title(), "Plain ä");
+    assert_eq!(open("plain.pdf").about().title, "Plain ä");
 }
 
 #[test]
@@ -39,7 +39,7 @@ fn locked_files_open_with_either_password() {
         for password in [reader, "o"] {
             let pdf = with(&name, password).unwrap();
             assert_eq!(
-                (pdf.pages().len(), pdf.title()),
+                (pdf.pages().len(), pdf.about().title),
                 (5, "Plain ä".into()),
                 "{name}"
             );

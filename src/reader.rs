@@ -196,6 +196,23 @@ struct Letter<'a> {
 }
 
 impl Run {
+    /// What of it such letters are, as if there were no others; none if there are none. Its place is still that of all of it.
+    pub fn part(&self, is_in: impl Fn(&usize) -> bool) -> Option<Self> {
+        let mut own = self.clone();
+        own.text.clear();
+        own.letters.clear();
+        let mut from = 0;
+        for (end, n) in &self.letters {
+            if is_in(n) {
+                own.text
+                    .push_str(self.text.get(from..*end).unwrap_or_default());
+                own.letters.push((own.text.len(), *n));
+            }
+            from = *end;
+        }
+        (!own.text.is_empty()).then_some(own)
+    }
+
     /// How far from its end a point is, along its line and across.
     pub fn to(&self, point: Point) -> (f64, f64) {
         let way = point - self.to;

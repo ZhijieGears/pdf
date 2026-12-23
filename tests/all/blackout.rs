@@ -157,7 +157,7 @@ fn a_word_is_gone_wherever_it_was() {
         .map(|a| a.name)
         .collect();
     assert_eq!(files, ["other.txt"]);
-    assert_eq!(new.title(), "");
+    assert_eq!(new.about().title, "");
     assert_eq!(report.fields, ["name"]);
     // The note, the answer to it, and the link.
     assert_eq!((report.notes, report.attachments), (3, 1));

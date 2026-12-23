@@ -1,8 +1,11 @@
 //! The words of a page.
 
+use kurbo::Rect;
+
 use crate::error::Error;
+use crate::page::{Area, MM};
 use crate::pdf::Pdf;
-use crate::reader::{GAP, ReadOptions, Run, With};
+use crate::reader::{Found, GAP, ReadOptions, Run, With};
 
 /// Letters that stand together on a page, with no space in them. Lengths are millimetres, from the upper left of the page as it is shown.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -35,6 +38,28 @@ impl Pdf {
     /// The text of a page, by its number from 0: its words in the order the file has them, with a new line wherever the next word is on another.
     pub fn text(&self, page: usize, options: &ReadOptions) -> Result<String, Error> {
         Ok(joined(&self.read(page, options, With::Nothing)?.runs, ' ').0)
+    }
+
+    /// The text that stands within these parts of pages: of a field of a printed form, or what a highlight marks. A letter belongs to it if its middle is within. A new line for each part.
+    pub fn text_in(&self, areas: &[Area], options: &ReadOptions) -> Result<String, Error> {
+        let mut out: Vec<String> = Vec::new();
+        let mut last: Option<(usize, Found)> = None;
+        for area in areas {
+            let found = match last.take() {
+                Some((page, found)) if page == area.page => found,
+                _ => self.read(area.page, options, With::Spots)?,
+            };
+            let (left, top) = (area.left * MM, area.top * MM);
+            let own = Rect::new(left, top, left + area.width * MM, top + area.height * MM);
+            let is_in = |n: &usize| {
+                let spot = found.spots.get(*n);
+                spot.is_some_and(|s| own.contains(s.from.midpoint(s.to) + s.up * 0.3))
+            };
+            let runs: Vec<Run> = found.runs.iter().filter_map(|r| r.part(is_in)).collect();
+            out.push(joined(&runs, ' ').0);
+            last = Some((area.page, found));
+        }
+        Ok(out.join("\n"))
     }
 }
 

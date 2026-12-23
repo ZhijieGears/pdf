@@ -4,6 +4,7 @@
     doc = include_str!("../README.md")
 )]
 
+mod about;
 #[cfg(feature = "read")]
 mod blackout;
 #[cfg(feature = "read")]
@@ -29,12 +30,15 @@ mod glyphs;
 mod jpeg;
 #[cfg(feature = "layout")]
 mod layout;
+mod leads;
 #[cfg(any(feature = "preview", feature = "read"))]
 mod letters;
 mod look;
+mod notes;
 mod object;
 #[cfg(feature = "read")]
 mod ops;
+mod outline;
 mod page;
 mod pdf;
 mod pen;
@@ -63,6 +67,7 @@ mod text;
 mod typeface;
 mod write;
 
+pub use about::About;
 #[cfg(feature = "read")]
 pub use blackout::{BlackOut, BlackedOut};
 pub use build::{Builder, Password, SaveOptions, Stamp};
@@ -75,6 +80,8 @@ pub use fill::{FillOptions, Filled, Flatten};
 pub use form::{Choice, Field, FieldKind, FieldPlace, Value};
 #[cfg(feature = "layout")]
 pub use layout::{Press, PrintOptions, Printed, Standard, Style, Template};
+pub use notes::{Note, NoteKind, Target};
+pub use outline::Bookmark;
 pub use page::{Anchor, Area, Place};
 pub use pdf::{Attachment, Page, Pdf, Rights};
 pub use picture::Picture;

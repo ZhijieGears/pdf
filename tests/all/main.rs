@@ -17,6 +17,7 @@ mod form;
 mod join;
 #[cfg(feature = "layout")]
 mod layout;
+mod notes;
 mod open;
 #[cfg(feature = "read")]
 mod pictures;
@@ -78,7 +79,6 @@ fn inside(bytes: &[u8]) -> String {
 }
 
 /// A file of these objects, numbered from 1; the first is the catalog.
-#[cfg(feature = "read")]
 fn made(objects: &[&str]) -> String {
     let objects = objects.iter().enumerate();
     let all: String = objects

@@ -393,9 +393,9 @@ fn lines_of_pages_that_are_gone_go_with_them() {
     let two = two_pages("/FT/Tx/T(a)", "/FT/Tx/T(b)");
     let mut marked = Builder::edit(&two);
     marked
-        .bookmark("First", 0)
+        .bookmark("First", 0, 0)
         .unwrap()
-        .bookmark("Second", 1)
+        .bookmark("Second", 1, 0)
         .unwrap();
     let marked = save(&marked);
     let pdf = Pdf::open(marked, &OpenOptions::default()).unwrap();

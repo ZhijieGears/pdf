@@ -109,6 +109,10 @@ pub enum Error {
     BadPicture,
     /// A size or place that is none: nought, less, or without end.
     BadSize,
+    /// A note of a kind that is only read, without a place, or with more places than it can have.
+    BadNote,
+    /// This is no time: `2026-12-23T09:30:00+01:00` is one, `2026-12-23` a day.
+    BadTime(String),
     /// The typeface at this place of those given, from 0, is none or broken; of a form also: no typeface has the family at this place.
     BadFont(usize),
     /// The data cannot be said in JSON.
@@ -138,6 +142,8 @@ impl Error {
             Self::NoPage(_) => "no_page",
             Self::BadPicture => "bad_picture",
             Self::BadSize => "bad_size",
+            Self::BadNote => "bad_note",
+            Self::BadTime(_) => "bad_time",
             Self::BadFont(_) => "bad_font",
             Self::BadData => "bad_data",
             Self::BadLayout(_) => "bad_layout",
@@ -156,6 +162,7 @@ impl fmt::Display for Error {
         match self {
             Self::TooLarge(limit) => write!(f, ": {}", limit.code()),
             Self::NoPage(n) | Self::BadFont(n) | Self::StillThere(n) => write!(f, ": {n}"),
+            Self::BadTime(text) => write!(f, ": {text}"),
             Self::BadLayout(faults) => faults.iter().try_for_each(|fault| {
                 let Fault {
                     file,
@@ -186,6 +193,7 @@ impl fmt::Display for Error {
             | Self::UnknownLock
             | Self::BadPicture
             | Self::BadSize
+            | Self::BadNote
             | Self::BadData
             | Self::Xfa
             | Self::Signed

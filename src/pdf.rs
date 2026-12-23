@@ -178,16 +178,6 @@ impl Pdf {
         Form::read(self).map_or(true, |form| form.is_signed())
     }
 
-    /// Its title; empty if it has none.
-    pub fn title(&self) -> String {
-        let info = self.file.info.map(|n| self.file.get(n)).unwrap_or_default();
-        let title = info
-            .dict()
-            .map(|d| self.file.find(d, "Title"))
-            .unwrap_or_default();
-        title.text().map(words).unwrap_or_default()
-    }
-
     /// The files in it.
     pub fn attachments(&self) -> Result<Vec<Attachment>, Error> {
         let mut all = Vec::new();

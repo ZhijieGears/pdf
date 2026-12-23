@@ -119,3 +119,41 @@ fn a_page_with_too_much_on_it_is_not_read() {
         Error::TooLarge(Limit::Unpacked)
     );
 }
+
+#[test]
+fn the_text_of_a_part_of_a_page_is_read() {
+    let pdf = crate::drawn(
+        "[0 0 200 200]",
+        "BT /F 10 Tf 20 100 Td (Total: 12.50 EUR) Tj 0 -20 Td (Tax: 1.20 EUR) Tj ET",
+    );
+    let part = |left: f64, top: f64, width: f64, height: f64| {
+        let [left, top, width, height] = [left, top, width, height].map(|n| n * 25.4 / 72.0);
+        pdf::Area {
+            page: 0,
+            left,
+            top,
+            width,
+            height,
+        }
+    };
+    let own = |areas: &[pdf::Area]| pdf.text_in(areas, &ReadOptions::default()).unwrap();
+    // By the widths of Helvetica the number of the first line begins at 48.9 and ends at 73.9.
+    assert_eq!(own(&[part(47.0, 90.0, 28.0, 14.0)]), "12.50");
+    assert_eq!(
+        own(&[part(47.0, 90.0, 28.0, 14.0), part(0.0, 110.0, 200.0, 14.0)]),
+        "12.50\nTax: 1.20 EUR"
+    );
+    assert_eq!(
+        own(&[part(0.0, 0.0, 200.0, 200.0)]),
+        "Total: 12.50 EUR\nTax: 1.20 EUR"
+    );
+    assert_eq!(own(&[part(0.0, 0.0, 10.0, 10.0)]), "");
+    let error = pdf.text_in(
+        &[pdf::Area {
+            page: 1,
+            ..part(0.0, 0.0, 1.0, 1.0)
+        }],
+        &ReadOptions::default(),
+    );
+    assert_eq!(error.unwrap_err(), pdf::Error::NoPage(1));
+}

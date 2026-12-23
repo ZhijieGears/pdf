@@ -1,5 +1,6 @@
 use pdf::{
-    Anchor, Builder, Error, OpenOptions, Password, Pdf, Picture, Place, Rights, SaveOptions, Stamp,
+    About, Anchor, Builder, Error, OpenOptions, Password, Pdf, Picture, Place, Rights, SaveOptions,
+    Stamp,
 };
 
 use crate::{again, bytes, inside, open, save, sizes};
@@ -78,17 +79,20 @@ fn pages_are_taken_out_turned_and_removed() {
 fn an_edited_file_keeps_what_it_has() {
     let made = again(&Builder::edit(&open("attached.pdf")));
     assert_eq!(made.attachments().unwrap()[0].name, "rechnung.xml");
-    assert_eq!(made.title(), "Plain ä");
+    assert_eq!(made.about().title, "Plain ä");
     let form = open("form.pdf");
     let text = inside(&save(&Builder::edit(&form)));
     assert!(text.contains("/AcroForm") && text.contains("/Outlines"));
     let options = SaveOptions {
-        title: "Größe 尺寸".into(),
+        about: About {
+            title: "Größe 尺寸".into(),
+            ..About::default()
+        },
         ..SaveOptions::default()
     };
     let bytes = Builder::edit(&form).save(&options).unwrap();
     let made = Pdf::open(bytes, &OpenOptions::default()).unwrap();
-    assert_eq!(made.title(), "Größe 尺寸");
+    assert_eq!(made.about().title, "Größe 尺寸");
 }
 
 #[test]
@@ -110,16 +114,16 @@ fn bookmarks_and_links_follow_the_pages_that_are_there() {
         .unwrap()
         .add_page(&plain, 2)
         .unwrap();
-    builder.bookmark("Anfang é", 0).unwrap();
+    builder.bookmark("Anfang é", 0, 0).unwrap();
     let text = inside(&save(&builder));
     let count = |what: &str| text.matches(what).count();
     // Page 2 leads to 3, which is here; 3 to 4, which is not. The web stays.
     assert_eq!((count("/S/GoTo"), count("https://example.com/a")), (1, 2));
     assert_eq!(count("/Title(Plain 2)") + count("/Title(Plain 3)"), 2);
     assert_eq!(count("/Title(Plain 1)") + count("/Title(Plain 4)"), 0);
-    assert_eq!(builder.bookmark("x", 2).unwrap_err(), Error::NoPage(2));
+    assert_eq!(builder.bookmark("x", 2, 0).unwrap_err(), Error::NoPage(2));
     for mut builder in [builder, Builder::edit(&plain)] {
-        builder.bookmark("Alone", 1).unwrap();
+        builder.bookmark("Alone", 1, 0).unwrap();
         let only = SaveOptions {
             only_bookmarks: true,
             ..SaveOptions::default()
@@ -239,7 +243,10 @@ fn a_locked_file_opens_with_its_passwords() {
     assert_eq!(open("").unwrap_err(), Error::Locked);
     for password in ["geheim ü", "chef"] {
         let pdf = open(password).unwrap();
-        assert_eq!((pdf.pages().len(), pdf.title()), (5, "Plain ä".into()));
+        assert_eq!(
+            (pdf.pages().len(), pdf.about().title),
+            (5, "Plain ä".into())
+        );
         assert_eq!(
             pdf.rights(),
             Some(Rights {
