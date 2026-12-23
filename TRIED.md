@@ -9,7 +9,7 @@ Beside the tests, on some 300 files of offices, companies and other programs' ow
 | | Looked at with | Came of it |
 | --- | --- | --- |
 | A note, a stamp and values put behind 101 files | qpdf, pypdf, MuPDF, PDFium | Opened without complaint, and they look as when saved anew |
-| Blacked out, 1218 times: words and areas by chance | MuPDF, pypdf, pikepdf, PDFium | Three words stayed. MuPDF reads each as one, where the text of a cell runs into the next or Arabic stands beside Latin; this library reads them otherwise, and did not find them. All others are gone. At the edge of areas some 40 single marks stayed that MuPDF counts as within, commas and full stops mostly |
+| Blacked out, 1827 times: words and areas by chance | MuPDF, pypdf, pikepdf, PDFium | Three words stayed. MuPDF reads each as one, where the text of a cell runs into the next or Arabic stands beside Latin; this library reads them otherwise, and did not find them. All others are gone. At the edge of areas some 70 single marks stayed that MuPDF counts as within, commas and full stops mostly |
 | Cleaned | the same | Nothing left that does something; pages the same but for notes that were asked to go |
 | Pictures, 404 | MuPDF, Pillow | The same places and dots. Those of eight dots that a pattern is made of are not told |
 | Words over scans, 4254 | MuPDF, PDFium, pypdf, Poppler | Found at their places, but for 5 to 24 with ligatures or hyphens, by program |

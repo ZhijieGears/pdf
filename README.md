@@ -818,7 +818,7 @@ Measured on one core of a laptop (Intel Core i5-12450H). Memory is what comes on
 | Draw a page of A4 at 96 dots an inch | 0.011 s | 15 MB |
 | Read the words of 69 pages with 3000 lines; the table on them | 0.12 s; 0.14 s | 8 MB; 10 MB |
 | Compare these with a copy in which three pages are others | 0.25 s | 20 MB |
-| Black out a word in them | 0.9 s | 60 MB |
+| Black out a word in them | 1.0 s | 60 MB |
 | Clean them; make them smaller | 0.12 s; 0.13 s | 60 MB |
 | Lay out 1 page; 7 pages with 300 lines; 69 pages with 3000 lines, 146 KB of data | 0.0015 s; 0.05 s; 0.5 s | 10 MB; 31 MB; 220 MB |
 
@@ -892,7 +892,7 @@ All functions, in short: `Result<T>` is `Result<T, pdf::Error>`, `Self` for a `B
 
 ## Never tried
 
-Adobe's programs, Apple's Preview, browsers (PDFium, which Chrome draws with, was one of those above); whether a PDF/A file is one still when something was done to it, which veraPDF would tell; whether what is blacked out here is enough for a court or an authority, which somebody who knows their rules has to say. What was tried is in [TRIED.md](TRIED.md).
+Adobe's programs, Apple's Preview, browsers (PDFium, which Chrome draws with, was one of those it was looked at with); whether a PDF/A file is one still when something was done to it, which veraPDF would tell; whether what is blacked out here is enough for a court or an authority, which somebody who knows their rules has to say. What was tried is in [TRIED.md](TRIED.md).
 
 ## Licence
 
