@@ -76,6 +76,8 @@ mod table;
 mod text;
 #[cfg(feature = "typefaces")]
 mod typeface;
+#[cfg(feature = "read")]
+mod unread;
 mod write;
 
 pub use about::About;

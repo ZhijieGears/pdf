@@ -13,6 +13,8 @@ pub(crate) struct Bit {
     pub size: f64,
     /// They run another way than most.
     pub aside: bool,
+    /// A space came after them.
+    pub spaced: bool,
     /// Where they stand, up and down.
     pub top: f64,
     pub low: f64,
@@ -130,7 +132,7 @@ pub(crate) fn text(bits: &[&Bit]) -> String {
         let mut last: Option<&Bit> = None;
         for bit in &line.bits {
             // Words of Chinese stand side by side with nothing between them, and so do parts of one word in two typefaces.
-            if last.is_some_and(|l| bit.left - l.right > 0.1 * line.size) {
+            if last.is_some_and(|l| l.spaced || bit.left - l.right > 0.1 * line.size) {
                 out.push(' ');
             }
             out.push_str(&bit.text);
@@ -229,7 +231,8 @@ pub(crate) fn rivers(lines: &[&Line]) -> Vec<f64> {
             gaps.push((from, x));
         }
     }
-    let mut out = Vec::new();
+    // Each with all the room it has.
+    let mut out: Vec<Span> = Vec::new();
     let wide = gaps.len() + 1;
     for (from, to) in gaps {
         // Few words, and all of them in the gap: a column that is empty mostly.
@@ -245,15 +248,45 @@ pub(crate) fn rivers(lines: &[&Line]) -> Vec<f64> {
         for (a, b) in inside {
             // Near to one side it belongs there: the head of a column that is as wide as its numbers.
             if a - at > 1.2 * size && to - b > 1.2 * size {
-                out.push(at.midpoint(a));
+                out.push((at, a));
                 at = b;
             }
         }
         if to - at > 0.5 * size {
-            out.push(at.midpoint(to));
+            out.push((at, to));
         }
     }
-    without_signs(lines, out)
+    beside_heads(&parts, &mut out);
+    without_signs(lines, out.iter().map(|(a, b)| a.midpoint(*b)).collect())
+}
+
+/// A head may stand beside what it is the head of. If it has as many parts as there are columns, those are parted between its parts, too.
+fn beside_heads(parts: &[Vec<Span>], gaps: &mut Vec<Span>) {
+    let count = gaps.len() + 1;
+    for line in parts.iter().filter(|l| l.len() == count) {
+        let is_crossed = |((from, to), (a, b)): (&Span, &Span)| {
+            let x = from.midpoint(*to);
+            *a < x && x < *b
+        };
+        let mut pairs = gaps
+            .iter()
+            .zip(line)
+            .chain(gaps.iter().zip(line.iter().skip(1)));
+        if !pairs.any(is_crossed) {
+            continue;
+        }
+        let between = gaps
+            .iter()
+            .zip(line.windows(2))
+            .map(|((from, to), w)| match w {
+                [a, b] => (from.max(a.1), to.min(b.0)),
+                _ => (*from, *to),
+            });
+        let between: Vec<Span> = between.collect();
+        if between.iter().all(|(from, to)| to - from > 1.0) {
+            *gaps = between;
+        }
+    }
 }
 
 /// Columns are none that hold only signs: the dots of lists, and those of money beside their amounts.
@@ -324,13 +357,24 @@ pub(crate) fn settle(lines: &mut [Line], xs: &[f64]) {
             let Some((before, _)) = line.bits.split_at_mut_checked(last) else {
                 continue;
             };
-            let reach = before.last().map_or(f64::MIN, |b| b.right);
-            if reach < *x {
+            // The words that reach over it, from the first on: only if that stands before.
+            let near = 0.6 * line.size;
+            let from = before
+                .windows(2)
+                .rposition(|w| matches!(w, [a, b] if b.left - a.right > near));
+            let own = before
+                .get_mut(from.map_or(0, |n| n + 1)..)
+                .unwrap_or_default();
+            let (left, right) = own.iter().fold((f64::MAX, f64::MIN), |(l, r), b| {
+                (l.min(b.left), r.max(b.right))
+            });
+            if right < *x || left > *x - 2.0 {
                 continue;
             }
-            for bit in before.iter_mut().filter(|b| b.right > *x - 1.0) {
-                bit.right = x - 1.0;
-                bit.left = bit.left.min(x - 2.0);
+            let less = (x - 1.0 - left) / (right - left);
+            for bit in own {
+                bit.left = left + (bit.left - left) * less;
+                bit.right = left + (bit.right - left) * less;
             }
         }
     }

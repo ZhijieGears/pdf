@@ -17,6 +17,7 @@ use crate::letters::encoding;
 use crate::page::MM;
 use crate::pdf::Pdf;
 use crate::text::Word;
+use crate::unread::Others;
 
 /// How much of a page to read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,8 +54,12 @@ pub(crate) struct Found {
     pub runs: Vec<Run>,
     /// Every letter that was drawn, if asked for.
     pub spots: Vec<Spot>,
-    /// Lines that go straight across or down, and the edges of colored boxes.
+    /// Lines that go straight across or down.
     pub rules: Vec<Rule>,
+    /// Boxes that are filled.
+    pub boxes: Vec<Rect>,
+    /// Something is there that may be letters and cannot be read, if asked for.
+    pub unread: bool,
 }
 
 /// What to look for besides letters.
@@ -68,6 +73,8 @@ pub(crate) enum With {
     Ink,
     /// Straight lines.
     Rules,
+    /// Whether all of the page can be read.
+    Pictures,
 }
 
 /// Where one letter stands: from where to where on its line, and which way up, as long as it is large.
@@ -110,15 +117,20 @@ impl Pdf {
         let size = self.pages().get(page).ok_or(Error::NoPage(page))?;
         let mut reader = Reader::new(options.letters, with);
         let around = Rect::new(0.0, 0.0, size.width * MM, size.height * MM);
+        if with == With::Pictures {
+            reader.clips.push(around);
+        }
         interpret(bytes, around, &mut reader)?;
         if reader.letters > reader.most {
             return Err(Error::TooLarge(Limit::Letters));
         }
         let runs = seen(reader.runs, around);
         Ok(Found {
+            unread: with == With::Pictures && reader.others.unread(&runs),
             runs,
             spots: reader.spots,
             rules: reader.rules,
+            boxes: reader.boxes,
         })
     }
 }
@@ -277,6 +289,8 @@ pub(crate) struct Reader {
     by: (i32, usize),
     ink: Option<Rect>,
     rules: Vec<Rule>,
+    boxes: Vec<Rect>,
+    others: Others,
     /// What of the page is drawn on now, and before that was made smaller.
     clips: Vec<Rect>,
 }
@@ -431,14 +445,15 @@ impl Reader {
             self.line(Point::new(x0, center), Point::new(x1, center));
         } else if x1 - x0 < THIN {
             self.line(Point::new(middle, y0), Point::new(middle, y1));
-        } else {
-            for y in [y0, y1] {
-                self.line(Point::new(x0, y), Point::new(x1, y));
-            }
-            for x in [x0, x1] {
-                self.line(Point::new(x, y0), Point::new(x, y1));
-            }
+        } else if own.is_finite() {
+            self.boxes.push(own);
         }
+    }
+
+    /// What of the page is drawn on now.
+    fn clip(&self) -> Rect {
+        let clip = self.clips.last().copied();
+        clip.unwrap_or(Rect::new(0.0, 0.0, f64::MAX, f64::MAX))
     }
 
     fn line(&mut self, a: Point, b: Point) {
@@ -448,8 +463,7 @@ impl Reader {
         if (!across && wide > 0.01 * high) || !(wide + high).is_finite() {
             return;
         }
-        let clip = self.clips.last().copied();
-        let clip = clip.unwrap_or(Rect::new(0.0, 0.0, f64::MAX, f64::MAX));
+        let clip = self.clip();
         let (at, from, to, side, ends) = if across {
             let ends = (clip.x0, clip.x1);
             (
@@ -544,7 +558,13 @@ impl<'a> Device<'a> for Reader {
     fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
     fn set_blend_mode(&mut self, _: BlendMode) {}
     fn draw_path(&mut self, path: &BezPath, to: Affine, paint: &Paint<'a>, mode: &PathDrawMode) {
-        if self.with != With::Rules || self.rules.len() > MOST_RULES {
+        if self.with == With::Pictures {
+            if matches!(mode, PathDrawMode::Fill(_)) {
+                self.others.path(&(to * path), self.clip());
+            }
+            return;
+        }
+        if self.with != With::Rules || self.rules.len() + 4 * self.boxes.len() > MOST_RULES {
             return;
         }
         if matches!(paint, Paint::Color(color) if color.to_rgba().components()[3] < 0.01) {
@@ -553,7 +573,7 @@ impl<'a> Device<'a> for Reader {
         self.lines(&(to * path), matches!(mode, PathDrawMode::Stroke(_)));
     }
     fn push_clip_path(&mut self, clip: &ClipPath) {
-        if self.with == With::Rules {
+        if matches!(self.with, With::Rules | With::Pictures) {
             let own = clip.path.bounding_box();
             let all = self
                 .clips
@@ -563,7 +583,13 @@ impl<'a> Device<'a> for Reader {
         }
     }
     fn push_transparency_group(&mut self, _: f32, _: Option<SoftMask<'a>>, _: BlendMode) {}
-    fn draw_image(&mut self, _: Image<'a, '_>, _: Affine) {}
+    fn draw_image(&mut self, image: Image<'a, '_>, to: Affine) {
+        if self.with == With::Pictures {
+            let (width, height) = (f64::from(image.width()), f64::from(image.height()));
+            let place = to.transform_rect_bbox(Rect::new(0.0, 0.0, width, height));
+            self.others.picture(place, self.clip(), width * height);
+        }
+    }
     fn pop_clip_path(&mut self) {
         self.clips.pop();
     }

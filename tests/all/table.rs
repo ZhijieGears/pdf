@@ -306,3 +306,74 @@ fn a_drawing_of_very_many_lines_ends() {
     let _ = found(&drawn(A4, &text));
     assert!(start.elapsed().as_secs() < 20, "{:?}", start.elapsed());
 }
+
+#[test]
+fn a_number_in_groups_stays_one_cell() {
+    // What is right of the labels ends at one edge. The number is the longest, and begins where nothing else does.
+    let pdf = drawn(
+        A4,
+        &words(&[
+            (43.0, 730.0, "Invoice to:"),
+            (342.0, 730.0, "Number"),
+            (478.0, 730.0, "ES-2026-50103"),
+            (43.0, 712.0, "Example Company Ltd"),
+            (342.0, 712.0, "Date of issue"),
+            (498.0, 712.0, "18/10/2026"),
+            (342.0, 694.0, "IBAN"),
+            (412.4, 694.0, "XX1959 2486 5139 5305 5206"),
+        ]),
+    );
+    assert_eq!(
+        texts(&pdf),
+        [
+            ["Invoice to:", "Number", "ES-2026-50103"],
+            ["Example Company Ltd", "Date of issue", "18/10/2026"],
+            ["", "IBAN", "XX1959 2486 5139 5305 5206"],
+        ]
+    );
+}
+
+#[test]
+fn a_head_that_stands_beside_its_numbers_is_parted_as_they_are() {
+    let head = words(&[
+        (44.0, 670.0, "Article"),
+        (289.0, 670.0, "Quantity"),
+        (353.0, 670.0, "Price of one"),
+        (447.0, 670.0, "Amount"),
+    ]);
+    let own = [
+        &["Small boxes for sending", "243", "599.64", "145712.52"][..],
+        &["Signs for a bathroom", "344", "886.34", "304900.96"],
+        &["Steel bolt", "444", "246.16", "109295.04"],
+        &["Gloves", "141", "780.42", "110039.22"],
+    ];
+    let pdf = drawn(
+        A4,
+        &(head + &rows(649.0, 21.0, &[44.0, 331.0, 413.0, 504.0], &own)),
+    );
+    let all = texts(&pdf);
+    assert_eq!(all[0], ["Article", "Quantity", "Price of one", "Amount"]);
+    assert_eq!(all[1..], own);
+}
+
+#[test]
+fn a_box_within_a_cell_is_no_line_of_the_table() {
+    // One in place of a word that was blacked out, and one behind a word somebody marked.
+    let boxes = "0 g 52 681.5 40 10 re f 1 1 0 rg 299 661.5 32 10 re f 0 g\n";
+    let mut rows: Vec<Vec<&str>> = PRICES.iter().map(|r| r.to_vec()).collect();
+    assert_eq!(texts(&drawn(A4, &(boxes.to_owned() + &lined()))), rows);
+    // The word itself is gone.
+    rows[1][0] = "";
+    let out = lined().replace("(A-1)", "( )");
+    assert_eq!(texts(&drawn(A4, &(out + boxes))), rows);
+    // Boxes that fill cells are lines still.
+    let mut out = self::rows(706.0, 20.0, &[60.0, 160.0, 300.0], &PRICES);
+    let mut grounds = String::from("0.9 g ");
+    for n in 0..4 {
+        for (x, wide) in [(50, 99), (150, 139), (290, 90)] {
+            grounds += &format!("{x} {} {wide} 19 re f ", 700 - n * 20);
+        }
+    }
+    out = grounds + "0 g\n" + &out;
+    assert_eq!(texts(&drawn(A4, &out)), PRICES);
+}

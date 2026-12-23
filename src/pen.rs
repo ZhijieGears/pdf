@@ -570,6 +570,8 @@ const BELOW: f64 = 0.212;
 const CAPITAL: f64 = 0.718;
 /// How high letters are that have something above them, and those of Chinese.
 const MARKED: f64 = 0.9;
+/// How much of the height of a field letters take that are to be as large as fits: they do not touch its frame.
+const FILLS: f64 = 0.92;
 /// How large letters are at most where it is left to us and there may be several lines.
 const USUAL: f64 = 12.0;
 
@@ -606,7 +608,7 @@ impl Room {
         let asked = if self.size > 0.0 {
             self.size
         } else {
-            self.height / LEADING
+            self.height * FILLS / LEADING
         };
         let fits = if wide > 0.0 {
             self.width / wide

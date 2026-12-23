@@ -3,6 +3,8 @@
 use std::collections::HashMap;
 use std::ops::Range;
 
+use kurbo::Rect;
+
 use crate::error::Error;
 use crate::grid::{Grid, MOST_CELLS, NEAR, merged, overlap, top};
 use crate::lines::{
@@ -232,6 +234,11 @@ impl Way {
     }
 }
 
+/// A box that is this far from a line, in points, does not touch it.
+const APART: f64 = 1.0;
+/// So much is looked at for the boxes of a page: a drawing of very many is no table.
+const MOST_STEPS: usize = 50_000_000;
+
 /// A page to look for tables on.
 struct Sheet {
     way: Way,
@@ -283,11 +290,13 @@ impl Sheet {
                 low: most(|p| p.1),
                 size: run.size,
                 aside: !is_own,
+                spaced: run.spaced,
                 text: run.text,
             });
         }
         let (mut across, mut down) = (Vec::new(), Vec::new());
-        for rule in found.rules {
+        let edges = edges(&found.rules, &found.boxes);
+        for rule in found.rules.into_iter().chain(edges) {
             let (mut a, mut b) = if rule.across {
                 ((rule.from, rule.at), (rule.to, rule.at))
             } else {
@@ -704,6 +713,65 @@ impl Sheet {
             cells,
         })
     }
+}
+
+/// The edges of boxes, but for those that stand within a cell and touch none of its lines: in place of a word that was blacked out, or behind one that somebody marked.
+fn edges(rules: &[Rule], boxes: &[Rect]) -> Vec<Rule> {
+    let sides = |own: &Rect| {
+        let across = |at| Rule {
+            across: true,
+            at,
+            from: own.x0,
+            to: own.x1,
+        };
+        let down = |at| Rule {
+            across: false,
+            at,
+            from: own.y0,
+            to: own.y1,
+        };
+        [across(own.y0), across(own.y1), down(own.x0), down(own.x1)]
+    };
+    // All there is, with the box it is an edge of.
+    let mut all: Vec<(Rule, Option<usize>)> = rules.iter().map(|r| (*r, None)).collect();
+    for (n, own) in boxes.iter().enumerate() {
+        all.extend(sides(own).map(|r| (r, Some(n))));
+    }
+    all.sort_by(|a, b| a.0.at.total_cmp(&b.0.at));
+    let (across, down): (Vec<_>, Vec<_>) = all.into_iter().partition(|(r, _)| r.across);
+    let mut steps = 0;
+    // Whether there are lines on both sides of it that are longer than it, and none that touches it.
+    let mut is_between =
+        |all: &[(Rule, Option<usize>)], n: usize, (first, last): Span, (from, to): Span| {
+            if steps > MOST_STEPS {
+                return None;
+            }
+            let start = all.partition_point(|(r, _)| r.at < first - APART);
+            let end = all.partition_point(|(r, _)| r.at <= last + APART);
+            let (before, rest) = all.split_at(start);
+            let (here, after) = rest.split_at(end - start);
+            let mut touches = here.iter().filter(|(_, own)| *own != Some(n));
+            if touches.any(|(r, _)| r.from <= to + APART && r.to >= from - APART) {
+                return None;
+            }
+            steps += here.len();
+            let mut passes = |(r, _): &(Rule, Option<usize>)| {
+                steps += 1;
+                r.from <= from && r.to >= to
+            };
+            Some(before.iter().rev().any(&mut passes) && after.iter().any(&mut passes))
+        };
+    let mut out = Vec::new();
+    for (n, own) in boxes.iter().enumerate() {
+        let (wide, high) = ((own.x0, own.x1), (own.y0, own.y1));
+        let up = is_between(&across, n, high, wide);
+        let aside = is_between(&down, n, wide, high);
+        let is_within = matches!((up, aside), (Some(a), Some(b)) if a || b);
+        if !is_within {
+            out.extend(sides(own));
+        }
+    }
+    out
 }
 
 /// Whether no table that was found already stands between lines.
