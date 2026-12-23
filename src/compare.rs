@@ -264,6 +264,7 @@ type Part = (Range<usize>, Range<usize>);
 fn diff(a: &[u32], b: &[u32]) -> Vec<Part> {
     let mut out = Vec::new();
     let mut waiting = vec![(0..a.len(), 0..b.len())];
+    let mut left = 1_000_000_000_usize;
     while let Some((mut x, mut y)) = waiting.pop() {
         while !x.is_empty() && !y.is_empty() && a.get(x.start) == b.get(y.start) {
             (x.start, y.start) = (x.start + 1, y.start + 1);
@@ -281,7 +282,16 @@ fn diff(a: &[u32], b: &[u32]) -> Vec<Part> {
             a.get(x.clone()).unwrap_or_default(),
             b.get(y.clone()).unwrap_or_default(),
         );
-        let held = held(own, other);
+        // So much is looked at in all: rows made to be hard do not take for ever.
+        let cost = 5 * (own.len() + other.len());
+        if cost > left {
+            out.push((x, y));
+            continue;
+        }
+        left -= cost;
+        // In a long text words come again: then two or more of them, one after the other.
+        let mut all = [1, 2, 4, 8].into_iter().map(|many| held(own, other, many));
+        let held = all.find(|held| !held.is_empty()).unwrap_or_default();
         if held.is_empty() {
             for (p, q) in shortest(own, other) {
                 out.push((
@@ -302,19 +312,19 @@ fn diff(a: &[u32], b: &[u32]) -> Vec<Part> {
     out
 }
 
-/// Words that both have once, as far as they come in one order: what is around them belongs together.
-fn held(a: &[u32], b: &[u32]) -> Vec<(usize, usize)> {
+/// Where so many words stand that both have once in this order, as far as they come in one order in both: what is around them belongs together.
+fn held(a: &[u32], b: &[u32], many: usize) -> Vec<(usize, usize)> {
     // How often each has it, and where.
-    let mut seen: HashMap<u32, [(u32, usize); 2]> = HashMap::new();
+    let mut seen: HashMap<&[u32], [(u32, usize); 2]> = HashMap::new();
     for (n, own) in [a, b].into_iter().enumerate() {
-        for (at, key) in own.iter().enumerate() {
-            let both = seen.entry(*key).or_default();
+        for (at, key) in own.windows(many).enumerate() {
+            let both = seen.entry(key).or_default();
             if let Some((count, place)) = both.get_mut(n) {
                 (*count, *place) = (*count + 1, at);
             }
         }
     }
-    let pairs = a.iter().filter_map(|key| match seen.get(key) {
+    let pairs = a.windows(many).filter_map(|key| match seen.get(key) {
         Some([(1, x), (1, y)]) => Some((*x, *y)),
         _ => None,
     });
@@ -499,5 +509,8 @@ mod tests {
         let a: Vec<u32> = (0..200_000).map(|n| n % 7).collect();
         let b: Vec<u32> = (0..200_000).map(|n| n % 31 % 7 + 3).collect();
         assert!(!diff(&a, &b).is_empty());
+        // Half as long again each time, all of it twice.
+        let c: Vec<u32> = (0..200_000_u32).map(|n| n.trailing_zeros()).collect();
+        assert!(!diff(&a, &c).is_empty() && !diff(&c, &b).is_empty());
     }
 }
